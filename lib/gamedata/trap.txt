@@ -19,6 +19,7 @@
 #    - VISIBLE: trap will not be hidden when generated
 #    - FLOOR: * can be set on the floor
 #    - TRAP: * is a trap
+#    - UNAVOIDABLE: not avoided by the Avoid Traps property
 #
 #    Flags marked '*' must be set for a trap to be generated as part of
 #    normal dungeon generation.
@@ -107,7 +108,7 @@ rarity:1
 min-depth:5
 max-depth:10
 power:-1
-flags:TRAP | FLOOR | PIT
+flags:TRAP | FLOOR | PIT | UNAVOIDABLE
 effect:PIT:NORMAL
 desc:A hole dug to snare the unwary.
 
@@ -119,7 +120,7 @@ rarity:1
 min-depth:11
 max-depth:17
 power:-1
-flags:TRAP | FLOOR | PIT | SURFACE
+flags:TRAP | FLOOR | PIT | SURFACE | UNAVOIDABLE
 effect:PIT:SPIKED
 desc:A hole dug to snare the unwary, with spikes.
 
@@ -217,7 +218,7 @@ rarity:1
 min-depth:3
 max-depth:6
 power:-1
-flags:TRAP | FLOOR | ONETIME | SURFACE
+flags:TRAP | FLOOR | ONETIME | SURFACE | UNAVOIDABLE
 effect:SUMMON:BIRD_BAT
 dice:2
 desc:A resting place for flying creatures.
@@ -231,7 +232,7 @@ rarity:1
 min-depth:8
 max-depth:20
 power:-1
-flags:TRAP | FLOOR
+flags:TRAP | FLOOR | UNAVOIDABLE
 effect:SUMMON:SPIDER
 dice:1
 desc:A web containing a spider.

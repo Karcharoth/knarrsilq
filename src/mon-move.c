@@ -2632,7 +2632,16 @@ static void process_move(struct monster *mon, struct loc tgrid, bool bash)
 			/* Otherwise attack if possible */
             if (rf_has(race->flags, RF_EXCHANGE) && one_in_(4) &&
                 (adj_mon_count(mon->grid) >= adj_mon_count(player->grid))) {
-                process_move_exchange_places(mon);
+				if (player->state.flags[OF_STAND_FAST] > 0) {
+					char m_name[80];
+
+					monster_desc(m_name, sizeof(m_name), mon, MDESC_STANDARD);
+					msg("%s attempts to exchange places with you, but you stand fast.",
+						m_name);
+					ident_object_flag(player, OF_STAND_FAST, NULL);
+				} else {
+					process_move_exchange_places(mon);
+				}
             } else {
                 (void)make_attack_normal(mon, player);
             }

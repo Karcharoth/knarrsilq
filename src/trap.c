@@ -961,6 +961,15 @@ void hit_trap(struct loc grid)
 		/* Disturb the player */
 		disturb(player, false);
 
+		/* Avoid the trap if possible */
+		if ((player->state.flags[OF_AVOID_TRAPS] > 0) &&
+			!trf_has(trap->kind->flags, TRF_UNAVOIDABLE)) {
+			msg("You carefully avoid a trap.");
+			square_reveal_trap(cave, grid, false);
+			ident_object_flag(player, OF_AVOID_TRAPS, NULL);
+			return;
+		}
+
 		/* Give a message */
 		if (player_is_singing(player, silence) && trap->kind->msg_silence) {
 			msg("%s", trap->kind->msg_silence);
