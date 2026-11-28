@@ -294,6 +294,27 @@ static int32_t effect_value_base_player_pois(void)
 	return player->timed[TMD_POISONED];
 }
 
+/**
+ * Healing of a percentage of maximum health, increased by a third for each
+ * equipped item with the Medic property
+ */
+static int32_t medic_heal(int percent)
+{
+	int bonus = (percent / 3) * player->state.flags[OF_MEDIC];
+
+	return (player->mhp * (percent + bonus)) / 100;
+}
+
+static int32_t effect_value_base_medic_heal_half(void)
+{
+	return medic_heal(50);
+}
+
+static int32_t effect_value_base_medic_heal_quarter(void)
+{
+	return medic_heal(25);
+}
+
 expression_base_value_f effect_value_base_by_name(const char *name)
 {
 	static const struct value_base_s {
@@ -309,6 +330,8 @@ expression_base_value_f effect_value_base_by_name(const char *name)
 		{ "PLAYER_WILL", effect_value_base_player_will },
 		{ "PLAYER_CUT", effect_value_base_player_cut },
 		{ "PLAYER_POIS", effect_value_base_player_pois },
+		{ "MEDIC_HEAL_HALF", effect_value_base_medic_heal_half },
+		{ "MEDIC_HEAL_QUARTER", effect_value_base_medic_heal_quarter },
 		{ NULL, NULL },
 	};
 	const struct value_base_s *current = value_bases;

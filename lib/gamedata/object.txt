@@ -1730,7 +1730,8 @@ dice:$B
 expr:B:PLAYER_CUT: / 2
 effect:CURE:AFRAID
 effect:HEAL_HP
-dice:m50
+dice:$B
+expr:B:MEDIC_HEAL_HALF: + 0
 effect:RESTORE_MANA
 effect:NOURISH:INC_BY
 dice:100
@@ -1756,7 +1757,8 @@ effect:TIMED_INC:STUN
 dice:2d4
 effect:CURE:AFRAID
 effect:HEAL_HP
-dice:m25
+dice:$B
+expr:B:MEDIC_HEAL_QUARTER: + 0
 effect:NOURISH:INC_BY
 dice:100
 desc:It banishes all fear, cures a quarter of your health, and stuns you
@@ -1815,7 +1817,7 @@ dice:$B
 expr:B:PLAYER_CUT: / 2
 effect:HEAL_HP
 dice:$B
-expr:B:PLAYER_MAX_HP: / 2
+expr:B:MEDIC_HEAL_HALF: + 0
 effect:NOURISH:INC_BY
 dice:100
 flags:GOOD
@@ -2284,7 +2286,8 @@ effect:TIMED_SET:CUT
 dice:$B
 expr:B:PLAYER_CUT: / 2
 effect:HEAL_HP
-dice:m50
+dice:$B
+expr:B:MEDIC_HEAL_HALF: + 0
 effect:NOURISH:INC_BY
 dice:250
 msg:It has the bitter taste of medicine.
