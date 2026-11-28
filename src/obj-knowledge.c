@@ -943,6 +943,48 @@ void ident_cowardice(struct player *p)
 }
 
 /**
+ * Notice an object property when it takes effect.
+ *
+ * If obj is given, identify it if it is unknown and has the flag; otherwise
+ * identify the first unknown equipped object which has the flag.
+ */
+void ident_object_flag(struct player *p, int flag, struct object *obj)
+{
+	char o_full_name[80];
+	char o_short_name[80];
+
+	if (!obj) {
+		int i;
+
+		/* Scan the equipment */
+		for (i = 0; i < p->body.count; i++) {
+			struct object *equip_obj = slot_object(p, i);
+
+			if (equip_obj && !object_is_known(equip_obj) &&
+				of_has(equip_obj->flags, flag)) {
+				obj = equip_obj;
+				break;
+			}
+		}
+	}
+
+	if (!obj || object_is_known(obj) || !of_has(obj->flags, flag)) return;
+
+	/* Short, pre-identification object description */
+	object_desc(o_short_name, sizeof(o_short_name), obj, ODESC_BASE, p);
+
+	/* Identify the object */
+	ident(obj);
+
+	/* Full object description */
+	object_desc(o_full_name, sizeof(o_full_name), obj,
+		ODESC_PREFIX | ODESC_FULL, p);
+
+	/* Print the message */
+	msg("You realize that your %s is %s.", o_short_name, o_full_name);
+}
+
+/**
  * Identifies a hunger or sustenance item and prints a message
  */
 void ident_hunger(struct player *p)

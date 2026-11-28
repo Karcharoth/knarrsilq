@@ -24,6 +24,7 @@
 #include "cave.h"
 #include "combat.h"
 #include "effects.h"
+#include "game-world.h"
 #include "init.h"
 #include "mon-attack.h"
 #include "mon-blows.h"
@@ -34,6 +35,8 @@
 #include "mon-spell.h"
 #include "mon-timed.h"
 #include "mon-util.h"
+#include "obj-desc.h"
+#include "obj-gear.h"
 #include "obj-knowledge.h"
 #include "player-attack.h"
 #include "player-timed.h"
@@ -335,6 +338,35 @@ static void cruel_blow(struct monster *mon, struct player *p, int dice)
 /**
  * Attack the player via physical attacks.
  */
+/**
+ * Return the object in the named equipment slot if it is a traitor item.
+ */
+static struct object *traitor_item(struct player *p, const char *slot_name)
+{
+	struct object *obj = equipped_item_by_slot_name(p, slot_name);
+
+	return (obj && of_has(obj->flags, OF_TRAITOR)) ? obj : NULL;
+}
+
+/**
+ * A traitor helm or crown may cover the eyes of a badly wounded wearer.
+ */
+static void betrayal_helm_crown(struct player *p)
+{
+	struct object *helm = traitor_item(p, "head");
+
+	if (helm && one_in_(20) &&
+		(health_level(p->chp, p->mhp) <= HEALTH_BADLY_WOUNDED)) {
+		char o_name[80];
+
+		object_desc(o_name, sizeof(o_name), helm, ODESC_BASE, p);
+		(void)player_inc_timed(p, TMD_BLIND, damroll(3, 2), true, true,
+			false);
+		msg("Your %s twists to cover your eyes!", o_name);
+		ident_object_flag(p, OF_TRAITOR, helm);
+	}
+}
+
 bool make_attack_normal(struct monster *mon, struct player *p)
 {
 	struct monster_lore *lore = get_lore(mon->race);
@@ -439,6 +471,31 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 		/* Now calculate net_dam, taking protection into account */
 		net_dam = MAX((dam - prt), 0);
 
+		/* Traitor weapons and shields may expose the player to big
+		 * (non-lethal) hits */
+		if ((traitor_item(p, "weapon") || traitor_item(p, "arm")) &&
+			(health_level(p->chp, p->mhp) > HEALTH_ALMOST_DEAD) &&
+			one_in_(20)) {
+			int max_dam = (dd + crit_bonus_dice + elem_bonus_dice) * ds;
+			int min_prt = do_prt ?
+				protection_roll(p, PROJ_HURT, true, MINIMISE) : 0;
+
+			if (max_dam - min_prt > p->chp - 3) {
+				struct object *weapon = traitor_item(p, "weapon");
+				struct object *traitor = weapon ? weapon :
+					equipped_item_by_slot_name(p, "arm");
+				char o_name[80];
+
+				object_desc(o_name, sizeof(o_name), traitor, ODESC_BASE, p);
+				prt = min_prt;
+				net_dam = MAX(p->chp - randint1(4), 0);
+				dam = net_dam + prt;
+				msg("Your %s feels suddenly heavy! You fail to %s the blow!",
+					o_name, weapon ? "parry" : "block");
+				ident_object_flag(p, OF_TRAITOR, traitor);
+			}
+		}
+
 		/* Message */
 		if (act) {
 			char punct[20];
@@ -516,8 +573,14 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 
 		/* Handle cut */
 		if ((do_cut) && monster_cut_or_stun(crit_bonus_dice, net_dam, effect)) {
-			/* Apply the cut */
-			(void)player_inc_timed(p, TMD_CUT, dam / 2,
+			/* Apply the cut, slowed by protection from bleeding */
+			int bleeding = dam / 2;
+
+			if (p->state.flags[OF_PROT_BLEED] > 0) {
+				bleeding = 1;
+				ident_flag(p, OF_PROT_BLEED);
+			}
+			(void)player_inc_timed(p, TMD_CUT, bleeding,
 				 true, true, true);
 		}
 
@@ -543,8 +606,14 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 								monster_stat(mon, STAT_STR) * 2,
 								p->state.stat_use[STAT_CON] * 2,
 								source_player()) > 0) {
-					/* Do the knocking back */
-					knock_back(mon->grid, p->grid);
+					if (p->state.flags[OF_STAND_FAST] > 0) {
+						msg("%s attempts to knock you back, but you stand fast.",
+							m_name);
+						ident_object_flag(p, OF_STAND_FAST, NULL);
+					} else {
+						/* Do the knocking back */
+						knock_back(mon->grid, p->grid);
+					}
 
 					/* Remember that the monster can do this */
 					if (monster_is_visible(mon)) {
@@ -567,6 +636,9 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 				}
 			}
 		}
+
+		/* Traitor helms and crowns */
+		if (!p->is_dead) betrayal_helm_crown(p);
 	} else {
 		/* Visible monster missed player, so notify if appropriate. */
 		if (monster_is_visible(mon) && !p->timed[TMD_CONFUSED] &&

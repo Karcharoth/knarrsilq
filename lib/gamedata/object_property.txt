@@ -489,6 +489,7 @@ code:PROT_BLEED
 subtype:protection
 id-type:on effect
 desc:bleeding
+msg:Your bleeding is slowed by your {name}.
 
 name:traitor
 type:flag
