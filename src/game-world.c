@@ -29,6 +29,7 @@
 #include "obj-desc.h"
 #include "obj-gear.h"
 #include "obj-knowledge.h"
+#include "obj-pile.h"
 #include "obj-tval.h"
 #include "obj-util.h"
 #include "player-calcs.h"
@@ -564,6 +565,86 @@ void process_world(struct chunk *c)
 
 
 /**
+ * Traitor rings and amulets may fall off when many enemies are near.
+ */
+static void betrayal_ring_amulet(struct player *p)
+{
+	const char *slot_names[] = { "left hand", "right hand", "neck" };
+	struct object *obj = NULL, *used;
+	struct loc grid;
+	char o_name[80];
+	bool neck = false, fell_in_chasm = false, none_left = false;
+	int i, count = 0;
+
+	/* The amulet betrays before the right ring, before the left ring */
+	for (i = 0; i < (int) N_ELEMENTS(slot_names); i++) {
+		struct object *slot_obj = equipped_item_by_slot_name(p, slot_names[i]);
+
+		if (slot_obj && of_has(slot_obj->flags, OF_TRAITOR)) {
+			obj = slot_obj;
+			neck = (i == 2);
+		}
+	}
+	if (!obj) return;
+
+	/* Count the visible monsters within 4 grids */
+	for (i = 1; i < cave_monster_max(cave); i++) {
+		struct monster *mon = cave_monster(cave, i);
+
+		if (target_able(mon) && (distance(p->grid, mon->grid) <= 4)) {
+			count++;
+		}
+	}
+	if ((count <= 4) || !one_in_(100 / count) || p->truce) return;
+
+	/* Take it off */
+	inven_takeoff(obj);
+	object_desc(o_name, sizeof(o_name), obj, ODESC_BASE, p);
+	if (neck) {
+		msg("Your %s comes loose from its chain and falls!", o_name);
+	} else {
+		msg("Your %s slips from your finger and rolls away!", o_name);
+	}
+	ident_object_flag(p, OF_TRAITOR, obj);
+
+	/* The monsters notice */
+	for (i = 1; i < cave_monster_max(cave); i++) {
+		struct monster *mon = cave_monster(cave, i);
+
+		if (target_able(mon) && (distance(p->grid, mon->grid) <= 4)) {
+			set_alertness(mon, ALERTNESS_VERY_ALERT);
+		}
+	}
+
+	/* It may fall into a chasm */
+	for (i = 0; i < 8; i++) {
+		struct loc adj = loc_sum(p->grid, ddgrid_ddd[i]);
+
+		if (square_in_bounds(cave, adj) && square_ischasm(cave, adj)) {
+			msg("Your %s falls into a chasm!", o_name);
+			fell_in_chasm = true;
+			break;
+		}
+	}
+
+	/* Otherwise it rolls up to 3 grids away */
+	used = gear_object_for_use(p, obj, 1, false, &none_left);
+	if (fell_in_chasm) {
+		object_delete(cave, &used);
+		return;
+	}
+	grid = p->grid;
+	for (i = 0; i < 1000; i++) {
+		grid = loc_sum(p->grid, loc(rand_range(-3, 3), rand_range(-3, 3)));
+		if (square_in_bounds_fully(cave, grid) && !square_iswall(cave, grid)) {
+			break;
+		}
+	}
+	if (!square_in_bounds_fully(cave, grid)) grid = p->grid;
+	drop_near(cave, &used, 0, grid, true, false);
+}
+
+/**
  * Housekeeping after the processing monsters but before processing the player
  */
 static void pre_process_player(void)
@@ -578,6 +659,9 @@ static void pre_process_player(void)
 
 	/* Update the player's light radius */
 	calc_light(player);
+
+	/* Traitor rings and amulets */
+	betrayal_ring_amulet(player);
 
 	/* Make the stealth-modified noise (has to occur after monsters have
 	 * had a chance to move) */
