@@ -639,15 +639,23 @@ bool obj_can_refuel(const struct object *obj)
 		}
 	}
 
-	/* A torch can be refueled from another torch */
+	/* A torch can be refueled from another torch of the same kind */
 	if (of_has(light->flags, OF_BURNS_OUT)) {
-		if (tval_is_light(obj) && of_has(obj->flags, OF_BURNS_OUT) &&
-				   obj->timeout > 0) {
+		if (tval_is_light(obj) && (obj->kind == light->kind)) {
 			return true;
 		}
 	}
 
 	return false;
+}
+
+/**
+ * Check if an object is a mallorn torch, which holds less fuel than others.
+ */
+bool obj_is_mallorn_torch(const struct object *obj)
+{
+	return tval_is_light(obj)
+		&& (obj->sval == lookup_sval(TV_LIGHT, "Mallorn Torch"));
 }
 
 /* Can only take off cursed items in special circumstances */

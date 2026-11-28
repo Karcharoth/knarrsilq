@@ -314,7 +314,7 @@ void do_cmd_wield(struct command *cmd)
 	if ((slot == shield_slot) && weapon
 			&& of_has(weapon->flags, OF_TWO_HANDED)) {
 		if (object_is_cursed(weapon)) {
-			msg("You would need to remove your weapon, but cannot bear to part with it.");
+			msg("You would need to put down your weapon, but cannot bear to part with it.");
 
 			/* Cancel the command */
 			return;
@@ -855,9 +855,8 @@ static void refill_lamp(struct object *lamp, struct object *obj)
 		} else if (!get_check("Refueling from this flask will waste some fuel. Proceed? ")) {
 			return;
 		}
-	} else {
-		msg("You fuel your lamp.");
 	}
+	msg("You fuel your lamp.");
 
 	/* Refuel */
 	lamp->timeout = timeout;
@@ -921,9 +920,11 @@ static void combine_torches(struct object *torch, struct object *obj)
 	struct object *used;
 	bool none_left = false;
 	int timeout = torch->timeout + obj->timeout + 5;
+	int max_fuel = obj_is_mallorn_torch(torch) ? z_info->fuel_mallorn :
+		z_info->fuel_torch;
 
 	/* Message */
-	if ((timeout > z_info->fuel_torch) && !get_check("Refueling from this torch will waste some fuel. Proceed? ")) {
+	if ((timeout > max_fuel) && !get_check("Refueling from this torch will waste some fuel. Proceed? ")) {
 		return;
 	}
 
@@ -934,8 +935,8 @@ static void combine_torches(struct object *torch, struct object *obj)
 	msg("You combine the torches.");
 
 	/* Comment */
-	if (torch->timeout >= z_info->fuel_torch) {
-		torch->timeout = z_info->fuel_torch;
+	if (torch->timeout >= max_fuel) {
+		torch->timeout = max_fuel;
 		msg("Your torch is fully fueled.");
 	} else {
 		msg("Your torch glows more brightly.");
@@ -973,7 +974,7 @@ void do_cmd_refuel(struct command *cmd)
 		msg("You are not wielding a light.");
 		return;
 	} else if (of_has(light->flags, OF_NO_FUEL)) {
-		msg("Your light cannot be refilled.");
+		msg("Your light cannot be refueled.");
 		return;
 	}
 

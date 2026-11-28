@@ -385,7 +385,8 @@ void player_update_light(struct player *p)
 				/* The light is now out */
 				disturb(p, false);
 				msg("Your light has gone out!");
-			} else if ((obj->timeout <= 100) && (!(obj->timeout % 20))) {
+			} else if ((obj->timeout <= 100) && (!(obj->timeout % 20))
+					&& !obj_is_mallorn_torch(obj)) {
 				/* The light is getting dim */
 				if (obj->timeout == 100) {
 					/* Only disturb the first time */
