@@ -719,30 +719,7 @@ static void calc_lighting(struct chunk *c, struct player *p)
 
 		light = 0;
 
-		/* Objects with the Light flag glow on the ground unless they
-		 * are torches or lanterns */
-		if (of_has(obj->flags, OF_LIGHT) &&
-			!(of_has(obj->flags, OF_TAKES_FUEL) ||
-			  of_has(obj->flags, OF_BURNS_OUT))) {
-			light++;
-		}
-
-		/* Is it a glowing weapon? */
-		if (weapon_glows(obj, 1)) {
-			light++;
-		}
-
-		/* Does this item create darkness? */
-		if (of_has(obj->flags, OF_DARKNESS) && !tval_is_light(obj)) {
-			light--;
-		}
-
-		/* Some items provide permanent, bright, light */
-		if (tval_is_light(obj) && of_has(obj->flags, OF_NO_FUEL)) {
-			light += obj->pval;
-		}
-
-		/* The Iron Crown also glows */
+		/* Only the Iron Crown glows */
 		if (obj->artifact) {
 			const struct artifact *crown = lookup_artifact_name("of Morgoth");
 			if (obj->artifact == crown) {

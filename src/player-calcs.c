@@ -580,8 +580,13 @@ bool weapon_glows(struct object *obj, int near)
 		/* Paranoia -- Skip dead monsters */
 		if (!race) continue;
 
-		/* Determine if a slay is applicable */
+		/* Determine if a slay is applicable; slaying men and elves
+		 * gives no glow */
 		for (j = 0; j < z_info->slay_max; j++) {
+			if ((slays[j].race_flag == RF_MAN) ||
+				(slays[j].race_flag == RF_ELF)) {
+				continue;
+			}
 			if (obj->slays[j] &&
 				rf_has(race->flags, slays[j].race_flag)) {
 				target = true;
@@ -656,7 +661,7 @@ void calc_light(struct player *p)
 		if (tval_is_light(obj)) {
 			/* Some items provide permanent, bright, light */
 			if (of_has(obj->flags, OF_NO_FUEL)) {
-				new_light += obj->pval;
+				new_light += obj->kind->pval;
 			} else if (obj->timeout > 0) {
 				/* Torches or lanterns (with fuel) provide some light */
 				new_light += light_up_to(obj);
