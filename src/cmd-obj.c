@@ -376,11 +376,11 @@ void do_cmd_wield(struct command *cmd)
 		}
 	}
 
-	/* Prevent wielding into a stickied slot */
-	if (!obj_can_takeoff(equip_obj)) {
+	/* Prevent wielding into a cursed slot */
+	if (object_is_cursed(equip_obj)) {
 		object_desc(o_name, sizeof(o_name), equip_obj, ODESC_BASE,
 			player);
-		msg("You cannot remove the %s you are %s.", o_name,
+		msg("You cannot bear to give up the %s you are %s.", o_name,
 			equip_describe(player, slot));
 		return;
 	}
