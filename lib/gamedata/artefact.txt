@@ -1832,7 +1832,7 @@ desc: to the touch and easy on the draw.
 ## Arvernien was where Earendil was equipped (after the events of Sil)
 
 # Index 148
-name:of Avernien
+name:of Arvernien
 base-object:bow:Dragon-horn Bow
 depth:20
 rarity:10

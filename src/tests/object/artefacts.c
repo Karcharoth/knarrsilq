@@ -125,7 +125,7 @@ static int test_data(void *state) {
 	eq(a->att, 2);
 	eq(a->dd, 1);
 	eq(a->ds, 14);
-	a = art_named("of Avernien", TV_BOW);
+	a = art_named("of Arvernien", TV_BOW);
 	notnull(a);
 	eq(a->dd, 4);
 	eq(a->ds, 3);
