@@ -142,6 +142,47 @@ int int_exp(int base, int power)
 }
 
 /**
+ * Items with the CHEAT_DEATH property save the player at their own cost
+ */
+static void attempt_to_cheat_death(struct player *p)
+{
+	int i;
+
+	/* Scan the equipment */
+	for (i = 0; i < p->body.count; i++) {
+		struct object *obj = slot_object(p, i);
+		struct object *used;
+		char o_name[80];
+		bool none_left = false;
+
+		if (!obj || !of_has(obj->flags, OF_CHEAT_DEATH) || (p->chp > 0)) {
+			continue;
+		}
+
+		/* Save the player */
+		p->chp = 1;
+		p->energy += z_info->move_energy;
+		(void)player_clear_timed(p, TMD_BLIND, true, false);
+		(void)player_clear_timed(p, TMD_CONFUSED, true, false);
+		(void)player_clear_timed(p, TMD_POISONED, true, false);
+		(void)player_clear_timed(p, TMD_AFRAID, true, false);
+		(void)player_clear_timed(p, TMD_ENTRANCED, true, false);
+		(void)player_clear_timed(p, TMD_IMAGE, true, false);
+		(void)player_clear_timed(p, TMD_STUN, true, false);
+		(void)player_clear_timed(p, TMD_CUT, true, false);
+		(void)player_clear_timed(p, TMD_SLOW, true, false);
+
+		object_desc(o_name, sizeof(o_name), obj, ODESC_BASE, p);
+		msg("Your %s breaks into two pieces!", o_name);
+		ident_object_flag(p, OF_CHEAT_DEATH, obj);
+
+		/* Destroy the item */
+		used = gear_object_for_use(p, obj, 1, false, &none_left);
+		object_delete(cave, &used);
+	}
+}
+
+/**
  * Decreases players hit points and sets death flag if necessary
  *
  * This function allows the user to save (or quit) the game
@@ -168,6 +209,9 @@ void take_hit(struct player *p, int dam, const char *kb_str)
 
 	/* Hurt the player */
 	p->chp -= dam;
+
+	/* Items may save the player from death */
+	attempt_to_cheat_death(p);
 
 	/* Display the hitpoints */
 	p->upkeep->redraw |= (PR_HP);
