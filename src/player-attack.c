@@ -518,6 +518,18 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 		hit_result = hit_roll(total_attack_mod, total_evasion_mod,
 							  source_player(), source_monster(mon->midx), true);
 
+		/* Accurate weapons get a second chance to hit */
+		if ((hit_result <= 0) && obj && of_has(obj->flags, OF_ACCURATE)) {
+			hit_result = hit_roll(total_attack_mod, total_evasion_mod,
+				source_player(), source_monster(mon->midx), true);
+			if (hit_result > 0) {
+				char dodger[80];
+
+				monster_desc(dodger, sizeof(dodger), mon, MDESC_STANDARD);
+				msg("%s tries and fails to dodge your blow.", dodger);
+			}
+		}
+
 		/* If the attack connects... */
 		if (hit_result > 0) {
 			int crit_bonus_dice = 0, slay_bonus_dice = 0, total_dice = 0;
@@ -536,6 +548,11 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 			crit_bonus_dice = crit_bonus(p, hit_result, weight, race,
 										 SKILL_MELEE, false, NULL);
 			slay_bonus_dice = slay_bonus(p, obj, mon, &slay, &brand);
+
+			/* Cumbersome weapons get no critical hits */
+			if (obj && of_has(obj->flags, OF_CUMBERSOME)) {
+				crit_bonus_dice = 0;
+			}
 			total_dice = mdd + slay_bonus_dice + crit_bonus_dice;
 
 			dam = damroll(total_dice, mds);
@@ -1041,6 +1058,16 @@ static struct attack_result make_ranged_shot(struct player *p,
 	/* Did we hit it */
 	result.hit = hit_roll(total_attack_mod, total_evasion_mod,
 						  source_player(), source_monster(mon->midx), true);
+
+	/* Accurate bows get a second chance to hit, but not peaceful monsters */
+	if ((result.hit <= 0) && of_has(bow->flags, OF_ACCURATE) &&
+		!rf_has(race->flags, RF_PEACEFUL)) {
+		result.hit = hit_roll(total_attack_mod, total_evasion_mod,
+			source_player(), source_monster(mon->midx), true);
+		if (result.hit > 0) {
+			msg("Your arrow flies true.");
+		}
+	}
 	if (result.hit <= 0) {
 		return result;
 	}
@@ -1054,6 +1081,11 @@ static struct attack_result make_ranged_shot(struct player *p,
 	/* Add 'critical hit' dice based on bow weight */
 	result.crit_dice = crit_bonus(p, result.hit, bow->weight, race,
 								  SKILL_ARCHERY, false, NULL);
+
+	/* Cumbersome bows get no critical hits */
+	if (of_has(bow->flags, OF_CUMBERSOME)) {
+		result.crit_dice = 0;
+	}
 
 	/* Add slay (or brand) dice based on both arrow and bow */
 	slay_bonus_dice = slay_bonus(p, ammo, mon, &arrow_slay, &arrow_brand);
@@ -1151,6 +1183,11 @@ static struct attack_result make_ranged_throw(struct player *p,
 	/* Add 'critical hit' dice based on bow weight */
 	result.crit_dice = crit_bonus(p, result.hit, obj->weight, mon->race,
 								  SKILL_MELEE, false, NULL);
+
+	/* Cumbersome objects get no critical hits */
+	if (of_has(obj->flags, OF_CUMBERSOME)) {
+		result.crit_dice = 0;
+	}
 
 	/* Add slay (or brand) dice based on both arrow and bow */
 	slay_bonus_dice = slay_bonus(p, obj, mon, &slay, &brand);
