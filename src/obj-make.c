@@ -915,6 +915,11 @@ void apply_magic(struct object *obj, int lev, bool allow_artifacts, bool good,
 		}
 	}
 
+	/* Some kinds are more often special */
+	if (kf_has(obj->kind->kind_flags, KF_MORE_SPECIAL) && percent_chance(50)) {
+		special = true;
+	}
+
 	/* Apply magic */
 	if (tval_is_held_weapon(obj)) {
 		/* Deal with special items */
