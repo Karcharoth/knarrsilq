@@ -958,7 +958,18 @@ void ident_object_flag(struct player *p, int flag, struct object *obj)
 
 		/* Scan the equipment */
 		for (i = 0; i < p->body.count; i++) {
-			struct object *equip_obj = slot_object(p, i);
+			/* Left ring (the second ring slot) before right ring */
+			int j = i;
+			struct object *equip_obj;
+
+			if (slot_type_is(p, i, EQUIP_RING) && (i + 1 < p->body.count)
+					&& slot_type_is(p, i + 1, EQUIP_RING)) {
+				j = i + 1;
+			} else if (slot_type_is(p, i, EQUIP_RING) && (i > 0)
+					&& slot_type_is(p, i - 1, EQUIP_RING)) {
+				j = i - 1;
+			}
+			equip_obj = slot_object(p, j);
 
 			if (equip_obj && !object_is_known(equip_obj) &&
 				of_has(equip_obj->flags, flag)) {

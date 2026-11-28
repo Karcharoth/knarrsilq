@@ -607,8 +607,11 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 								p->state.stat_use[STAT_CON] * 2,
 								source_player()) > 0) {
 					if (p->state.flags[OF_STAND_FAST] > 0) {
+						char kb_name[80];
+
+						monster_desc(kb_name, sizeof(kb_name), mon, MDESC_CAPITAL);
 						msg("%s attempts to knock you back, but you stand fast.",
-							m_name);
+							kb_name);
 						ident_object_flag(p, OF_STAND_FAST, NULL);
 					} else {
 						/* Do the knocking back */

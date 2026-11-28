@@ -525,7 +525,7 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 			if (hit_result > 0) {
 				char dodger[80];
 
-				monster_desc(dodger, sizeof(dodger), mon, MDESC_STANDARD);
+				monster_desc(dodger, sizeof(dodger), mon, MDESC_CAPITAL);
 				msg("%s tries and fails to dodge your blow.", dodger);
 			}
 		}

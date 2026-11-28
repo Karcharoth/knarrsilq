@@ -2635,7 +2635,7 @@ static void process_move(struct monster *mon, struct loc tgrid, bool bash)
 				if (player->state.flags[OF_STAND_FAST] > 0) {
 					char m_name[80];
 
-					monster_desc(m_name, sizeof(m_name), mon, MDESC_STANDARD);
+					monster_desc(m_name, sizeof(m_name), mon, MDESC_CAPITAL);
 					msg("%s attempts to exchange places with you, but you stand fast.",
 						m_name);
 					ident_object_flag(player, OF_STAND_FAST, NULL);
