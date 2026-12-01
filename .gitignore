@@ -44,6 +44,9 @@ src/doc/_doxygen/
 lib/user/CharOutput.txt
 lib/user/lore.txt
 lib/user/save/*
+lib/panic/
+lib/save/
+lib/scores/
 lib/user/scores/scores.*
 lib/user/sdl2init.txt
 lib/user/window.prf
