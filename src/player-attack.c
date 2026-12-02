@@ -824,7 +824,7 @@ int archery_range(const struct object *bow)
 {
 	int range;
 
-	range = (bow->dd * total_ads(player, &player->state, bow, false) * 3) / 2;
+	range = (bow->dd * total_ads(player, &player->state, bow) * 3) / 2;
 	return MIN(range, z_info->max_range);
 }
 
@@ -889,7 +889,21 @@ static bool thrown_potion_effects(struct player *p, struct object *obj,
 	monster_desc(m_poss, sizeof(m_poss), mon, MDESC_PRO_VIS | MDESC_POSS);
 
 	/* Do the effect, if any */
-	if (obj->kind->thrown_effect) {
+	if (obj->kind->thrown_effect &&
+		(obj->kind->thrown_effect->index == EF_EXPLOSION)) {
+		/* The player's explosion, centred on the monster */
+		struct effect *effect = obj->kind->thrown_effect;
+		random_value value = { 0, 0, 0, 0 };
+		int flg = PROJECT_BOOM | PROJECT_GRID | PROJECT_JUMP |
+			PROJECT_ITEM | PROJECT_KILL | PROJECT_PLAY;
+
+		if (effect->dice) {
+			(void) dice_roll(effect->dice, &value);
+		}
+		ident = project(source_player(), effect->radius, grid, value.dice,
+						value.sides, value.base, effect->subtype, flg, 0,
+						true, obj);
+	} else if (obj->kind->thrown_effect) {
 		used = effect_do(obj->kind->thrown_effect,
 						 source_monster(mon->midx),
 						 obj,
@@ -1001,22 +1015,33 @@ void attacks_of_opportunity(struct player *p, struct loc safe)
  */
 static struct {
 	bool pending;
+	bool thrown;
 	char m_name[80];
 	int bow_brand, bow_slay, arrow_flag, arrow_brand, arrow_slay;
 } shot_ident;
 
 /**
- * Make any identification noticed by the last shot.
+ * Make any identification noticed by the last shot or throw.  The rest of a
+ * stack of arrows (if any) is identified along with the arrow fired.
  */
-static void shot_ident_apply(struct player *p, struct object *ammo)
+static void shot_ident_apply(struct player *p, struct object *ammo,
+							 struct object *stack)
 {
 	struct object *bow = equipped_item_by_slot_name(p, "shooting");
 
 	if (!shot_ident.pending) return;
 	shot_ident.pending = false;
+	if (shot_ident.thrown) {
+		ident_weapon_by_use(ammo, shot_ident.m_name, shot_ident.arrow_flag,
+			shot_ident.arrow_brand, shot_ident.arrow_slay, p);
+		return;
+	}
 	ident_bow_arrow_by_use(bow, ammo, shot_ident.m_name, shot_ident.bow_brand,
 		shot_ident.bow_slay, shot_ident.arrow_flag, shot_ident.arrow_brand,
 		shot_ident.arrow_slay, p);
+	if (stack && object_is_known(ammo) && !object_is_known(stack)) {
+		ident(stack);
+	}
 }
 
 /**
@@ -1025,10 +1050,10 @@ static void shot_ident_apply(struct player *p, struct object *ammo)
 static struct attack_result make_ranged_shot(struct player *p,
 											 struct object *ammo,
 											 struct monster *mon,
-											 bool undo_rapid,
-											 bool attack_penalty, bool one_shot)
+											 bool attack_penalty,
+											 bool deadly_hail)
 {
-	struct attack_result result = {0, 0, 0, false};
+	struct attack_result result = {0, 0, 0, false, false};
 	struct object *bow = equipped_item_by_slot_name(p, "shooting");
 	struct monster_race *race = mon->race;
 	int attack_mod = p->state.skill_use[SKILL_ARCHERY] + ammo->att;
@@ -1041,23 +1066,27 @@ static struct attack_result make_ranged_shot(struct player *p,
 	int bow_slay = 0, bow_brand = 0;
 	char m_name[80];
 
-	/* Remove the rapid fire penalty to attack if necessary */
-	if (undo_rapid) {
-		attack_mod += 3;
-	}
-
 	/* Determine the player's attack score after all modifiers */
 	total_attack_mod = total_player_attack(p, mon, attack_mod);
 	if (attack_penalty) {
 		total_attack_mod = 0;
 	}
 
+	/* Rout improves the aim against fleeing monsters */
+	if (player_active_ability(p, "Rout") && (mon->stance == STANCE_FLEEING)) {
+		total_attack_mod += 5;
+	}
+
 	/* Determine the monster's evasion after all modifiers */
 	total_evasion_mod = total_monster_evasion(p, mon, true);
 
-	/* Did we hit it */
-	result.hit = hit_roll(total_attack_mod, total_evasion_mod,
-						  source_player(), source_monster(mon->midx), true);
+	/* Did we hit it (peaceful monsters are never hit) */
+	if (rf_has(race->flags, RF_PEACEFUL)) {
+		result.hit = 0;
+	} else {
+		result.hit = hit_roll(total_attack_mod, total_evasion_mod,
+							  source_player(), source_monster(mon->midx), true);
+	}
 
 	/* Accurate bows get a second chance to hit, but not peaceful monsters */
 	if ((result.hit <= 0) && of_has(bow->flags, OF_ACCURATE) &&
@@ -1087,6 +1116,12 @@ static struct attack_result make_ranged_shot(struct player *p,
 		result.crit_dice = 0;
 	}
 
+	/* Ambush adds a critical die against unwary monsters */
+	if (player_active_ability(p, "Ambush") &&
+		(mon->alertness < ALERTNESS_ALERT)) {
+		result.crit_dice++;
+	}
+
 	/* Add slay (or brand) dice based on both arrow and bow */
 	slay_bonus_dice = slay_bonus(p, ammo, mon, &arrow_slay, &arrow_brand);
 	slay_bonus_dice += slay_bonus(p, bow, mon, &bow_slay, &bow_brand);
@@ -1094,14 +1129,24 @@ static struct attack_result make_ranged_shot(struct player *p,
 	/* Calculate the damage done */
 	total_dd = bow->dd + result.crit_dice + slay_bonus_dice;
 
-	/* Note that this is recalculated in case the player has rapid shots but
-	 * only one arrow */
-	total_ds = MAX(total_ads(p, &p->state, bow, one_shot), 0);
+	/* Deadly Hail doubles the dice after a kill */
+	if (deadly_hail) {
+		total_dd *= 2;
+	}
+
+	total_ds = MAX(total_ads(p, &p->state, bow), 0);
 
 	/* Calculate damage */
 	dam = damroll(total_dd, total_ds);
 	prt = damroll(race->pd, race->ps);
 	prt = (prt * prt_percent) / 100;
+
+	/* Puncture gets past armour that would stop the arrow */
+	if ((prt >= dam) && player_active_ability(p, "Puncture")) {
+		result.puncture = true;
+		dam = 5;
+		prt = 0;
+	}
 	result.dmg = MAX(0, dam - prt);
 
 	/* Monster description */
@@ -1109,6 +1154,7 @@ static struct attack_result make_ranged_shot(struct player *p,
 
 	if (!object_is_known(ammo) || !object_is_known(bow)) {
 		shot_ident.pending = true;
+		shot_ident.thrown = false;
 		my_strcpy(shot_ident.m_name, m_name, sizeof(shot_ident.m_name));
 		shot_ident.bow_brand = bow_brand;
 		shot_ident.bow_slay = bow_slay;
@@ -1130,11 +1176,10 @@ static struct attack_result make_ranged_shot(struct player *p,
 static struct attack_result make_ranged_throw(struct player *p,
 											  struct object *obj,
 											  struct monster *mon,
-											  bool undo_rapid,
 											  bool attack_penalty,
-											  bool one_shot)
+											  bool deadly_hail)
 {
-	struct attack_result result = {0, 0, 0, false};
+	struct attack_result result = {0, 0, 0, false, false};
 	struct object *weapon = equipped_item_by_slot_name(p, "weapon");
 	struct monster_race *race = mon->race;
 	int attack_mod = p->state.skill_use[SKILL_MELEE] + obj->att;
@@ -1170,9 +1215,13 @@ static struct attack_result make_ranged_throw(struct player *p,
 	/* Determine the monster's evasion after all modifiers */
 	total_evasion_mod = total_monster_evasion(p, mon, false);
 
-	/* Did we hit it */
-	result.hit = hit_roll(total_attack_mod, total_evasion_mod,
-						  source_player(), source_monster(mon->midx), true);
+	/* Did we hit it (peaceful monsters are never hit) */
+	if (rf_has(race->flags, RF_PEACEFUL)) {
+		result.hit = 0;
+	} else {
+		result.hit = hit_roll(total_attack_mod, total_evasion_mod,
+							  source_player(), source_monster(mon->midx), true);
+	}
 	if (result.hit <= 0) {
 		return result;
 	}
@@ -1182,7 +1231,7 @@ static struct attack_result make_ranged_throw(struct player *p,
 
 	/* Add 'critical hit' dice based on bow weight */
 	result.crit_dice = crit_bonus(p, result.hit, obj->weight, mon->race,
-								  SKILL_MELEE, false, NULL);
+								  SKILL_MELEE, true, NULL);
 
 	/* Cumbersome objects get no critical hits */
 	if (of_has(obj->flags, OF_CUMBERSOME)) {
@@ -1205,14 +1254,16 @@ static struct attack_result make_ranged_throw(struct player *p,
 	prt = (prt * prt_percent) / 100;
 	result.dmg = MAX(0, dam - prt);
 
-	/* If a slay, brand or flag was noticed, then identify the weapon */
+	/* If a slay, brand or flag was noticed, then identify the weapon once
+	 * the hit has been described */
 	if (slay || brand || flag) {
-		char m_name[80];
-
-		/* Monster description */
-		monster_desc(m_name, sizeof(m_name), mon, MDESC_DEFAULT);
-
-		ident_weapon_by_use(obj, m_name, flag, brand, slay, p);
+		shot_ident.pending = true;
+		shot_ident.thrown = true;
+		monster_desc(shot_ident.m_name, sizeof(shot_ident.m_name), mon,
+					 MDESC_DEFAULT);
+		shot_ident.arrow_flag = flag;
+		shot_ident.arrow_brand = brand;
+		shot_ident.arrow_slay = slay;
 	}
 
 	event_signal_combat_damage(EVENT_COMBAT_DAMAGE, total_dd, total_ds,
@@ -1248,10 +1299,12 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 	bool noticed_radiance = false;
 	bool targets_remaining = false;
 	bool hit_body = false;
+	bool deadly_hail = false;
 	bool is_potion;
 
 	struct object *bow = equipped_item_by_slot_name(p, "shooting");
 	struct object *missile;
+	char o_name[80];
 	int shot;
 	const struct artifact *crown = lookup_artifact_name("of Morgoth");
 
@@ -1288,10 +1341,21 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 	p->upkeep->energy_use = z_info->move_energy;
 
 	/* Store the action type */
-	p->previous_action[0] = ACTION_MISC;
+	p->previous_action[0] = archery ? ACTION_ARCHERY : ACTION_MISC;
 
-	/* Calculate the path */
-	path_n = project_path(cave, path_g, range, grid, &target, 0);
+	/* Deadly Hail's bonus (if any) is used by this shot */
+	if (archery) {
+		deadly_hail = player_active_ability(p, "Deadly Hail") &&
+			p->killed_enemy_with_arrow;
+		p->killed_enemy_with_arrow = false;
+	}
+
+	/* Describe the object as it is known before it is used */
+	object_desc(o_name, sizeof(o_name), obj, ODESC_FULL | ODESC_SINGULAR, p);
+
+	/* Calculate the path; arrows fly on past the target */
+	path_n = project_path(cave, path_g, range, grid, &target,
+						  archery ? PROJECT_THRU : 0);
 
 	/* Handle stuff */
 	handle_stuff(p);
@@ -1309,6 +1373,13 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 		/* Abort any later shot(s) if there is no target on the trajectory */
 		if ((shot > 0) && !targets_remaining) break;
 		targets_remaining = false;
+
+		/* Get the missile */
+		if (object_is_carried(p, obj)) {
+			missile = gear_object_for_use(p, obj, 1, true, &none_left);
+		} else {
+			missile = floor_object_for_use(p, obj, 1, true, &none_left);
+		}
 
 		/* Project along the path */
 		for (i = 0; i < path_n; ++i) {
@@ -1356,7 +1427,7 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 			}
 
 			/* Tell the UI to display the missile */
-			event_signal_missile(EVENT_MISSILE, obj, see, grid.y, grid.x);
+			event_signal_missile(EVENT_MISSILE, missile, see, grid.y, grid.x);
 
 			/* Try the attack on the monster if any */
 			if (mon) {
@@ -1368,8 +1439,10 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 				struct attack_result result;
 				int pdam = 0;
 
-                /* Record the grid of the first monster in line of fire */
-				first = grid;
+				/* Record the grid of the first monster in line of fire */
+				if (loc_eq(first, loc(0, 0))) {
+					first = grid;
+				}
 
 				/* Monsters might notice */
 				p->attacked = true;
@@ -1397,10 +1470,8 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 				}
 
 				/* Perform the attack */
-				result = attack(p, obj, mon, false, attack_penalty,
-								shots == 1);
+				result = attack(p, missile, mon, attack_penalty, deadly_hail);
 				if (result.hit > 0) {
-					char o_name[80];
 					bool fatal_blow = false;
 
 					/* Note the collision */
@@ -1408,10 +1479,6 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 
 					/* Mark the monster as attacked by the player */
 					mflag_on(mon->mflag, MFLAG_HIT_BY_RANGED);
-
-					/* Describe the object (have up-to-date knowledge now) */
-					object_desc(o_name, sizeof(o_name), obj,
-								ODESC_FULL | ODESC_SINGULAR, p);
 
 					if (!visible) {
 						/* Invisible monster */
@@ -1430,14 +1497,31 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 						if (result.pierce) {
 							msgt(MSG_SHOOT_HIT, "The %s pierces %s%s", o_name,
 								 m_name, punct);
+						} else if (deadly_hail) {
+							msgt(MSG_SHOOT_HIT, "The %s tears into %s!", o_name,
+								 m_name);
+						} else if (result.puncture) {
+							msgt(MSG_SHOOT_HIT,
+								 "The %s hits %s in a vulnerable spot%s",
+								 o_name, m_name, punct);
 						} else {
 							msgt(MSG_SHOOT_HIT, "The %s hits %s%s", o_name,
 								 m_name, punct);
 						}
+
+						/* A thrown object makes the monster it hits the
+						 * target */
+						if (!archery) {
+							monster_race_track(p->upkeep, mon->race);
+							health_track(p->upkeep, mon);
+							target_set_monster(mon);
+						}
 					}
 
 					/* Identify anything the shot revealed */
-					shot_ident_apply(p, obj);
+					if (archery) {
+						shot_ident_apply(p, missile, none_left ? NULL : obj);
+					}
 
 					/* Special effects sometimes reveal the kind of potion*/
 					if (is_potion) {
@@ -1448,13 +1532,18 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 					
 						/* Returns true if damage has already been handled */
 						potion_effect = thrown_potion_effects(
-							p, obj, &fatal_blow, mon);
+							p, missile, &fatal_blow, mon);
 
 						/* Check the change in monster hp*/
 						pdam -= mon->hp;
 
 						/* Monster could have been healed*/
 						if (pdam < 0) pdam = 0;
+					}
+
+					/* Identify anything the throw revealed */
+					if (!archery) {
+						shot_ident_apply(p, missile, NULL);
 					}
 
 					/* Hit the monster, unless there's a potion effect */
@@ -1464,6 +1553,11 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 
 						event_signal_hit(EVENT_HIT, result.dmg, PROJ_HURT,
 										 fatal_blow, grid);
+
+						/* Remember whether the last arrow to hit killed */
+						if (archery) {
+							p->killed_enemy_with_arrow = fatal_blow;
+						}
 
 						/* If this was the killing shot */
 						if (fatal_blow) {
@@ -1486,6 +1580,24 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 						 * mon_take_hit() ) */
 						if (result.dmg == 0) {
 							make_alert(mon, 0);
+						}
+
+						/* Radiant arrows may stun light-sensitive monsters */
+						if (radiance &&
+							rf_has(mon->race->flags, RF_HURT_LIGHT) &&
+							(result.dmg > 5)) {
+							int will = monster_skill(mon, SKILL_WILL);
+							if ((will <= 1) || one_in_(will)) {
+								if (monster_is_visible(mon) &&
+									(object_is_known(bow) ||
+									 noticed_radiance)) {
+									char m_name[80];
+									monster_desc(m_name, sizeof(m_name), mon,
+												 MDESC_CAPITAL);
+									msg("%s contorts as the shining arrow strikes it!", m_name);
+								}
+								mon_add_stun(mon, result.dmg);
+							}
 						}
 						
 						/* Morgoth drops his iron crown if he is hit for 10 or
@@ -1513,16 +1625,20 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 							&& player_active_ability(p, "Crippling Shot")
 							&& (result.crit_dice >= 1) && (result.dmg > 0)
 							&& !rf_has(mon->race->flags, RF_RES_CRIT)) {
-							if (skill_check(source_player(),
-											result.crit_dice * 4,
+							int power = 30 - (60 / (result.crit_dice + 2));
+							if (skill_check(source_player(), power,
 											monster_skill(mon, SKILL_WILL),
 											source_monster(mon->midx)) > 0) {
-								msg("Your shot cripples %^s!", mon);
+								char m_name[80];
+								monster_desc(m_name, sizeof(m_name), mon,
+											 MDESC_DEFAULT);
+								msg("Your shot cripples %s!", m_name);
 								
 								/* Slow the monster - the +1 is needed as a
 								 * turn of this wears off immediately */
-								mon_inc_timed(mon, result.crit_dice + 1,
-											  MON_TMD_SLOW, false);
+								mon_inc_timed(mon, MON_TMD_SLOW,
+											  result.crit_dice + 1,
+											  MON_TMD_FLG_NOMESSAGE);
 							}							
 						}
 					}
@@ -1559,13 +1675,6 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 		/* Break the truce if creatures see */
 		break_truce(p, false);
 
-		/* Get the missile */
-		if (object_is_carried(p, obj)) {
-			missile = gear_object_for_use(p, obj, 1, true, &none_left);
-		} else {
-			missile = floor_object_for_use(p, obj, 1, true, &none_left);
-		}
-
 		/* Set to auto-pickup */
 		missile->notice |= OBJ_NOTICE_PICKUP;
 
@@ -1584,6 +1693,8 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 
     /* Provoke attacks of opportunity */
 	if (archery) {
+		p->upkeep->redraw |= (PR_ARC);
+
 		if (player_active_ability(p, "Point Blank Archery")) {
 			attacks_of_opportunity(p, first);
 		} else {
@@ -1659,6 +1770,7 @@ void do_cmd_throw(struct command *cmd) {
 	int dir;
 	int shots = 1;
 	int range;
+	int automatic = 0;
 	struct object *obj;
 
 	/*
@@ -1676,10 +1788,24 @@ void do_cmd_throw(struct command *cmd) {
 		!= CMD_OK)
 		return;
 
+	/* A cursed item can only be thrown if the curse is broken */
+	if (handle_stickied_removal(player, obj)) {
+		return;
+	}
+
 	range = throwing_range(obj);
 
+	/* An automatic throw is not told of confusion */
+	(void) cmd_get_arg_choice(cmd, "automatic", &automatic);
+
 	if (cmd_get_target(cmd, "target", &dir, range, false) == CMD_OK) {
-		player_confuse_aim(player, &dir);
+		if (automatic) {
+			if (player->timed[TMD_CONFUSED]) {
+				dir = ddd[randint0(8)];
+			}
+		} else {
+			player_confuse_aim(player, &dir);
+		}
 		if (player->timed[TMD_AFRAID]) {
 			msgt(MSG_AFRAID, "You are too afraid to aim properly!");
 			return;
@@ -1688,11 +1814,24 @@ void do_cmd_throw(struct command *cmd) {
 		return;
 	}
 
-	if (object_is_equipped(player->body, obj)) {
-		assert(obj_can_takeoff(obj) && tval_is_melee_weapon(obj));
-		if (handle_stickied_removal(player, obj)) {
+	/* Refuse to throw at a peaceful target */
+	if ((dir == DIR_TARGET) && target_okay(range)) {
+		struct loc target;
+		struct monster *mon;
+
+		target_get(&target);
+		mon = square_monster(cave, target);
+		if (mon && rf_has(mon->race->flags, RF_PEACEFUL)) {
+			char m_name[80];
+
+			monster_desc(m_name, sizeof(m_name), mon, MDESC_DEFAULT);
+			msg("You stop before you hit %s.", m_name);
 			return;
 		}
+	}
+
+	/* Take off equipment first */
+	if (object_is_equipped(player->body, obj)) {
 		inven_takeoff(obj);
 	}
 
@@ -1714,7 +1853,7 @@ void do_cmd_fire_quiver1(void) {
 
 	/* Require usable ammo */
 	if (!ammo) {
-		msg("You have no ammunition in the first quiver to fire.");
+		msg("You have no arrows in your 1st quiver.");
 		return;
 	}
 	if (ammo->tval != player->state.ammo_tval) {
@@ -1742,7 +1881,7 @@ void do_cmd_fire_quiver2(void) {
 
 	/* Require usable ammo */
 	if (!ammo) {
-		msg("You have no ammunition in the second quiver to fire.");
+		msg("You have no arrows in your 2nd quiver.");
 		return;
 	}
 	if (ammo->tval != player->state.ammo_tval) {
@@ -1835,8 +1974,8 @@ void do_cmd_automatic_throw(void) {
 				health_track(player->upkeep, target);
 				break;
 			}
-			if (distance(player->grid, targets->pts[i])
-					< target_range) {
+			if (!target && (distance(player->grid, targets->pts[i])
+					< target_range)) {
 				target = square_monster(cave, targets->pts[i]);
 				assert(target);
 			}
@@ -1848,4 +1987,105 @@ void do_cmd_automatic_throw(void) {
 	cmdq_push(CMD_THROW);
 	cmd_set_arg_item(cmdq_peek(), "item", thrown);
 	cmd_set_arg_target(cmdq_peek(), "target", DIR_TARGET);
+	cmd_set_arg_choice(cmdq_peek(), "automatic", 1);
+}
+
+/**
+ * Arrows that Fletchery can improve: ordinary, with no positive accuracy.
+ */
+static bool obj_can_fletch(const struct object *obj)
+{
+	return (obj->tval == TV_ARROW) && !obj->artifact && !obj->ego &&
+		(obj->att <= 0);
+}
+
+/**
+ * Improve the arrows fletched so far, ending the work; `turns_left` is the
+ * number of arrows not yet done.
+ */
+void finish_fletching(struct player *p, int turns_left)
+{
+	struct object *obj = p->upkeep->fletch_obj;
+	int count;
+
+	p->upkeep->fletching = 0;
+	p->upkeep->fletch_obj = NULL;
+	p->upkeep->redraw |= (PR_STATE);
+	if (!obj || !object_is_carried(p, obj)) return;
+
+	count = obj->number - turns_left;
+	if (count > 0) {
+		if (count == 1) {
+			msg("You improve 1 arrow.");
+		} else {
+			msg("You improve %d arrows.", count);
+		}
+
+		if (count < obj->number) {
+			bool dummy;
+			struct object *improved = gear_object_for_use(p, obj, count,
+														  false, &dummy);
+			improved->att = 3;
+			inven_carry(p, improved, true, false);
+			pack_overflow(improved);
+		} else {
+			obj->att = 3;
+		}
+	} else {
+		msg("You did not manage to improve any arrows.");
+	}
+
+	p->upkeep->notice |= (PN_COMBINE);
+	p->upkeep->update |= (PU_BONUS | PU_INVEN);
+	p->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
+}
+
+/**
+ * Improve a stack of arrows with Fletchery, one arrow a turn.
+ */
+void do_cmd_fletchery(struct command *cmd)
+{
+	struct object *obj;
+
+	/* Continue the work */
+	if (player->upkeep->fletching) {
+		if (player->upkeep->fletching == 1) {
+			msg("You complete your work.");
+			finish_fletching(player, 0);
+		} else {
+			player->upkeep->fletching--;
+		}
+
+		/* Take a turn */
+		player->upkeep->energy_use = z_info->move_energy;
+		player->previous_action[0] = ACTION_MISC;
+		player->upkeep->redraw |= (PR_STATE);
+		return;
+	}
+
+	if (!player_active_ability(player, "Fletchery")) {
+		msg("You need the ability 'fletchery' to use this command.");
+		return;
+	}
+
+	/* Get arguments */
+	if (cmd_get_item(cmd, "item", &obj,
+			/* Prompt */ "Improve which arrows?",
+			/* Error  */ "You need ordinary arrows to do that.",
+			/* Filter */ obj_can_fletch,
+			/* Choice */ USE_INVEN | USE_QUIVER)
+		!= CMD_OK)
+		return;
+
+	/* Take a turn */
+	player->upkeep->energy_use = z_info->move_energy;
+	player->previous_action[0] = ACTION_MISC;
+
+	msg("You begin straightening and adjusting the feathering of the arrows.");
+
+	/* One more turn for each arrow */
+	player->upkeep->fletch_obj = obj;
+	player->upkeep->fletching = obj->number;
+	cmd_set_repeat(obj->number);
+	player->upkeep->redraw |= (PR_STATE);
 }

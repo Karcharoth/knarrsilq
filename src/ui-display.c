@@ -298,10 +298,23 @@ static void prt_arc(int row, int col)
 
 	/* Range attacks */
 	if (equipped_item_by_slot_name(player, "shooting")) {
-		strnfmt(buf, sizeof(buf), "(%+d,%dd%d)",
-				player->state.skill_use[SKILL_ARCHERY],
-				player->state.add, player->state.ads);
-		c_put_str(COLOUR_UMBER, format("%12s", buf), row, col);
+		if (player_active_ability(player, "Deadly Hail") &&
+			player->killed_enemy_with_arrow) {
+			/* Deadly Hail doubles the dice, shown in red */
+			char dice[16];
+			strnfmt(dice, sizeof(dice), "%dd%d", 2 * player->state.add,
+					player->state.ads);
+			strnfmt(buf, sizeof(buf), "(%+d,%s)",
+					player->state.skill_use[SKILL_ARCHERY], dice);
+			c_put_str(COLOUR_UMBER, format("%12s", buf), row, col);
+			c_put_str(COLOUR_RED, dice, row,
+					  col + 12 - 1 - (int) strlen(dice));
+		} else {
+			strnfmt(buf, sizeof(buf), "(%+d,%dd%d)",
+					player->state.skill_use[SKILL_ARCHERY],
+					player->state.add, player->state.ads);
+			c_put_str(COLOUR_UMBER, format("%12s", buf), row, col);
+		}
 	}
 }
 
@@ -869,6 +882,8 @@ static size_t prt_state(int row, int col)
 	/* Smithing */
 	if (player->upkeep->smithing) {		
 		my_strcpy(text, "Smithing  ", sizeof (text));
+	} else if (player->upkeep->fletching) {
+		my_strcpy(text, "Fletching ", sizeof (text));
 	} else if (player_is_resting(player)) {
 		int i;
 		int n = player_resting_count(player);

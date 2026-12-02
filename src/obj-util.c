@@ -666,16 +666,12 @@ bool obj_can_takeoff(const struct object *obj)
 }
 
 /*
- * Can only throw an item that is not equipped or the equipped weapon if it
- * can be taken off.
- *
- * Note: that is Angband's behavior; Sil 1.3 allows other equippped items to
- * be thrown if they can be taken off.
+ * Any item can be thrown; an equipped cursed item is refused (unless the
+ * curse is broken) once it has been chosen.
  */
 bool obj_can_throw(const struct object *obj)
 {
-	return !object_is_equipped(player->body, obj)
-		|| (tval_is_melee_weapon(obj) && obj_can_takeoff(obj));
+	return true;
 }
 
 /* Can only put on wieldable items */

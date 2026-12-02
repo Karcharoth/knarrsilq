@@ -111,6 +111,7 @@ static const struct command_info game_cmds[] =
 	{ CMD_RETIRE, "retire character", do_cmd_retire, false, 0 },
 	{ CMD_HELP, "help", NULL, false, 0 },
 	{ CMD_REPEAT, "repeat", NULL, false, 0 },
+	{ CMD_FLETCH, "improve arrows", do_cmd_fletchery, true, 0 },
 
 
 	{ CMD_SPOIL_ARTIFACT, "generate spoiler file for artifacts", do_cmd_spoil_artifact, false, 0 },

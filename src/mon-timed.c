@@ -193,6 +193,20 @@ bool mon_inc_timed(struct monster *mon, int effect_type, int timer, int flag)
 }
 
 /**
+ * Adds `stun` to a monster's stun counter, with no message and no saving
+ * throw; the counter is limited only by its maximum.
+ *
+ * Returns true if the monster's timer changed.
+ */
+bool mon_add_stun(struct monster *mon, int stun)
+{
+	assert(stun > 0);
+
+	return mon_set_timed(mon, MON_TMD_STUN, mon->m_timed[MON_TMD_STUN] + stun,
+						 MON_TMD_FLG_NOMESSAGE);
+}
+
+/**
  * Decreases the timed effect `effect_type` by `timer`.
  *
  * Calculates the new timer, then passes that to mon_set_timed().

@@ -52,6 +52,7 @@ enum {
 /** Functions **/
 int mon_timed_name_to_idx(const char *name);
 bool mon_inc_timed(struct monster *mon, int effect_type, int timer, int flag);
+bool mon_add_stun(struct monster *mon, int stun);
 bool mon_dec_timed(struct monster *mon, int effect_type, int timer, int flag);
 bool mon_clear_timed(struct monster *mon, int effect_type, int flag);
 int monster_effect_level(const struct monster *mon, int effect_type);

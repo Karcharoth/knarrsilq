@@ -116,7 +116,8 @@ enum {
 	ACTION_SW = 1,
 	ACTION_S = 2,
 	ACTION_SE = 3,
-	ACTION_MISC = 10
+	ACTION_MISC = 10,
+	ACTION_ARCHERY = 11
 };
 
 /**
@@ -424,6 +425,8 @@ struct player_upkeep {
 	bool force_forge;		/* Force the generation of a forge on this level */
 
 	int smithing;			/* Smithing counter */
+	int fletching;			/* Fletching counter */
+	struct object *fletch_obj;	/* Arrows being fletched */
 	int resting;			/* Resting counter */
 	int running;				/* Running counter */
 	bool running_withpathfind;	/* Are we using the pathfinder ? */
@@ -536,6 +539,7 @@ struct player {
 	bool on_the_run;		/* Player is on the run from Angband */
 	bool morgoth_slain;		/* Player has slain Morgoth */
 	uint8_t morgoth_hits;		/* Number of big hits against Morgoth */
+	bool killed_enemy_with_arrow;	/* Last arrow fired killed its target */
 	bool escaped;			/* Player has escaped Angband */
 
 	uint16_t noscore;			/* Cheating flags */

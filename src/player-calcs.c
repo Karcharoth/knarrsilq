@@ -201,7 +201,7 @@ int polearm_bonus(struct player *p, const struct object *obj)
  */
  
 uint8_t total_ads(struct player *p, struct player_state *state,
-				  const struct object *obj, bool single_shot)
+				  const struct object *obj)
 {
 	uint8_t ads;
 	int int_ads; /* to allow negative values in the intermediate stages */
@@ -1078,7 +1078,7 @@ void calc_bonuses(struct player *p, struct player_state *state, bool known_only,
 		state->skill_equip_mod[SKILL_ARCHERY] += launcher->att;
 		state->ammo_tval = TV_ARROW;
 		state->add = launcher->dd;
-		state->ads = total_ads(p, state, launcher, false);
+		state->ads = total_ads(p, state, launcher);
 	}
 
 	/* Archery bonus for matched bow type */

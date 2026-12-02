@@ -968,6 +968,7 @@ bool player_action_is_movement(struct player *p, int n)
 {
 	return ((p->previous_action[n] != ACTION_NOTHING) &&
 			(p->previous_action[n] != ACTION_MISC) &&
+			(p->previous_action[n] != ACTION_ARCHERY) &&
 			(p->previous_action[n] != ACTION_STAND)); 
 }
 
@@ -1133,7 +1134,7 @@ bool player_can_fire_quiver1(struct player *p, bool show_msg)
 	ammo = equipped_item_by_slot_name(p, "first quiver");
 	if (!ammo) {
 		if (show_msg) {
-			msg("You have nothing in the first quiver to fire.");
+			msg("You have no arrows in your 1st quiver.");
 		}
 		return false;
 	}
@@ -1163,7 +1164,7 @@ bool player_can_fire_quiver2(struct player *p, bool show_msg)
 	ammo = equipped_item_by_slot_name(p, "second quiver");
 	if (!ammo) {
 		if (show_msg) {
-			msg("You have nothing in the second quiver to fire.");
+			msg("You have no arrows in your 2nd quiver.");
 		}
 		return false;
 	}
@@ -1563,6 +1564,13 @@ void disturb(struct player *p, bool stop_stealth)
 		msg("Your work is interrupted!");
 
 		/* Redraw the state (later) */
+		p->upkeep->redraw |= (PR_STATE);
+	}
+
+	/* Cancel fletching, keeping the arrows finished so far */
+	if (p->upkeep->fletching) {
+		msg("Your work is interrupted!");
+		finish_fletching(p, p->upkeep->fletching);
 		p->upkeep->redraw |= (PR_STATE);
 	}
 

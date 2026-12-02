@@ -99,6 +99,7 @@ typedef enum cmd_code {
 	CMD_ALTER,
 	CMD_SLEEP,
 	CMD_SKIP,
+	CMD_FLETCH,
 
 	/* Spoiler commands */
 	CMD_SPOIL_ARTIFACT,

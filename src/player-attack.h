@@ -29,6 +29,7 @@ struct attack_result {
     int dmg;
 	int crit_dice;
 	bool pierce;
+	bool puncture;
 };
 
 /**
@@ -67,9 +68,8 @@ enum attack_type {
 typedef struct attack_result (*ranged_attack) (struct player *p,
 											   struct object *obj,
 											   struct monster *mon,
-											   bool undo_rapid,
 											   bool attack_penalty,
-											   bool one_shot);
+											   bool deadly_hail);
 
 extern void do_cmd_fire(struct command *cmd);
 extern void do_cmd_fire_quiver1(void);
@@ -77,6 +77,8 @@ extern void do_cmd_fire_quiver2(void);
 extern void do_cmd_fire_at_nearest(void);
 extern void do_cmd_throw(struct command *cmd);
 extern void do_cmd_automatic_throw(void);
+extern void do_cmd_fletchery(struct command *cmd);
+void finish_fletching(struct player *p, int turns_left);
 
 
 int prt_after_sharpness(struct player *p, const struct object *obj, int *flag);

@@ -689,6 +689,12 @@ static void pre_process_player(void)
 		options_list_challenge();
 	}
 
+	/* Deadly Hail's bonus lasts only while the player keeps firing */
+	if (player->previous_action[0] != ACTION_ARCHERY) {
+		player->killed_enemy_with_arrow = false;
+		player->upkeep->redraw |= (PR_ARC);
+	}
+
 	/* Shuffle along the array of previous actions */
 	for (i = MAX_ACTION - 1; i > 0; i--) {
 		player->previous_action[i] = player->previous_action[i - 1];

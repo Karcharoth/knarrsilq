@@ -104,7 +104,7 @@ int bow_bonus(struct player *p, const struct object *obj);
 int axe_bonus(struct player *p, const struct object *obj);
 int polearm_bonus(struct player *p, const struct object *obj);
 uint8_t total_ads(struct player *p, struct player_state *state,
-				  const struct object *obj, bool single_shot);
+				  const struct object *obj);
 int equipped_item_slot(struct player_body body, struct object *obj);
 void calc_inventory(struct player *p);
 void calc_voice(struct player *p, bool update);

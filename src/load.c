@@ -866,6 +866,8 @@ int rd_player(void)
 	player->unique_forge_made = tmp8u ? true : false;
 	rd_byte(&tmp8u);
 	player->unique_forge_seen = tmp8u ? true : false;
+	rd_byte(&tmp8u);
+	player->killed_enemy_with_arrow = tmp8u ? true : false;
 
 	return 0;
 }

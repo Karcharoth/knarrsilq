@@ -13,4 +13,5 @@ TESTPROGS += player/birth \
              player/timed \
              player/timed-rules \
              player/melee \
-             player/obj-props
+             player/obj-props \
+             player/ranged
