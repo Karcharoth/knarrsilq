@@ -26,7 +26,7 @@ flags:EASY_KNOW
 
 name:skeleton:Skeleton~
 graphics:White
-break:100
+break:5
 # max-stack:1
 flags:HATES_ACID | HATES_FIRE
 flags:EASY_KNOW
@@ -45,7 +45,7 @@ flags:HATES_ACID | HATES_FIRE
 
 name:arrow:Arrow~
 graphics:light umber
-break:20
+break:10
 # max-stack:40
 smith-attack:3:8
 flags:HATES_ACID | HATES_FIRE
