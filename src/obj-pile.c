@@ -871,7 +871,9 @@ static void floor_carry_fail(struct chunk *c, struct object *drop, bool broke)
 		VERB_AGREEMENT(drop->number, "breaks", "break") :
 		VERB_AGREEMENT(drop->number, "disappears", "disappear");
 	object_desc(o_name, sizeof(o_name), drop, ODESC_BASE, player);
-	if (c == cave) {
+
+	/* A potion that breaks is not described here */
+	if ((c == cave) && !(broke && tval_is_potion(drop))) {
 		msg("The %s %s.", o_name, verb);
 	}
 	delist_object(c, drop);

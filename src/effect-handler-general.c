@@ -651,7 +651,7 @@ bool effect_handler_REVEAL_MONSTER(effect_handler_context_t *context)
 	square_light_spot(cave, mon->grid);
 
 	/* Get the monster name */
-	monster_desc(m_name, sizeof(m_name), mon, MDESC_DEFAULT);
+	monster_desc(m_name, sizeof(m_name), mon, MDESC_CAPITAL);
 
 	/* Monster forgets player history (?) */
 	msg("%s appears for an instant!", m_name);
