@@ -696,11 +696,13 @@ bool inven_carry_okay(const struct object *obj)
  */
 void inven_item_charges(struct object *obj)
 {
-	/* Require staff/wand */
-	if (tval_can_have_charges(obj) && object_flavor_is_aware(obj)) {
+	/* Require known staff */
+	if (tval_can_have_charges(obj) && object_is_known(obj)) {
+		int charges = staff_charges_shown(player, obj);
+
 		msg("You have %d charge%s remaining.",
-				obj->pval,
-				PLURAL(obj->pval));
+				charges,
+				PLURAL(charges));
 	}
 }
 

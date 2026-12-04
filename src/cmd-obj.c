@@ -60,11 +60,6 @@ static int check_devices(struct object *obj)
 	/* Base difficulty */
 	int difficulty = obj->kind->level / 2;
 
-	/* Bonus to roll for 'channeling' ability */
-	if (player_active_ability(player, "Channeling")) {
-		score += 5;
-	}
-
 	/* Confusion hurts skill */
 	if (player->timed[TMD_CONFUSED]) difficulty += 5;
 
@@ -592,8 +587,8 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 			} else {
 				if (use == USE_CHARGE) {
 					deduct_before = true;
-					/* Use a single charge */
-					obj->pval--;
+					/* Use a charge */
+					obj->pval -= staff_charge_cost(player);
 					obj->used++;
 				} else {
 					deduct_before = false;
@@ -645,7 +640,7 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 							true, false);
 					}
 				} else if (use == USE_CHARGE) {
-					obj->pval++;
+					obj->pval += staff_charge_cost(player);
 					obj->used--;
 				}
 			}
@@ -691,9 +686,9 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 			if (!deduct_before) {
 				assert(!from_floor);
 				if (use == USE_CHARGE) {
-					obj->pval--;
+					obj->pval -= staff_charge_cost(player);
 					obj->used++;
-					work_obj->pval--;
+					work_obj->pval -= staff_charge_cost(player);
 					work_obj->used++;
 				} else if (use == USE_SINGLE) {
 					struct object *used_obj =

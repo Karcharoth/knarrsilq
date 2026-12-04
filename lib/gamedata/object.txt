@@ -1533,6 +1533,7 @@ weight:50
 cost:400
 attack:0:0d0
 defence:0:0d0
+charges:2d2
 desc:It lets you know all of your abilities.
 
 
@@ -1562,6 +1563,7 @@ weight:50
 cost:400
 attack:0:0d0
 defence:0:0d0
+charges:2d2
 desc:It confuses all monsters in line of sight.
 
 
@@ -1577,7 +1579,7 @@ defence:0:0d0
 alloc:11:12
 charges:2d2
 effect:RECHARGE
-dice:1
+dice:2
 desc:It allows you to partially recharge another staff.
 
 
@@ -1607,6 +1609,7 @@ weight:50
 cost:0
 attack:0:0d0
 defence:0:0d0
+charges:4d2
 desc:It darkens an area with a radius of 7 squares, plus the entire room
 desc: if you are currently in one.
 

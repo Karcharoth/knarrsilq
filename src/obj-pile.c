@@ -1090,15 +1090,18 @@ void push_object(struct loc grid)
  */
 void floor_item_charges(struct object *obj)
 {
+	int charges;
+
 	/* Require staff/wand */
 	if (!tval_can_have_charges(obj)) return;
 
 	/* Require known item */
-	if (!object_flavor_is_aware(obj)) return;
+	if (!object_is_known(obj)) return;
 
 	/* Print a message */
-	msg("There %s %d charge%s remaining.", (obj->pval != 1) ? "are" : "is",
-	     obj->pval, (obj->pval != 1) ? "s" : "");
+	charges = staff_charges_shown(player, obj);
+	msg("There %s %d charge%s remaining.", (charges != 1) ? "are" : "is",
+	     charges, (charges != 1) ? "s" : "");
 }
 
 

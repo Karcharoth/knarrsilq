@@ -42,6 +42,7 @@
 #include "obj-pile.h"
 #include "obj-tval.h"
 #include "obj-util.h"
+#include "player-abilities.h"
 #include "player-calcs.h"
 #include "player-history.h"
 #include "player-quest.h"
@@ -773,6 +774,12 @@ bool effect_handler_RECHARGE(effect_handler_context_t *context)
 		}
 	} else if (!get_item(&obj, q, s, 0, tval_can_have_charges, itemmode)) {
 		return (used);
+	}
+
+	/* Channeling halves the recharge of a Staff of Recharging */
+	if ((obj->kind == lookup_kind(TV_STAFF, lookup_sval(TV_STAFF,
+			"Recharging"))) && player_active_ability(player, "Channeling")) {
+		num /= 2;
 	}
 
 	obj->pval += num;

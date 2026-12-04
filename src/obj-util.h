@@ -48,6 +48,8 @@ int compare_items(const struct object *o1, const struct object *o2);
 uint8_t convert_depth_to_origin(int depth);
 int obj_digging_score(const struct object *obj);
 bool obj_can_dig(const struct object *obj);
+int staff_charge_cost(struct player *p);
+int staff_charges_shown(struct player *p, const struct object *obj);
 bool obj_has_charges(const struct object *obj);
 bool obj_can_refuel(const struct object *obj);
 bool obj_is_mallorn_torch(const struct object *obj);

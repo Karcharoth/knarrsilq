@@ -608,13 +608,30 @@ bool obj_can_dig(const struct object *obj)
 }
 
 /**
- * Determine if an object has charges
+ * Charges used by one use of a staff: one with Channeling, otherwise more
+ */
+int staff_charge_cost(struct player *p)
+{
+	if (player_active_ability(p, "Channeling")) return 1;
+	return z_info->channeling_mult;
+}
+
+/**
+ * Number of charges a staff shows: its uses left
+ */
+int staff_charges_shown(struct player *p, const struct object *obj)
+{
+	return obj->pval / staff_charge_cost(p);
+}
+
+/**
+ * Determine if an object has charges enough for a use
  */
 bool obj_has_charges(const struct object *obj)
 {
 	if (!tval_can_have_charges(obj)) return false;
 
-	if (obj->pval <= 0) return false;
+	if (obj->pval < staff_charge_cost(player)) return false;
 
 	return true;
 }

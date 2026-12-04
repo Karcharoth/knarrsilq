@@ -277,11 +277,7 @@ static int32_t effect_value_base_player_max_hp(void)
 
 static int32_t effect_value_base_player_will(void)
 {
-	int will = player->state.skill_use[SKILL_WILL];
-	if (player_active_ability(player, "Channeling")) {
-		will += 5;
-	}
-	return will;
+	return player->state.skill_use[SKILL_WILL];
 }
 
 static int32_t effect_value_base_player_cut(void)

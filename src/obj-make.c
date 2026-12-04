@@ -1100,9 +1100,10 @@ void object_prep(struct object *obj, struct object_kind *k, int lev,
 	of_copy(obj->flags, k->base->flags);
 	of_copy(obj->flags, k->flags);
 
-	/* Assign charges (staves only) */
+	/* Assign charges (staves only), counted in uses without Channeling */
 	if (tval_can_have_charges(obj))
-		obj->pval = randcalc(k->charge, lev, rand_aspect);
+		obj->pval = z_info->channeling_mult
+			* randcalc(k->charge, lev, rand_aspect);
 
 	/* Default fuel, light */
 	if (tval_is_light(obj)) {

@@ -879,9 +879,6 @@ bool player_escape_pit(struct player *p)
 void player_blast_ceiling(struct player *p)
 {
 	int will = p->state.skill_use[SKILL_WILL];
-	if (player_active_ability(p, "Channeling")) {
-		will += 5;
-	}
 
 	/* Skill check of Will vs 10 */
 	if (skill_check(source_player(), will, 10, source_none()) > 0) {
@@ -912,9 +909,6 @@ void player_blast_ceiling(struct player *p)
 void player_blast_floor(struct player *p)
 {
 	int will = p->state.skill_use[SKILL_WILL];
-	if (player_active_ability(p, "Channeling")) {
-		will += 5;
-	}
 
 	/* Skill check of Will vs 10 */
 	if (skill_check(source_player(), will, 10, source_none()) > 0) {

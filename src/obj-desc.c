@@ -428,9 +428,11 @@ static size_t obj_desc_charges(const struct object *obj, char *buf, size_t max,
 	if (!tval_can_have_charges(obj)) return end;
 
 	/* Wands and staffs have charges, others may be charging */
-	if (known || player_active_ability(player, "Channeling")) {
-		strnfcat(buf, max, &end, " (%d charge%s)", obj->pval,
-				 PLURAL(obj->pval));
+	if (known) {
+		int charges = staff_charges_shown(player, obj);
+
+		strnfcat(buf, max, &end, " (%d charge%s)", charges,
+				 PLURAL(charges));
 	} else if ((obj->used > 0) && !(obj->notice & OBJ_NOTICE_EMPTY)) {
 		strnfcat(buf, max, &end, " (used %d time%s)", obj->used,
 				 PLURAL(obj->used));
