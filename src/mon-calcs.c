@@ -548,8 +548,9 @@ static void listen(struct chunk *c, struct player *p, struct monster *mon)
 
 	/* Make the check */
 	listen_rolls((uint32_t) p->turn * 15485863, player_rolls);
-	listen_rolls((uint32_t) p->turn * 15485863 + (uint32_t) (mon->grid.y * 256 + mon->grid.x) * 7919
-				 + 1, monster_rolls);
+	listen_rolls((uint32_t) p->turn * 15485863
+				 + (uint32_t) (mon->grid.y * 256 + mon->grid.x) * 7919 + 1,
+				 monster_rolls);
 	result = skill_check_rolled(source_player(),
 								p->state.skill_use[SKILL_PERCEPTION],
 								difficulty, source_monster(mon->midx),
