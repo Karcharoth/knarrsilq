@@ -87,7 +87,6 @@ struct smithing_cost {
     bool armoursmith;
     bool jeweller;
     bool enchantment;
-    bool artistry;
     bool artifice;
 };
 
@@ -108,16 +107,16 @@ struct smithing_tval_desc {
 extern const struct smithing_tval_desc smithing_tvals[MAX_SMITHING_TVALS];
 
 int att_valid(struct object *obj);
-int att_max(struct object *obj, bool assume_artistry);
+int att_max(struct object *obj);
 int att_min(struct object *obj);
 int ds_valid(struct object *obj);
-int ds_max(struct object *obj, bool assume_artistry);
+int ds_max(struct object *obj);
 int ds_min(struct object *obj);
 int evn_valid(struct object *obj);
-int evn_max(struct object *obj, bool assume_artistry);
+int evn_max(struct object *obj);
 int evn_min(struct object *obj);
 int ps_valid(struct object *obj);
-int ps_max(struct object *obj, bool assume_artistry);
+int ps_max(struct object *obj);
 int ps_min(struct object *obj);
 int pval_valid(struct object *obj);
 int pval_default(struct object *obj);
@@ -132,6 +131,7 @@ bool melt_mithril_item(struct player *p, struct object *obj);
 int mithril_items_carried(struct player *p);
 int mithril_carried(struct player *p);
 int object_difficulty(struct object *obj, struct smithing_cost *smithing_cost);
+int smithing_turns(int dif);
 bool smith_affordable(struct object *obj, struct smithing_cost *smithing_cost);
 void create_base_object(struct object_kind *kind, struct object *obj);
 void create_special(struct object *obj, struct ego_item *ego);

@@ -61,7 +61,24 @@ int att_valid(struct object *obj)
 	struct object_base *base = obj->kind->base;
 	struct object_kind *kind;
 
-	if (base->smith_attack_valid) return true;
+	switch (obj->tval) {
+		case TV_SWORD:
+		case TV_POLEARM:
+		case TV_HAFTED:
+		case TV_DIGGING:
+		case TV_BOW:
+		case TV_ARROW:
+		case TV_BOOTS:
+		case TV_GLOVES:
+		case TV_HELM:
+		case TV_CROWN:
+		case TV_SHIELD:
+		case TV_CLOAK:
+		case TV_SOFT_ARMOR:
+		case TV_MAIL: {
+			return true;
+		}
+	}
 
 	/* Rings are a special case */
 	if (strstr(base->name, "Ring")) {
@@ -77,18 +94,44 @@ int att_valid(struct object *obj)
 /**
  * Determines the maximum legal attack bonus for an item.
  */
-int att_max(struct object *obj, bool assume_artistry)
+int att_max(struct object *obj)
 {
 	struct object_base *base = obj->kind->base;
 	struct object_kind *kind = obj->kind;
 	struct ego_item *ego = obj->ego;
-	int att = kind->att;
-	bool artistry = assume_artistry;
+	int att = 0;
 
-	if (artistry) att += base->smith_attack_artistry;
-	if (!tval_is_weapon(obj)) att = MIN(0, att);
-	if (ego) att += ego->att;
-	if (obj->artifact) att += base->smith_attack_artefact;
+	switch (obj->tval) {
+		case TV_ARROW: {
+			att = 3;
+			if (obj->artifact) att += 8;
+			if (ego) att = 0;
+			break;
+		}
+		case TV_SWORD:
+		case TV_POLEARM:
+		case TV_HAFTED:
+		case TV_DIGGING:
+		case TV_BOW: {
+			att = kind->att + 1;
+			if (ego) att += ego->att;
+			if (obj->artifact) att += 4;
+			break;
+		}
+		case TV_BOOTS:
+		case TV_HELM:
+		case TV_CROWN:
+		case TV_SHIELD:
+		case TV_CLOAK:
+		case TV_SOFT_ARMOR:
+		case TV_MAIL:
+		case TV_GLOVES: {
+			att = MIN(0, kind->att + 1);
+			if (ego) att += ego->att;
+			if (obj->artifact) att += tval_is_gloves(obj) ? 2 : 1;
+			break;
+		}
+	}
 
 	/* Rings are a special case */
 	if (strstr(base->name, "Ring")) {
@@ -135,14 +178,12 @@ int ds_valid(struct object *obj)
 /**
  * Determines the maximum legal damage sides for an item.
  */
-int ds_max(struct object *obj, bool assume_artistry)
+int ds_max(struct object *obj)
 {
 	struct object_kind *kind = obj->kind;
 	struct ego_item *ego = obj->ego;
-	int ds = kind->ds;
-    bool artistry = assume_artistry;
+	int ds = kind->ds + 1;
 
-	if (artistry) ds += 1;
 	if (ego) ds += ego->ds;
 	if (obj->artifact) ds += 2;
 
@@ -174,7 +215,9 @@ int evn_valid(struct object *obj)
 	struct object_kind *kind;
 
 	if (tval_is_armor(obj)) return true;
-	if (tval_is_melee_weapon(obj) && !tval_is_digger(obj)) return true;
+	if (obj->artifact && tval_is_melee_weapon(obj) && !tval_is_digger(obj)) {
+		return true;
+	}
 
 	/* Rings are a special case */
 	if (strstr(base->name, "Ring")) {
@@ -190,15 +233,14 @@ int evn_valid(struct object *obj)
 /**
  * Determines the maximum legal evasion bonus for an item.
  */
-int evn_max(struct object *obj, bool assume_artistry)
+int evn_max(struct object *obj)
 {
 	struct object_kind *kind = obj->kind;
 	struct object_base *base = kind->base;
 	struct ego_item *ego = obj->ego;
 	int evn = kind->evn;
-    bool artistry = assume_artistry;
 
-	if (tval_is_armor(obj) && artistry) evn += 1;
+	if (tval_is_armor(obj)) evn += 1;
 	if (ego) evn += ego->evn;
 	if (obj->artifact) evn += 1;
 
@@ -260,21 +302,24 @@ int ps_valid(struct object *obj)
 /**
  * Determines the maximum legal protection sides for an item.
  */
-int ps_max(struct object *obj, bool assume_artistry)
+int ps_max(struct object *obj)
 {
 	struct object_kind *kind = obj->kind;
 	struct object_base *base = kind->base;
 	struct ego_item *ego = obj->ego;
-	int ps = kind->ps;
-    bool artistry = assume_artistry;
-
-	if (artistry) ps += 1;
+	int ps = kind->ps + 1;
 
 	/* Cloaks and robes cannot get extra protection sides */
 	if (strstr(base->name, "Cloak")) ps = 0;
 	if (strstr(base->name, "Soft Armor")) {
 		if (kind == lookup_kind(base->tval,
 								lookup_sval(base->tval, "Robe"))) ps = 0;
+	}
+
+	/* Hauberks can get an extra protection side */
+	if (obj->tval == TV_MAIL) {
+		if (kind == lookup_kind(base->tval,
+								lookup_sval(base->tval, "Hauberk"))) ps += 1;
 	}
 
 	if (ego) ps += ego->ps;
@@ -341,11 +386,22 @@ int pval_default(struct object *obj)
 
 
 /**
+ * Determines the base pval of an item's kind for the limits on smithing it;
+ * rings and amulets have none.
+ */
+static int pval_kind_base(struct object *obj)
+{
+	if (tval_is_jewelry(obj)) return 0;
+	return extract_kind_pval(obj->kind, AVERAGE, NULL);
+}
+
+
+/**
  * Determines the maximum legal pval for an item.
  */
 int pval_max(struct object *obj)
 {
-	int pval = extract_kind_pval(obj->kind, MAXIMISE, NULL);
+	int pval = pval_kind_base(obj);
 
 	/* Artefacts have pvals that are mostly unlimited  */
 	if (obj->artifact) {
@@ -373,26 +429,7 @@ int pval_max(struct object *obj)
  */
 int pval_min(struct object *obj)
 {
-	int pval = extract_kind_pval(obj->kind, MINIMISE, NULL);
-
-	/* Artefacts have pvals that are mostly unlimited  */
-	if (obj->artifact) {
-		pval -= 4;
-	} else if (tval_is_jewelry(obj)) {
-		/* Non-artefact rings and amulets have a maximum pval of 4 */
-		pval = -4;
-	}
-
-	/* Special items have limited pvals */
-	if (obj->ego) {
-		if (object_is_cursed(obj)) {
-			if (obj->ego->pval > 0) pval -= obj->ego->pval;
-		} else if (obj->ego->pval > 0) {
-			pval += 1;
-		}
-	}
-
-	return pval;
+	return pval_kind_base(obj);
 }
 
 
@@ -420,7 +457,10 @@ int wgt_valid(struct object *obj)
  */
 int wgt_max(struct object *obj)
 {
-	return obj->kind->weight * 2;
+	int weight = obj->kind->weight;
+
+	/* Half the kind's weight, rounded to nearest, times three */
+	return ((weight + 1) / 2) * 3;
 }
 
 
@@ -429,7 +469,10 @@ int wgt_max(struct object *obj)
  */
 int wgt_min(struct object *obj)
 {
-    return ((obj->kind->weight + 9) / 10) * 5;
+	int weight = obj->kind->weight;
+
+	/* A third of the kind's weight, rounded to nearest, times two */
+	return ((weight + 1) / 3) * 2;
 }
 
 
@@ -692,16 +735,17 @@ int object_difficulty(struct object *obj, struct smithing_cost *smithing_cost)
 	int dif_inc = 0, dif_dec = 0;
 	int i, weight_factor, diff, new, base;
 	int smith_brands = 0;
+	bool slay_man_or_elf = false;
 	struct ability *ability = obj->abilities;
 	int dif_mult = 100;
 	int drain = player->state.skill_use[SKILL_SMITHING] +
 		square_forge_bonus(cave, player->grid);
 	int cat = 0;
 	/*
-	 * Jewelry gets special treatment: namely no exclusion of base item
-	 * properties from difficulty and cost.
+	 * Jewelry and horns get special treatment: namely no exclusion of base
+	 * item properties from difficulty and cost.
 	 */
-	bool jewelry = tval_is_jewelry(obj);
+	bool jewelry = tval_is_jewelry(obj) || tval_is_horn(obj);
 
 	/* Reset smithing costs */
 	smithing_cost->stat[STAT_STR] = 0;
@@ -716,14 +760,13 @@ int object_difficulty(struct object *obj, struct smithing_cost *smithing_cost)
     smithing_cost->armoursmith = 0;
     smithing_cost->jeweller = 0;
     smithing_cost->enchantment = 0;
-    smithing_cost->artistry = 0;
     smithing_cost->artifice = 0;
 
 	of_copy(flags, obj->flags);
     
    /* Special rules for horns */
     if (tval_is_horn(obj)) {
-        dif_inc += kind->level;
+        dif_inc += kind->level - 1;
 		if (strstr(obj->kind->name, "Terror")) {
 			smithing_cost->stat[STAT_GRA] += 1;
 		} else if (strstr(obj->kind->name, "Thunder")) {
@@ -733,7 +776,7 @@ int object_difficulty(struct object *obj, struct smithing_cost *smithing_cost)
 		} else if (strstr(obj->kind->name, "Blasting")) {
 			smithing_cost->stat[STAT_CON] += 1;
 		}
-	} else if (!jewelry) {
+	} else if (!tval_is_jewelry(obj)) {
 		dif_inc += kind->level / 2;
 	}
 
@@ -745,7 +788,7 @@ int object_difficulty(struct object *obj, struct smithing_cost *smithing_cost)
 	} else {
 		weight_factor = 100 * kind->weight / obj->weight;
 	}
-	dif_inc += (weight_factor - 100) / 10;
+	dif_inc += (weight_factor - 100) / 20;
 
 	/* Attack bonus */
 	diff = obj->att - att;
@@ -755,24 +798,42 @@ int object_difficulty(struct object *obj, struct smithing_cost *smithing_cost)
 		int old_dif_inc = dif_inc;
 		dif_mod(diff, 5, &dif_inc);
 		dif_inc = (dif_inc - old_dif_inc) / 2;
+	} else if ((tval_is_launcher(obj) || (tval_is_melee_weapon(obj)
+			&& !tval_is_digger(obj))) && (diff > 0)) {
+		/* Special costs for attack bonus for other weapons */
+		dif_mod(diff, 3, &dif_inc);
 	} else {
 		/* Normal costs for other items */
-		dif_mod(diff, 5, &dif_inc);
+		dif_mod(diff, 6, &dif_inc);
+		if (diff > 0) dif_inc -= 1;
 	}
 
 	/* Evasion bonus */
 	diff = obj->evn - evn;
-	dif_mod(diff, 5, &dif_inc);
+	dif_mod(diff, 6, &dif_inc);
+	if (diff > 0) dif_inc -= 1;
 
 	/* Damage bonus */
 	diff = (obj->ds - kind->ds);
-	dif_mod(diff, 8 + obj->dd, &dif_inc);
+	dif_mod(diff, 3 * diff + 2, &dif_inc);
 
 	/* Protection bonus */
 	base = (ps > 0) ? ((ps + 1) * kind->pd) : 0;
 	new = (obj->ps > 0) ? ((obj->ps + 1) * obj->pd) : 0;
 	diff = new - base;
-	dif_mod(diff, 4, &dif_inc);
+
+	/* Special costs for protection sides on hauberks and rings */
+	if ((diff > 0) && ((obj->tval == TV_MAIL)
+			&& (kind == lookup_kind(TV_MAIL,
+									lookup_sval(TV_MAIL, "Hauberk"))))) {
+		dif_mod(diff, 1, &dif_inc);
+		dif_inc += 2;
+	} else if ((diff > 0) && tval_is_ring(obj)) {
+		dif_mod(diff, 1, &dif_inc);
+		dif_inc += 4;
+	} else {
+		dif_mod(diff, 3, &dif_inc);
+	}
 
 	/* Object properties */
 	for (i = 1; i < z_info->property_max; i++) {
@@ -798,10 +859,15 @@ int object_difficulty(struct object *obj, struct smithing_cost *smithing_cost)
 						&& (jewelry
 						|| !prop->smith_exclude_base
 						|| !of_has(kind->flags, prop->index))) {
-					if (prop->smith_diff > 0) {
+					if ((prop->index == OF_SHARPNESS)
+							&& tval_is_ammo(obj)) {
+						/* Sharpness is cheaper on arrows */
+						dif_inc += 14;
+						smithing_cost->stat[STAT_STR] += 1;
+					} else if (prop->smith_diff > 0) {
 						dif_inc += prop->smith_diff;
 						adjust_smithing_cost(1, prop, smithing_cost);
-					} else if (prop->smith_diff < 0) {
+					} else if ((prop->smith_diff < 0) && !obj->artifact) {
 						dif_dec -= prop->smith_diff;
 					}
 				}
@@ -817,12 +883,29 @@ int object_difficulty(struct object *obj, struct smithing_cost *smithing_cost)
 				}
 				break;	
 			}
+			case OBJ_PROPERTY_VULN: {
+				if (obj->el_info[prop->index].res_level < 0
+						&& (jewelry
+						|| !prop->smith_exclude_base
+						|| kind->el_info[prop->index].res_level >= 0)
+						&& !obj->artifact) {
+					dif_dec -= prop->smith_diff;
+				}
+				break;
+			}
 			case OBJ_PROPERTY_SLAY: {
 				if (obj->slays && obj->slays[prop->index]
 						&& (jewelry
 						|| !prop->smith_exclude_base
 						|| !(kind->slays
 						&& kind->slays[prop->index]))) {
+					int race_flag = slays[prop->index].race_flag;
+
+					/* Slaying men and elves counts once */
+					if ((race_flag == RF_MAN) || (race_flag == RF_ELF)) {
+						if (slay_man_or_elf) break;
+						slay_man_or_elf = true;
+					}
 					dif_inc += prop->smith_diff;
 				}
 				break;
@@ -833,9 +916,16 @@ int object_difficulty(struct object *obj, struct smithing_cost *smithing_cost)
 						|| !prop->smith_exclude_base
 						|| !(kind->brands
 						&& kind->brands[prop->index]))) {
-					dif_inc += prop->smith_diff;
-					adjust_smithing_cost(1, prop, smithing_cost);
-					smith_brands++;
+					if ((brands[prop->index].resist_flag == RF_RES_POIS)
+							&& tval_is_ammo(obj)) {
+						/* Poison is cheaper on arrows, and not a brand */
+						dif_inc += 12;
+						smithing_cost->stat[STAT_STR] += 1;
+					} else if (prop->smith_diff > 0) {
+						dif_inc += prop->smith_diff;
+						adjust_smithing_cost(1, prop, smithing_cost);
+						smith_brands++;
+					}
 				}
 				break;
 			}
@@ -849,8 +939,8 @@ int object_difficulty(struct object *obj, struct smithing_cost *smithing_cost)
 
 	/* Abilities */
 	while (ability) {
-		dif_inc += 5 + ability->level / 2;
-		smithing_cost->exp += 500;
+		dif_inc += 5 + ability->level / 3;
+		smithing_cost->exp += 50 * ability->level;
 		ability = ability->next;
 	}
 
@@ -864,9 +954,6 @@ int object_difficulty(struct object *obj, struct smithing_cost *smithing_cost)
 		smithing_cost->uses += 2;
 	}
 
-	/* Cap the difficulty reduction at 8 */
-	dif_dec = MIN(dif_dec, 8);
-
 	/* Set the overall difficulty */
 	diff = dif_inc - dif_dec;
 
@@ -878,7 +965,7 @@ int object_difficulty(struct object *obj, struct smithing_cost *smithing_cost)
 
 	/* Decreased difficulties for easily enchatable items */
 	if (of_has(kind->flags, OF_ENCHANTABLE)) {
-		dif_mult -= 20;
+		dif_mult -= 30;
 	}
 
 	/* Apply the difficulty multiplier */
@@ -917,16 +1004,31 @@ int object_difficulty(struct object *obj, struct smithing_cost *smithing_cost)
     if (obj->ego && !player_active_ability(player, "Enchantment")) {
 		smithing_cost->enchantment = 1;
     }
-    if ((att_valid(obj) && (obj->att > att_max(obj, false))) ||
-		(ds_valid(obj) && (obj->ds > ds_max(obj, false))) ||
-		(evn_valid(obj) && (obj->evn > evn_max(obj, false))) ||
-		(ps_valid(obj) && (obj->ps > ps_max(obj, false)))) {
-		smithing_cost->artistry = 1;
-    }
+
+	/* Expertise removes the stat and experience costs */
+	if (player_active_ability(player, "Expertise")) {
+		smithing_cost->stat[STAT_STR] = 0;
+		smithing_cost->stat[STAT_DEX] = 0;
+		smithing_cost->stat[STAT_CON] = 0;
+		smithing_cost->stat[STAT_GRA] = 0;
+		smithing_cost->exp = 0;
+	}
 
 	return diff;
 }
 
+
+
+/**
+ * Determines the number of turns taken to smith an item of a given difficulty.
+ */
+int smithing_turns(int dif)
+{
+	int turns_per_dif = 10;
+
+	if (player_active_ability(player, "Expertise")) turns_per_dif /= 2;
+	return MAX(10, dif * turns_per_dif);
+}
 
 
 /**
@@ -994,7 +1096,7 @@ bool smith_affordable(struct object *obj, struct smithing_cost *smithing_cost)
 	/* Check abilities */
     if (smithing_cost->weaponsmith || smithing_cost->armoursmith ||
 		smithing_cost->jeweller || smithing_cost->enchantment ||
-		smithing_cost->artistry || smithing_cost->artifice) {
+		smithing_cost->artifice) {
 		return false;
 	}
 
@@ -1559,19 +1661,19 @@ void do_cmd_smith_aux(bool flush)
 		/* If it was just a test run, leave now */
 		if (!obj) return;
 
+		/* Display a message */
+		msg("You begin your work.");
+
 		/* Allow the resumption of interrupted smithing */
 		if (player->smithing_leftover > 0) {
 			turns = player->smithing_leftover;
 		} else {
 			/* Get the number of turns required */
-			turns = MAX(10, object_difficulty(obj, &cost) * 10);
+			turns = smithing_turns(object_difficulty(obj, &cost));
 
 			/* Also set the smithing leftover counter
 			 * (to allow you to resume if interrupted) */
 			player->smithing_leftover = turns;
-
-			/* Display a message */
-			msg("You begin your work.");
 		}
 
 		/* Cancel stealth mode */

@@ -20,9 +20,6 @@ static const struct object_base test_tv1 = {
 	.name = dummy_chest_name,
 	.tval = TV_CHEST,
 	.attr = COLOUR_GREEN,
-	.smith_attack_valid = true,
-	.smith_attack_artistry = 3,
-	.smith_attack_artefact = 9,
 	.break_perc = 8,
 	.max_stack = 20,
 	.num_svals = 0
@@ -31,9 +28,6 @@ static const struct object_base test_tv2 = {
 	.name = NULL,
 	.tval = TV_LIGHT,
 	.attr = 0,
-	.smith_attack_valid = false,
-	.smith_attack_artistry = 0,
-	.smith_attack_artefact = 0,
 	.break_perc = DEFAULT_BREAK_CHANCE,
 	.max_stack = DEFAULT_MAX_STACK,
 	.num_svals = 0
@@ -101,30 +95,6 @@ int teardown_tests(void *state) {
 		if (verbose) {
 			(void) printf("%s: delayed check failed at line %d\n",
 				suite_name, __LINE__ - 3);
-		}
-		r = 1;
-	}
-	if (kb_info[test_tv1.tval].smith_attack_valid
-			!= test_tv1.smith_attack_valid) {
-		if (verbose) {
-			(void) printf("%s: delayed check failed at line %d\n",
-				suite_name, __LINE__ - 4);
-		}
-		r = 1;
-	}
-	if (kb_info[test_tv1.tval].smith_attack_artistry
-			!= test_tv1.smith_attack_artistry) {
-		if (verbose) {
-			(void) printf("%s: delayed check failed at line %d\n",
-				suite_name, __LINE__ - 4);
-		}
-		r = 1;
-	}
-	if (kb_info[test_tv1.tval].smith_attack_artefact
-			!= test_tv1.smith_attack_artefact) {
-		if (verbose) {
-			(void) printf("%s: delayed check failed at line %d\n",
-				suite_name, __LINE__ - 4);
 		}
 		r = 1;
 	}
@@ -197,30 +167,6 @@ int teardown_tests(void *state) {
 		if (verbose) {
 			(void) printf("%s: delayed check failed at line %d\n",
 				suite_name, __LINE__ - 3);
-		}
-		r = 1;
-	}
-	if (kb_info[test_tv2.tval].smith_attack_valid
-			!= test_tv2.smith_attack_valid) {
-		if (verbose) {
-			(void) printf("%s: delayed check failed at line %d\n",
-				suite_name, __LINE__ - 4);
-		}
-		r = 1;
-	}
-	if (kb_info[test_tv2.tval].smith_attack_artistry
-			!= test_tv2.smith_attack_artistry) {
-		if (verbose) {
-			(void) printf("%s: delayed check failed at line %d\n",
-				suite_name, __LINE__ - 4);
-		}
-		r = 1;
-	}
-	if (kb_info[test_tv2.tval].smith_attack_artefact
-			!= test_tv2.smith_attack_artefact) {
-		if (verbose) {
-			(void) printf("%s: delayed check failed at line %d\n",
-				suite_name, __LINE__ - 4);
 		}
 		r = 1;
 	}
@@ -544,8 +490,6 @@ static int test_missing_record_header0(void *state) {
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
 	r = parser_parse(p, "max-stack:10");
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
-	r = parser_parse(p, "smith-attack:3:9");
-	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
 	r = parser_parse(p, "flags:EASY_KNOW");
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
 	r = parser_parse(p,
@@ -619,14 +563,6 @@ static int test_flags_bad0(void *state) {
 	enum parser_error r = parser_parse(p, "flags:XYZZY");
 
 	eq(r, PARSE_ERROR_INVALID_FLAG);
-	ok;
-}
-
-static int test_smith_attack0(void *state) {
-	struct parser *p = (struct parser*) state;
-	enum parser_error r = parser_parse(p, "smith-attack:3:9");
-
-	eq(r, PARSE_ERROR_NONE);
 	ok;
 }
 
@@ -736,7 +672,6 @@ struct test tests[] = {
 	{ "stack0", test_stack0 },
 	{ "flags0", test_flags0 },
 	{ "flags_bad0", test_flags_bad0 },
-	{ "smith_attack0", test_smith_attack0 },
 	{ "smith_flags0", test_smith_flags0 },
 	{ "smith_flags_bad0", test_smith_flags_bad0 },
 	{ "smith_values0", test_smith_values0 },

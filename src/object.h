@@ -150,9 +150,6 @@ struct object_base {
 	bitflag kind_flags[KF_SIZE];			/**< Kind flags */
 	struct element_info el_info[ELEM_MAX];
 
-	bool smith_attack_valid;
-	int smith_attack_artistry;
-	int smith_attack_artefact;
 	bitflag smith_flags[OF_SIZE];
 	struct element_info smith_el_info[ELEM_MAX];
     int smith_modifiers[OBJ_MOD_MAX];

@@ -66,8 +66,9 @@ name:strength
 type:stat
 code:STR
 smith-cat:stat
-smith-difficulty:12
+smith-difficulty:14
 smith-cost:STR:1
+smith-exclude-base:yes
 adjective:strong
 neg-adjective:weak
 
@@ -75,8 +76,9 @@ name:dexterity
 type:stat
 code:DEX
 smith-cat:stat
-smith-difficulty:12
+smith-difficulty:14
 smith-cost:DEX:1
+smith-exclude-base:yes
 adjective:dextrous
 neg-adjective:awkward
 
@@ -84,8 +86,9 @@ name:constitution
 type:stat
 code:CON
 smith-cat:stat
-smith-difficulty:12
+smith-difficulty:14
 smith-cost:CON:1
+smith-exclude-base:yes
 adjective:healthy
 neg-adjective:sickly
 
@@ -93,24 +96,22 @@ name:grace
 type:stat
 code:GRA
 smith-cat:stat
-smith-difficulty:12
+smith-difficulty:14
 smith-cost:GRA:1
+smith-exclude-base:yes
 adjective:attuned
 neg-adjective:drained
 
 name:melee
 type:skill
 code:MELEE
-smith-cat:skill
-smith-difficulty:4
-smith-cost:EXP:100
 
 name:archery
 type:skill
 code:ARCHERY
 smith-cat:skill
 smith-difficulty:4
-smith-cost:EXP:100
+smith-exclude-base:yes
 
 name:evasion
 type:skill
@@ -121,48 +122,45 @@ type:skill
 code:STEALTH
 smith-cat:skill
 smith-difficulty:4
-smith-cost:EXP:100
 
 name:perception
 type:skill
 code:PERCEPTION
 smith-cat:skill
-smith-difficulty:4
-smith-cost:EXP:100
+smith-difficulty:3
+smith-exclude-base:yes
 
 name:will
 type:skill
 code:WILL
 smith-cat:skill
-smith-difficulty:4
-smith-cost:EXP:100
+smith-difficulty:3
+smith-exclude-base:yes
 
 name:smithing
 type:skill
 code:SMITHING
-smith-cat:skill
-smith-difficulty:4
-smith-cost:EXP:100
 
 name:song
 type:skill
 code:SONG
 smith-cat:skill
 smith-difficulty:4
-smith-cost:EXP:100
+smith-exclude-base:yes
 
 name:damage sides
 type:mod
 code:DAMAGE_SIDES
 smith-cat:misc
-smith-difficulty:15
+smith-difficulty:18
 smith-cost:STR:1
+smith-exclude-base:yes
 
 name:tunneling
 type:mod
 code:TUNNEL
 smith-cat:melee
-smith-difficulty:10
+smith-difficulty:8
 smith-cost:STR:1
 smith-exclude-base:yes
 
@@ -182,8 +180,7 @@ subtype:sustain
 id-type:on effect
 code:SUST_STR
 smith-cat:sustain
-smith-difficulty:3
-smith-cost:STR:1
+smith-difficulty:2
 smith-exclude-base:yes
 msg:Your {name} sustains your strength.
 
@@ -193,8 +190,7 @@ subtype:sustain
 id-type:on effect
 code:SUST_DEX
 smith-cat:sustain
-smith-difficulty:3
-smith-cost:DEX:1
+smith-difficulty:2
 smith-exclude-base:yes
 msg:Your {name} sustains your dexterity.
 
@@ -204,8 +200,7 @@ subtype:sustain
 id-type:on effect
 code:SUST_CON
 smith-cat:sustain
-smith-difficulty:3
-smith-cost:CON:1
+smith-difficulty:2
 smith-exclude-base:yes
 msg:Your {name} sustains your constitution.
 
@@ -215,8 +210,7 @@ subtype:sustain
 id-type:on effect
 code:SUST_GRA
 smith-cat:sustain
-smith-difficulty:3
-smith-cost:GRA:1
+smith-difficulty:2
 smith-exclude-base:yes
 msg:Your {name} sustains your grace.
 
@@ -226,7 +220,7 @@ code:PROT_FEAR
 subtype:protection
 id-type:on effect
 smith-cat:resist
-smith-difficulty:3
+smith-difficulty:2
 smith-exclude-base:yes
 msg:Your {name} fills you with courage.
 desc:fear
@@ -237,7 +231,7 @@ code:PROT_BLIND
 subtype:protection
 id-type:on effect
 smith-cat:resist
-smith-difficulty:6
+smith-difficulty:2
 smith-exclude-base:yes
 msg:Your {name} protects your sight.
 desc:blindness
@@ -248,7 +242,7 @@ code:PROT_CONF
 subtype:protection
 id-type:on effect
 smith-cat:resist
-smith-difficulty:6
+smith-difficulty:2
 smith-exclude-base:yes
 msg:Your {name} fills you with calm.
 desc:confusion
@@ -259,7 +253,7 @@ code:PROT_STUN
 subtype:protection
 id-type:on effect
 smith-cat:resist
-smith-difficulty:3
+smith-difficulty:2
 smith-exclude-base:yes
 msg:Your {name} fills you with calm.
 desc:stunning
@@ -270,7 +264,7 @@ code:PROT_HALLU
 subtype:protection
 id-type:on effect
 smith-cat:resist
-smith-difficulty:3
+smith-difficulty:1
 smith-exclude-base:yes
 msg:Your {name} protects your sight.
 desc:hallucination
@@ -281,7 +275,7 @@ subtype:misc ability
 id-type:timed
 code:SLOW_DIGEST
 smith-cat:misc
-smith-difficulty:4
+smith-difficulty:2
 smith-exclude-base:yes
 msg:You realise your {name} is slowing your metabolism.
 desc:Reduces your need for food
@@ -292,8 +286,7 @@ subtype:misc ability
 id-type:timed
 code:REGEN
 smith-cat:misc
-smith-difficulty:8
-smith-cost:CON:1
+smith-difficulty:4
 smith-exclude-base:yes
 msg:You note that your {name} is speeding up your recovery.
 desc:Speeds your regeneration (which also increases your hunger)
@@ -304,7 +297,7 @@ subtype:misc ability
 id-type:on wield
 code:SEE_INVIS
 smith-cat:misc
-smith-difficulty:8
+smith-difficulty:4
 smith-exclude-base:yes
 desc:Grants the ability to see invisible things
 
@@ -314,7 +307,7 @@ subtype:misc ability
 id-type:on effect
 code:FREE_ACT
 smith-cat:misc
-smith-difficulty:8
+smith-difficulty:7
 smith-exclude-base:yes
 msg:Your {name} glows softly.
 desc:Grants you freedom of movement
@@ -325,7 +318,7 @@ subtype:misc ability
 id-type:on effect
 code:SPEED
 smith-cat:misc
-smith-difficulty:30
+smith-difficulty:40
 smith-cost:CON:5
 smith-exclude-base:yes
 msg:Your {name} quickens your steps.
@@ -337,7 +330,7 @@ subtype:misc ability
 id-type:on effect
 code:RADIANCE
 smith-cat:misc
-smith-difficulty:8
+smith-difficulty:6
 smith-cost:GRA:1
 smith-exclude-base:yes
 msg:Your {name} glows.
@@ -349,7 +342,7 @@ subtype:melee
 id-type:on effect
 code:SHARPNESS
 smith-cat:melee
-smith-difficulty:20
+smith-difficulty:24
 smith-cost:STR:2
 smith-exclude-base:yes
 desc:Sharp
@@ -360,6 +353,9 @@ type:flag
 subtype:melee
 id-type:on effect
 code:SHARPNESS2
+smith-difficulty:40
+smith-cost:STR:4
+smith-exclude-base:yes
 desc:Very sharp
 slay-msg:cuts effortlessly
 
@@ -369,8 +365,8 @@ subtype:melee
 id-type:on effect
 code:VAMPIRIC
 smith-cat:melee
-smith-difficulty:10
-smith-cost:STR:2
+smith-difficulty:6
+smith-cost:STR:1
 smith-exclude-base:yes
 desc:Vampiric
 slay-msg:drains life from {name}
@@ -398,7 +394,6 @@ type:flag
 subtype:bad
 id-type:timed
 code:DANGER
-smith-cat:curse
 smith-difficulty:-5
 smith-exclude-base:yes
 desc:Makes you encounter more dangerous creatures (even when not worn)
@@ -408,8 +403,7 @@ type:flag
 subtype:bad
 id-type:on wield
 code:DARKNESS
-smith-cat:curse
-smith-difficulty:-5
+smith-difficulty:-3
 smith-exclude-base:yes
 desc:Creates an unnatural darkness
 
@@ -418,7 +412,6 @@ type:flag
 subtype:bad
 id-type:on wield
 code:COWARDICE
-smith-cat:curse
 smith-difficulty:0
 smith-exclude-base:yes
 desc:Causes you to panic in combat
@@ -428,7 +421,6 @@ type:flag
 subtype:bad
 id-type:on wield
 code:HUNGER
-smith-cat:curse
 smith-difficulty:0
 smith-exclude-base:yes
 desc:Increases your hunger
@@ -438,8 +430,7 @@ type:flag
 subtype:bad
 id-type:timed
 code:AGGRAVATE
-smith-cat:curse
-smith-difficulty:0
+smith-difficulty:-3
 smith-exclude-base:yes
 msg:You notice your {name} aggravating things around you.
 desc:Enrages nearby creatures
@@ -449,8 +440,7 @@ type:flag
 subtype:bad
 id-type:timed
 code:HAUNTED
-smith-cat:curse
-smith-difficulty:0
+smith-difficulty:-5
 smith-exclude-base:yes
 msg:You sense your {name} is draining your life.
 desc:Draws wraiths to your level
@@ -460,8 +450,7 @@ type:flag
 subtype:bad
 id-type:on wield
 code:CURSED
-smith-cat:curse
-smith-difficulty:0
+smith-difficulty:-2
 smith-exclude-base:yes
 desc:Is cursed
 
@@ -486,6 +475,9 @@ code:THROWING
 name:protection from bleeding
 type:flag
 code:PROT_BLEED
+smith-cat:resist
+smith-difficulty:1
+smith-exclude-base:yes
 subtype:protection
 id-type:on effect
 desc:bleeding
@@ -496,6 +488,8 @@ type:flag
 subtype:bad
 id-type:on effect
 code:TRAITOR
+smith-difficulty:-2
+smith-exclude-base:yes
 desc:May betray you when you need it most
 
 name:damaged
@@ -507,6 +501,9 @@ type:flag
 subtype:misc ability
 id-type:on effect
 code:CHEAT_DEATH
+smith-cat:misc
+smith-difficulty:13
+smith-exclude-base:yes
 desc:Preserves you from death once
 
 name:stand fast
@@ -514,6 +511,9 @@ type:flag
 subtype:misc ability
 id-type:on effect
 code:STAND_FAST
+smith-cat:misc
+smith-difficulty:2
+smith-exclude-base:yes
 desc:Lets you stand fast against your foes
 
 name:accurate
@@ -521,6 +521,10 @@ type:flag
 subtype:melee
 id-type:on wield
 code:ACCURATE
+smith-cat:melee
+smith-difficulty:15
+smith-cost:DEX:1
+smith-exclude-base:yes
 desc:Is unusually well balanced (misses are rerolled)
 
 name:cumbersome
@@ -528,6 +532,8 @@ type:flag
 subtype:bad
 id-type:on wield
 code:CUMBERSOME
+smith-difficulty:-3
+smith-exclude-base:yes
 desc:Is cumbersome (it does not score critical hits)
 
 name:avoid traps
@@ -535,6 +541,9 @@ type:flag
 subtype:misc ability
 id-type:on effect
 code:AVOID_TRAPS
+smith-cat:misc
+smith-difficulty:6
+smith-exclude-base:yes
 desc:Lets you step on traps without triggering them
 
 name:medicine bonus
@@ -542,6 +551,9 @@ type:flag
 subtype:misc ability
 id-type:on wield
 code:MEDIC
+smith-cat:misc
+smith-difficulty:4
+smith-exclude-base:yes
 desc:Increases the health you get from healing items
 
 name:ignore acid
@@ -561,24 +573,24 @@ type:resistance
 code:FIRE
 msg:Your {name} partly protects you from the flame.
 smith-cat:resist
-smith-difficulty:8
-smith-cost:CON:1
+smith-difficulty:5
+smith-exclude-base:yes
 
 name:cold resistance
 type:resistance
 code:COLD
 msg:Your {name} partly protects you from the chill.
 smith-cat:resist
-smith-difficulty:8
-smith-cost:CON:1
+smith-difficulty:5
+smith-exclude-base:yes
 
 name:poison resistance
 type:resistance
 code:POIS
 msg:Your {name} partly protects you from the poison.
 smith-cat:resist
-smith-difficulty:8
-smith-cost:CON:1
+smith-difficulty:5
+smith-exclude-base:yes
 
 name:dark resistance
 type:resistance
@@ -588,72 +600,83 @@ name:poison vulnerability
 type:vulnerability
 code:POIS
 msg:Your {name} intensifies the poison.
-smith-cat:curse
-smith-difficulty:0
+smith-difficulty:-4
+smith-exclude-base:yes
 
 name:fire vulnerability
 type:vulnerability
 code:FIRE
 msg:Your {name} intensifies the flame.
-smith-cat:curse
-smith-difficulty:0
+smith-difficulty:-4
+smith-exclude-base:yes
 
 name:cold vulnerability
 type:vulnerability
 code:COLD
 msg:Your {name} intensifies the chill.
-smith-cat:curse
-smith-difficulty:0
+smith-difficulty:-4
+smith-exclude-base:yes
 
 name:slay orc
 type:slay
 code:ORC_1
 smith-cat:slay
-smith-difficulty:5
+smith-difficulty:3
+smith-exclude-base:yes
 
 name:slay troll
 type:slay
 code:TROLL_1
 smith-cat:slay
-smith-difficulty:5
+smith-difficulty:3
+smith-exclude-base:yes
 
 name:slay wolf
 type:slay
 code:WOLF_1
 smith-cat:slay
-smith-difficulty:6
+smith-difficulty:3
+smith-exclude-base:yes
 
 name:slay spider
 type:slay
 code:SPIDER_1
 smith-cat:slay
-smith-difficulty:6
+smith-difficulty:4
+smith-exclude-base:yes
 
 name:slay undead
 type:slay
 code:UNDEAD_1
 smith-cat:slay
-smith-difficulty:6
+smith-difficulty:3
+smith-exclude-base:yes
 
 name:slay rauko
 type:slay
 code:RAUKO_1
 smith-cat:slay
-smith-difficulty:7
+smith-difficulty:4
+smith-exclude-base:yes
 
 name:slay dragon
 type:slay
 code:DRAGON_1
 smith-cat:slay
-smith-difficulty:7
+smith-difficulty:4
+smith-exclude-base:yes
 
 name:slay man
 type:slay
 code:MAN_1
+smith-difficulty:5
+smith-exclude-base:yes
 
 name:slay elf
 type:slay
 code:ELF_1
+smith-difficulty:5
+smith-exclude-base:yes
 
 name:elec brand
 type:brand
@@ -663,15 +686,17 @@ name:cold brand
 type:brand
 code:COLD_1
 smith-cat:slay
-smith-difficulty:24
+smith-difficulty:18
 smith-cost:STR:2
+smith-exclude-base:yes
 
 name:fire brand
 type:brand
 code:FIRE_1
 smith-cat:slay
-smith-difficulty:20
+smith-difficulty:14
 smith-cost:STR:2
+smith-exclude-base:yes
 
 name:poison brand
 type:brand
@@ -679,4 +704,5 @@ code:POIS_1
 smith-cat:slay
 smith-difficulty:16
 smith-cost:STR:2
+smith-exclude-base:yes
 

@@ -12,7 +12,6 @@
 # break: breakage chance when thrown
 # max-stack: maximum number that can appear in a stack
 # flags: default flags
-# smith-attack: add for artistry : add for artefact
 
 #default:break-chance:10
 default:max-stack:99
@@ -47,7 +46,6 @@ name:arrow:Arrow~
 graphics:light umber
 break:10
 # max-stack:40
-smith-attack:3:8
 flags:HATES_ACID | HATES_FIRE
 smith-values:RES_FIRE[-1] | RES_COLD[-1] | RES_POIS[-1]
 smith-flags:SHARPNESS
@@ -68,7 +66,6 @@ name:bow:Bow~
 graphics:umber
 break:5
 # max-stack:1
-smith-attack:1:4
 flags:HATES_ACID | HATES_FIRE
 flags:SHOW_DICE
 smith-values:RES_FIRE[-1] | RES_COLD[-1] | RES_POIS[-1]
@@ -87,7 +84,6 @@ name:digger:Digger~
 graphics:slate
 break:5
 # max-stack:1
-smith-attack:1:0:4
 flags:SHOW_DICE
 smith-values:STR[1] | DEX[1] | CON[1]
 smith-values:WILL[1]
@@ -115,7 +111,6 @@ name:hafted:Hafted weapon~
 graphics:white
 break:5
 # max-stack:1
-smith-attack:1:4
 flags:HATES_ACID | HATES_FIRE
 flags:SHOW_DICE
 smith-values:STR[1] | DEX[1] | CON[1] | GRA[1]
@@ -144,7 +139,6 @@ name:polearm:Polearm~
 graphics:white
 break:5
 # max-stack:1
-smith-attack:1:4
 flags:HATES_ACID | HATES_FIRE
 flags:SHOW_DICE
 smith-values:STR[1] | DEX[1] | CON[1] | GRA[1]
@@ -174,7 +168,6 @@ name:sword:Bladed weapon~
 graphics:white
 break:5
 # max-stack:1
-smith-attack:1:4
 flags:HATES_ACID
 flags:SHOW_DICE
 smith-values:STR[1] | DEX[1] | CON[1] | GRA[1]
@@ -204,7 +197,6 @@ name:boots:Boot~
 graphics:light umber
 break:5
 # max-stack:1
-smith-attack:1:1
 flags:HATES_ACID | HATES_FIRE
 smith-values:DEX[1]
 smith-values:STEALTH[1]
@@ -218,7 +210,6 @@ name:gloves:Glove~
 graphics:light umber
 break:5
 # max-stack:1
-smith-attack:1:2
 flags:HATES_ACID | HATES_FIRE
 smith-values:STR[1] | DEX[1]
 smith-values:ARCHERY[1] | SMITHING[1]
@@ -233,7 +224,6 @@ name:helm:Helm~
 graphics:light umber
 break:5
 # max-stack:1
-smith-attack:1:1
 flags:HATES_ACID
 smith-values:STR[1] | CON[1] | GRA[1]
 smith-values:PERCEPTION[1] | WILL[1]
@@ -249,7 +239,6 @@ name:crown:Crown~
 graphics:light umber
 break:5
 # max-stack:1
-smith-attack:1:1
 flags:HATES_ACID
 smith-values:GRA[1]
 smith-values:PERCEPTION[1] | WILL[1] | SONG[1]
@@ -265,7 +254,6 @@ name:shield:Shield~
 graphics:light umber
 break:5
 # max-stack:1
-smith-attack:1:1
 flags:HATES_ACID
 smith-values:STR[1] | CON[1]
 smith-values:WILL[1]
@@ -280,7 +268,6 @@ name:cloak:Cloak~
 graphics:light umber
 break:5
 # max-stack:1
-smith-attack:1:1
 flags:HATES_ACID | HATES_FIRE
 smith-values:DEX[1] | CON[1]
 smith-values:STEALTH[1] | SONG[1]
@@ -295,7 +282,6 @@ name:soft armor:Soft Armor~
 graphics:slate
 break:5
 # max-stack:1
-smith-attack:1:1
 flags:HATES_ACID | HATES_FIRE
 smith-values:STR[1] | DEX[1] | CON[1] | GRA[1]
 smith-values:ARCHERY[1] | STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]
@@ -311,7 +297,6 @@ name:mail:Mail~
 graphics:slate
 break:5
 # max-stack:1
-smith-attack:1:1
 flags:HATES_ACID
 smith-values:STR[1] | DEX[1] | CON[1] | GRA[1]
 smith-values:ARCHERY[1] | STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]

@@ -148,9 +148,6 @@ static void fill_in_object_base(struct object_base *base)
 	of_wipe(base->flags);
 	kf_wipe(base->kind_flags);
 	memset(base->el_info, 0, ELEM_MAX * sizeof(base->el_info[0]));
-	base->smith_attack_valid = false;
-	base->smith_attack_artistry = 0;
-	base->smith_attack_artefact = 0;
 	memset(base->smith_flags, 0, OF_SIZE * sizeof(base->smith_flags[0]));
 	memset(base->smith_el_info, 0, ELEM_MAX * sizeof(base->smith_el_info[0]));
 	memset(base->smith_modifiers, 0, OBJ_MOD_MAX * sizeof(base->smith_modifiers[0]));

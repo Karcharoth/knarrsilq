@@ -520,22 +520,6 @@ static enum parser_error parse_object_base_max_stack(struct parser *p) {
 	return PARSE_ERROR_NONE;
 }
 
-static enum parser_error parse_object_base_smith_attack(struct parser *p) {
-	struct object_base *kb;
-	struct kb_parsedata *d = parser_priv(p);
-
-	assert(d);
-	kb = d->kb;
-	if (!kb) {
-		return PARSE_ERROR_MISSING_RECORD_HEADER;
-	}
-	kb->smith_attack_valid = true;
-	kb->smith_attack_artistry = parser_getint(p, "artistry");
-	kb->smith_attack_artefact = parser_getint(p, "artefact");
-
-	return PARSE_ERROR_NONE;
-}
-
 static enum parser_error parse_object_base_flags(struct parser *p) {
 	struct object_base *kb;
 	char *s, *t;
@@ -703,8 +687,6 @@ struct parser *init_parse_object_base(void) {
 	parser_reg(p, "graphics sym color", parse_object_base_graphics);
 	parser_reg(p, "break int breakage", parse_object_base_break);
 	parser_reg(p, "max-stack int size", parse_object_base_max_stack);
-	parser_reg(p, "smith-attack int artistry int artefact",
-			   parse_object_base_smith_attack);
 	parser_reg(p, "flags str flags", parse_object_base_flags);
 	parser_reg(p, "smith-values str values", parse_object_base_smith_values);
 	parser_reg(p, "smith-flags str flags", parse_object_base_smith_flags);

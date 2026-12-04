@@ -236,11 +236,6 @@ static void show_smith_obj(void)
 		costs++;
 		Term_gotoxy(COL_SMT4 + 2, ROW_SMT3 + costs);
 	}
-	if (current_cost.artistry) {
-		text_out_c(COLOUR_RED, "Artistry\n");
-		costs++;
-		Term_gotoxy(COL_SMT4 + 2, ROW_SMT3 + costs);
-	}
 	if (current_cost.artifice) {
 		text_out_c(COLOUR_RED, "Artifice\n");
 		costs++;
@@ -346,7 +341,7 @@ static void show_smith_obj(void)
 		Term_gotoxy(COL_SMT4 + 2, ROW_SMT3 + costs);
 	}
 	attr = COLOUR_SLATE;
-	text_out_c(attr, "%d Turns", MAX(10, dif * 10));
+	text_out_c(attr, "%d Turns", smithing_turns(dif));
 
 	/* Object description */
 	clear_from(MAX_SMITHING_TVALS + 3);
@@ -1055,6 +1050,10 @@ static void melt_menu(const char *name, int row)
 
 	/* Set up the menu */
 	if (!count) return;
+
+	/* This is not a resumption of smithing an item */
+	player->smithing_leftover = 0;
+
 	menu_init(&menu, MN_SKIN_SCROLL, &menu_f);
 	menu.selections = lower_case;
 	menu.flags = MN_CASELESS_TAGS;
@@ -1096,12 +1095,11 @@ struct numbers_menu_entry numbers_menu_info[SMITH_NUM_MAX] =
 
 /**
  * Validity and affordability for numbers changes
- * Note that numbers_can_afford[] and numbers_need_artistry[] should only be
- * used when numbers_valid[] is true
+ * Note that numbers_can_afford[] should only be used when numbers_valid[] is
+ * true
  */
 bool numbers_valid[SMITH_NUM_MAX];
 bool numbers_can_afford[SMITH_NUM_MAX] = { false };
-bool numbers_needs_artistry[SMITH_NUM_MAX] = { false };
 
 /**
  * Set validity status for each of the numbers changes
@@ -1114,33 +1112,25 @@ static void numbers_set_validity(void)
 
 	/* Attack */
 	numbers_valid[SMITH_NUM_INC_ATT] = att_valid(smith_obj) &&
-		(smith_obj->att < att_max(smith_obj, true));
-	numbers_needs_artistry[SMITH_NUM_INC_ATT] = att_valid(smith_obj) &&
-		!(smith_obj->att < att_max(smith_obj, false));
+		(smith_obj->att < att_max(smith_obj));
 	numbers_valid[SMITH_NUM_DEC_ATT] = att_valid(smith_obj) &&
 		(smith_obj->att > att_min(smith_obj));
 
 	/* Damage sides */
 	numbers_valid[SMITH_NUM_INC_DS] = ds_valid(smith_obj) &&
-		(smith_obj->ds < ds_max(smith_obj, true));
-	numbers_needs_artistry[SMITH_NUM_INC_DS] = ds_valid(smith_obj) &&
-		!(smith_obj->ds < ds_max(smith_obj, false));
+		(smith_obj->ds < ds_max(smith_obj));
 	numbers_valid[SMITH_NUM_DEC_DS] = ds_valid(smith_obj) &&
 		(smith_obj->ds > ds_min(smith_obj));
 
 	/* Evasion */
 	numbers_valid[SMITH_NUM_INC_EVN] = evn_valid(smith_obj) &&
-		(smith_obj->evn < evn_max(smith_obj, true));
-	numbers_needs_artistry[SMITH_NUM_INC_EVN] = evn_valid(smith_obj) &&
-		!(smith_obj->evn < evn_max(smith_obj, false));
+		(smith_obj->evn < evn_max(smith_obj));
 	numbers_valid[SMITH_NUM_DEC_EVN] = evn_valid(smith_obj) &&
 		(smith_obj->evn > evn_min(smith_obj));
 
 	/* Protection sides */
 	numbers_valid[SMITH_NUM_INC_PS] = ps_valid(smith_obj) &&
-		(smith_obj->ps < ps_max(smith_obj, true));
-	numbers_needs_artistry[SMITH_NUM_INC_PS] = ps_valid(smith_obj) &&
-		!(smith_obj->ps < ps_max(smith_obj, false));
+		(smith_obj->ps < ps_max(smith_obj));
 	numbers_valid[SMITH_NUM_DEC_PS] = ps_valid(smith_obj) &&
 		(smith_obj->ps > ps_min(smith_obj));
 
@@ -1152,9 +1142,9 @@ static void numbers_set_validity(void)
 
 	/* Weight */
 	numbers_valid[SMITH_NUM_INC_WGT] = wgt_valid(smith_obj) &&
-		(smith_obj->weight < wgt_max(smith_obj));
+		(smith_obj->weight + 5 <= wgt_max(smith_obj));
 	numbers_valid[SMITH_NUM_DEC_WGT] = wgt_valid(smith_obj) &&
-		(smith_obj->weight > wgt_min(smith_obj));
+		(smith_obj->weight - 5 >= wgt_min(smith_obj));
 
 	/* Affordability */
 	for (i = 0; i < SMITH_NUM_MAX; i++) {
@@ -1185,7 +1175,6 @@ static void numbers_display(struct menu *menu, int oid, bool cursor, int row,
 	struct numbers_menu_entry *choice = menu->menu_data;
 	uint8_t attr = numbers_valid[oid] ? COLOUR_SLATE : COLOUR_L_DARK;
 	if (numbers_valid[oid] && numbers_can_afford[oid]) attr = COLOUR_WHITE;
-	if (numbers_valid[oid] && numbers_needs_artistry[oid]) attr = COLOUR_RED;
 	show_smith_obj();
 	c_put_str(attr, choice[oid].name, row, col);
 }
@@ -1387,8 +1376,7 @@ static void check_smithing_menu_row_colors(void)
 		}
 		if (i == 4) {
 			if (!mithril_items_carried(player) ||
-					!square_isforge(cave, player->grid) ||
-					!square_forge_uses(cave, player->grid)) {
+					!square_isforge(cave, player->grid)) {
 				smithing_actions[i].flags = MN_ACT_GRAYED;
 			} else {
 				smithing_actions[i].flags = 0;
