@@ -38,7 +38,9 @@
 #include "obj-desc.h"
 #include "obj-gear.h"
 #include "obj-knowledge.h"
+#include "player-abilities.h"
 #include "player-attack.h"
+#include "player-calcs.h"
 #include "player-timed.h"
 #include "player-util.h"
 #include "project.h"
@@ -543,6 +545,14 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 			do_stun = context.stun;
 			do_cut = context.cut;
 			net_dam = context.net_dam;
+
+			/* Being hurt makes the player vengeful */
+			if ((net_dam > 0) && player_active_ability(p, "Vengeance")
+				&& !p->is_dead) {
+				msg("You feel vengeful!");
+				p->vengeance = 1;
+				p->upkeep->update |= (PU_BONUS);
+			}
 
 			event_signal_combat_damage(EVENT_COMBAT_DAMAGE,
 									   dd + crit_bonus_dice + elem_bonus_dice,

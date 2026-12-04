@@ -620,6 +620,11 @@ int rd_object_memory(void)
 
 
 /**
+ * Version of the player block being read
+ */
+static int player_block_version = 3;
+
+/**
  * Read the player information
  */
 int rd_player(void)
@@ -868,8 +873,24 @@ int rd_player(void)
 	player->unique_forge_seen = tmp8u ? true : false;
 	rd_byte(&tmp8u);
 	player->killed_enemy_with_arrow = tmp8u ? true : false;
+	if (player_block_version >= 3) {
+		rd_s16b(&player->vengeance);
+	}
 
 	return 0;
+}
+
+/**
+ * Read a player block from before the vengeance counter was saved
+ */
+int rd_player_2(void)
+{
+	int ret;
+
+	player_block_version = 2;
+	ret = rd_player();
+	player_block_version = 3;
+	return ret;
 }
 
 

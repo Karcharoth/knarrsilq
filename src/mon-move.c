@@ -1382,11 +1382,13 @@ static int get_move_calc_vulnerability(struct loc mgrid)
 		}
 	}
 	
-	/* Take player's health into account */
-	switch (health_level(player->chp, player->mhp)) {
-		case  HEALTH_WOUNDED: vulnerability += 1; break;  /* <= 75% health */
-		case  HEALTH_BADLY_WOUNDED:vulnerability += 1; break;/* <= 50% health */
-		case  HEALTH_ALMOST_DEAD: vulnerability += 2; break; /* <= 25% health */
+	/* Take player's health into account, unless they are Formidable */
+	if (!player_active_ability(player, "Formidable")) {
+		switch (health_level(player->chp, player->mhp)) {
+			case  HEALTH_WOUNDED: vulnerability += 1; break;  /* <= 75% health */
+			case  HEALTH_BADLY_WOUNDED:vulnerability += 1; break;/* <= 50% health */
+			case  HEALTH_ALMOST_DEAD: vulnerability += 2; break; /* <= 25% health */
+		}
 	}
 
 	/* Take player's conditions into account */

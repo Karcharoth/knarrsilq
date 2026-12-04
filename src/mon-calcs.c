@@ -157,11 +157,13 @@ void calc_morale(struct monster *mon)
 		morale += 20;
 	}
 
-	/* Take player's health into account */
-	switch (health_level(player->chp, player->mhp)) {
-		case  HEALTH_WOUNDED:		morale += 20;	break;  /* <= 75% health */
-		case  HEALTH_BADLY_WOUNDED:	morale += 40;	break;  /* <= 50% health */
-		case  HEALTH_ALMOST_DEAD:	morale += 80;	break;  /* <= 25% health */
+	/* Take player's health into account, unless they are Formidable */
+	if (!player_active_ability(player, "Formidable")) {
+		switch (health_level(player->chp, player->mhp)) {
+			case  HEALTH_WOUNDED:		morale += 20;	break;  /* <= 75% health */
+			case  HEALTH_BADLY_WOUNDED:	morale += 40;	break;  /* <= 50% health */
+			case  HEALTH_ALMOST_DEAD:	morale += 80;	break;  /* <= 25% health */
+		}
 	}
 
 	/* Take monster's conditions into account */
@@ -486,11 +488,38 @@ void set_alertness(struct monster *mon, int alertness)
 /**
  * Try to locate a monster by the noise it is making
  */
+/**
+ * Make two d10 rolls from a generator seeded with the given seed, leaving the
+ * main random number generator as it was.
+ */
+static void listen_rolls(uint32_t seed, int rolls[2])
+{
+	uint32_t old_state[RAND_DEG];
+	uint32_t old_state_i = state_i;
+	bool old_quick = Rand_quick;
+
+	memcpy(old_state, STATE, sizeof(old_state));
+	Rand_quick = false;
+	state_i = 0;
+	Rand_state_init(seed);
+	rolls[0] = randint1(10);
+	rolls[1] = randint1(10);
+	memcpy(STATE, old_state, sizeof(old_state));
+	state_i = old_state_i;
+	Rand_quick = old_quick;
+}
+
+/**
+ * Listen for an unseen monster.  The player's rolls depend only on the turn,
+ * and the monster's only on the turn and the monster, so that the result is
+ * the same however often it is checked in a turn.
+ */
 static void listen(struct chunk *c, struct player *p, struct monster *mon)
 {
 	int result;
 	int difficulty = flow_dist(c->player_noise, mon->grid) - mon->noise;
 	struct song *silence = lookup_song("Silence");
+	int player_rolls[2], monster_rolls[2];
 
 	/* Reset the monster noise */
 	mon->noise = 0;
@@ -519,8 +548,13 @@ static void listen(struct chunk *c, struct player *p, struct monster *mon)
 	}
 
 	/* Make the check */
-	result = skill_check(source_player(), p->state.skill_use[SKILL_PERCEPTION],
-						 difficulty, source_monster(mon->midx));
+	listen_rolls((uint32_t) p->turn * 15485863, player_rolls);
+	listen_rolls((uint32_t) p->turn * 15485863 + (uint32_t) mon->midx * 7919
+				 + 1, monster_rolls);
+	result = skill_check_rolled(source_player(),
+								p->state.skill_use[SKILL_PERCEPTION],
+								difficulty, source_monster(mon->midx),
+								player_rolls, monster_rolls);
 
 	/* Give up if it is a failure */
 	if (result <= 0) {

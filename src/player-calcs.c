@@ -66,6 +66,11 @@ static uint8_t total_mdd(struct player *p, const struct object *obj)
 	}
 	/* Add the modifiers */
 	dd += p->state.to_mdd;
+
+	/* Vengeance adds its counter to the dice */
+	if (player_active_ability(p, "Vengeance")) {
+		dd += p->vengeance;
+	}
 	
 	return dd;
 }
@@ -913,16 +918,18 @@ void calc_bonuses(struct player *p, struct player_state *state, bool known_only,
 	state->stat_misc_mod[STAT_GRA] += stat_ability_bonus(p, "Grace");
 
 	if (player_active_ability(p, "Strength in Adversity")) {
-		/* If <= 50% health, give a bonus to strength and grace */
+		/* If <= 50% health, give a bonus to strength, dexterity and grace */
 		if (health_level(p->chp, p->mhp) <= HEALTH_BADLY_WOUNDED) {
 			state->stat_misc_mod[STAT_STR]++;
+			state->stat_misc_mod[STAT_DEX]++;
 			state->stat_misc_mod[STAT_GRA]++;
 		}
 
 		/* If <= 25% health, give an extra bonus */
 		if (health_level(p->chp, p->mhp) <= HEALTH_ALMOST_DEAD) {
-			state->stat_misc_mod[STAT_STR]++;
-			state->stat_misc_mod[STAT_GRA]++;
+			state->stat_misc_mod[STAT_STR] += 2;
+			state->stat_misc_mod[STAT_DEX] += 2;
+			state->stat_misc_mod[STAT_GRA] += 2;
 		}
 	}
 
@@ -979,6 +986,16 @@ void calc_bonuses(struct player *p, struct player_state *state, bool known_only,
 		state->flags[OF_SEE_INVIS] += 1;
 		state->flags[OF_PROT_BLIND] += 1;
 		state->flags[OF_PROT_HALLU] += 1;
+	}
+
+	/* Indomitable protects from fear, confusion, stunning and hallucination,
+	 * and slows hunger */
+	if (player_active_ability(p, "Indomitable")) {
+		state->flags[OF_PROT_CONF] += 1;
+		state->flags[OF_PROT_FEAR] += 1;
+		state->flags[OF_PROT_STUN] += 1;
+		state->flags[OF_PROT_HALLU] += 1;
+		state->flags[OF_HUNGER] -= 1;
 	}
 
 	/* Calculate stats */

@@ -182,6 +182,62 @@ int skill_check(struct source attacker, int skill, int difficulty,
 }
 
 /**
+ * A skill check with the d10 rolls already made: each side's first roll,
+ * then its alternate roll for the player curse.
+ */
+int skill_check_rolled(struct source attacker, int skill, int difficulty,
+				struct source defender, const int skill_rolls[2],
+				const int difficulty_rolls[2])
+{
+	int skill_total;
+	int difficulty_total;
+
+	/* Bonuses against your enemy of choice */
+	if ((attacker.what == SRC_PLAYER) && (defender.what == SRC_MONSTER)) {
+		struct monster *mon = cave_monster(cave, defender.which.monster);
+		skill += player_bane_bonus(player, mon);
+	}
+	if ((defender.what == SRC_PLAYER) && (attacker.what == SRC_MONSTER)) {
+		struct monster *mon = cave_monster(cave, attacker.which.monster);
+		difficulty += player_bane_bonus(player, mon);
+	}
+
+	/* Elf-bane bonus against you */
+	if ((attacker.what == SRC_PLAYER) && (defender.what == SRC_MONSTER)) {
+		struct monster *mon = cave_monster(cave, defender.which.monster);
+		difficulty += monster_elf_bane_bonus(mon, player);
+	}
+	if ((defender.what == SRC_PLAYER) && (attacker.what == SRC_MONSTER)) {
+		struct monster *mon = cave_monster(cave, attacker.which.monster);
+		skill += monster_elf_bane_bonus(mon, player);
+	}
+
+	/* The basic rolls */
+	skill_total = skill_rolls[0] + skill;
+	difficulty_total = difficulty_rolls[0] + difficulty;
+
+	/* Alternate rolls for dealing with the player curse */
+	if (player->cursed) {
+		if (attacker.what == SRC_PLAYER) {
+			skill_total = MIN(skill_total, skill_rolls[1] + skill);
+		}
+		if (defender.what == SRC_PLAYER) {
+			difficulty_total = MIN(difficulty_total,
+								   difficulty_rolls[1] + difficulty);
+		}
+	}
+
+	/* Debugging message */
+	if (OPT(player, cheat_skill_rolls)) {
+		msg("{%d+%d v %d+%d = %d}.", skill_total - skill, skill,
+			difficulty_total - difficulty, difficulty,
+			skill_total - difficulty_total);
+	}
+
+	return skill_total - difficulty_total;
+}
+
+/**
  * Determine the result of an attempt to hit an opponent.
  * Results <= 0 count as misses.
  * Results > 0 are hits and, if high enough, are criticals.
@@ -296,7 +352,7 @@ static int master_hunter_bonus(struct player *p, struct monster *mon)
 
 	/* Master hunter bonus */
 	if (player_active_ability(p, "Master Hunter")) {
-		return MIN(lore->pkills, p->state.skill_use[SKILL_PERCEPTION] / 4);
+		return MIN(lore->pkills, p->state.skill_use[SKILL_PERCEPTION] / 2);
 	}
 	return 0;
 }

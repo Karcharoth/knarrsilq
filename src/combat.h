@@ -28,6 +28,9 @@ struct player;
 bool knock_back(struct loc grid1, struct loc grid2);
 int skill_check(struct source attacker, int skill, int difficulty,
 				struct source defender);
+int skill_check_rolled(struct source attacker, int skill, int difficulty,
+				struct source defender, const int skill_rolls[2],
+				const int difficulty_rolls[2]);
 int hit_roll(int att, int evn, struct source attacker, struct source defender,
 			 bool display_roll);
 int total_player_attack(struct player *p, struct monster *mon, int base);

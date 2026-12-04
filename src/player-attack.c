@@ -97,6 +97,38 @@ static bool valid_charge(struct player *p, struct loc grid, int attack_type)
 }
 
 /**
+ * Frightens every monster in line of sight and fire with a projection of
+ * fear at the player's Will, without describing the effect on each one;
+ * returns true if the player noticed any of it.
+ */
+static bool formidable_daunt(struct player *p)
+{
+	int i;
+	int flg = PROJECT_JUMP | PROJECT_KILL | PROJECT_HIDE | PROJECT_SILENT;
+	bool obvious = false;
+
+	for (i = 1; i < cave_monster_max(cave); i++) {
+		struct monster *mon = cave_monster(cave, i);
+
+		/* Skip dead monsters */
+		if (!mon->race) continue;
+
+		/* Require line of fire and line of sight */
+		if (!square_isfire(cave, mon->grid)) continue;
+		if (!los(cave, p->grid, mon->grid)) continue;
+
+		/* Jump directly to the monster */
+		if (project(source_player(), 0, mon->grid, 0, 0,
+					p->state.skill_use[SKILL_WILL], PROJ_FEAR, flg, 0, 0,
+					NULL)) {
+			obvious = true;
+		}
+	}
+
+	return obvious;
+}
+
+/**
  * Attacks a new monster with 'follow through' if applicable
  */
 static void possible_follow_through(struct player *p, struct loc grid,
@@ -617,6 +649,8 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 
 			/* Damage, check for death */
 			fatal_blow = mon_take_hit(mon, p, net_dam, NULL);
+			p->vengeance = 0;
+			p->upkeep->update |= (PU_BONUS);
 
 			event_signal_combat_damage(EVENT_COMBAT_DAMAGE, total_dice, mds,
 									   dam, race->pd, race->ps, prt,
@@ -656,6 +690,12 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 
 				/* Deal with 'follow_through' ability */
 				possible_follow_through(p, grid, attack_type);
+
+				/* Formidable characters daunt the onlookers */
+				if (player_active_ability(p, "Formidable")
+					&& formidable_daunt(p)) {
+					msg("Your foes are daunted!");
+				}
 				
 				/* Stop attacking */
 				break;

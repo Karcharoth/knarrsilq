@@ -540,6 +540,7 @@ struct player {
 	bool morgoth_slain;		/* Player has slain Morgoth */
 	uint8_t morgoth_hits;		/* Number of big hits against Morgoth */
 	bool killed_enemy_with_arrow;	/* Last arrow fired killed its target */
+	int16_t vengeance;		/* Vengeance counter */
 	bool escaped;			/* Player has escaped Angband */
 
 	uint16_t noscore;			/* Cheating flags */

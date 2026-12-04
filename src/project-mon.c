@@ -699,6 +699,10 @@ void project_m(struct source origin, int r, struct loc grid, int dd, int ds,
 	if (monster_handler != NULL)
 		monster_handler(&context);
 
+	/* Silent projections describe no effects */
+	if (flg & PROJECT_SILENT)
+		context.hurt_msg = MON_MSG_NONE;
+
 	/* Wake monster if required */
 	if (projections[typ].wake)
 		make_alert(mon, 0);

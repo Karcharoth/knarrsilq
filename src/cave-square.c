@@ -878,7 +878,7 @@ bool square_seen_by_keen_senses(struct chunk *c, struct loc grid)
 			/* Check Bounds */
 			if (!square_in_bounds(c, grid1)) continue;
 
-			if ((square_light(c, grid1) > 0) && square_isfloor(c, grid1) &&
+			if ((square_light(c, grid1) > 0) && square_isprojectable(c, grid1) &&
 				square_isview(c, grid1)) {
 				return true;
 			}

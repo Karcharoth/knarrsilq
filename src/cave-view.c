@@ -612,20 +612,15 @@ static bool glow_can_light_wall(struct chunk *c, struct player *p,
  * \param sgrid Is the location of the light source.
  * \param radius Is the radius, in grids, of the light source.
  * \param inten Is the intensity of the light source.
+ * \param bonus_light Is added to the change in light of every grid affected.
  * This is a brute force approach.  Some computation probably could be saved by
  * propagating the light out from the source and terminating paths when they
  * reach a wall.
  */
 static void add_light(struct chunk *c, struct player *p, struct loc sgrid,
-		int radius, int inten)
+		int radius, int inten, int bonus_light)
 {
 	int y;
-	int bonus_light = 0;
-
-	/* Handle Inner Light */
-	if (loc_eq(sgrid, p->grid) && player_active_ability(p, "Inner Light")) {
-		bonus_light = 1;
-	}
 
 	for (y = -radius; y <= radius; y++) {
 		int x;
@@ -680,8 +675,18 @@ static void calc_lighting(struct chunk *c, struct player *p)
 		}
 	}
 
-	/* Light around the player */
-	add_light(c, p, p->grid, radius, light);
+	/* Light around the player, brighter with Inner Light or in sunlight */
+	if (light) {
+		int bonus_light = 0;
+
+		if (player_active_ability(p, "Inner Light")) {
+			bonus_light = 2;
+		}
+		if (square(c, p->grid)->feat == FEAT_SUNLIGHT) {
+			bonus_light += 3;
+		}
+		add_light(c, p, p->grid, radius, light, bonus_light);
+	}
 
 	/* Scan monster list and add monster light or darkness */
 	for (k = 1; k < cave_monster_max(c); k++) {
@@ -702,7 +707,7 @@ static void calc_lighting(struct chunk *c, struct player *p)
 		if (distance(p->grid, mon->grid) - radius > z_info->max_sight)
 			continue;
 
-		add_light(c, p, mon->grid, radius, light);
+		add_light(c, p, mon->grid, radius, light, 0);
 
 		/* Glowing monsters lighten their own square */
 		if (rf_has(mon->race->flags, RF_GLOW)) {
@@ -729,7 +734,7 @@ static void calc_lighting(struct chunk *c, struct player *p)
 
 		/* Do darkness or light for this object */
 		radius = ABS(light);
-		if (radius > 0) add_light(c, p, obj->grid, radius, light);
+		if (radius > 0) add_light(c, p, obj->grid, radius, light, 0);
 	}
 
 	/* Update light level indicator */
