@@ -310,6 +310,10 @@ static int test_crippling(void *state) {
 	ammo = arm(40);
 	mon = add_monster(2, "Wolf");
 	reset_counts();
+	/* Fixed seed: hits, criticals and the will check are random */
+	Rand_quick = false;
+	state_i = 0;
+	Rand_state_init(1);
 	for (i = 0; i < 30 && !n_cripple; i++) {
 		player->state.skill_use[SKILL_ARCHERY] = 200;
 		mon->m_timed[MON_TMD_SLOW] = 0;
@@ -509,8 +513,17 @@ static int test_fletchery(void *state) {
 	eq(turns, 6);
 	eq(player->upkeep->fletching, 0);
 	require(streq(last_msg, "You improve 5 arrows."));
-	eq(ammo->att, 3);
-	eq(ammo->number, 5);
+	/* The whole stack leaves the quiver for the pack (cmd2.c:1925-1935) */
+	null(equipped_item_by_slot_name(player, "first quiver"));
+	obj = NULL;
+	for (ammo = player->gear; ammo; ammo = ammo->next) {
+		if (ammo->tval == TV_ARROW) obj = ammo;
+	}
+	notnull(obj);
+	require(!object_is_equipped(player->body, obj));
+	eq(obj->att, 3);
+	eq(obj->number, 5);
+	obj = NULL;
 
 	/* An improved stack cannot be fletched again */
 	require(!player->upkeep->fletching);

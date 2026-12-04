@@ -2036,15 +2036,15 @@ void finish_fletching(struct player *p, int turns_left)
 			msg("You improve %d arrows.", count);
 		}
 
-		if (count < obj->number) {
+		/* Sil-Q always moves the improved arrows to the pack, even a
+		 * whole stack from the quiver (cmd2.c:1925-1935) */
+		{
 			bool dummy;
 			struct object *improved = gear_object_for_use(p, obj, count,
 														  false, &dummy);
 			improved->att = 3;
 			inven_carry(p, improved, true, false);
 			pack_overflow(improved);
-		} else {
-			obj->att = 3;
 		}
 	} else {
 		msg("You did not manage to improve any arrows.");
