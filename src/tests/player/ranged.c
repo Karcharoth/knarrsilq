@@ -28,7 +28,7 @@
 #include "target.h"
 
 static char last_msg[256];
-static int n_cripple, n_tears, n_vulnerable, n_stop, n_hit;
+static int n_cripple, n_tears, n_vulnerable, n_stop, n_hit, n_unquiver;
 static int last_dam;
 
 static void msg_handler(game_event_type type, game_event_data *data,
@@ -42,6 +42,7 @@ static void msg_handler(game_event_type type, game_event_data *data,
 	if (strstr(m, " tears into ")) n_tears++;
 	if (strstr(m, " in a vulnerable spot")) n_vulnerable++;
 	if (prefix(m, "You stop before you hit ")) n_stop++;
+	if (prefix(m, "You have removed from your quiver an Arrow (")) n_unquiver++;
 	if (strstr(m, " hits ") || strstr(m, " pierces ")) n_hit++;
 }
 
@@ -53,7 +54,7 @@ static void damage_handler(game_event_type type, game_event_data *data,
 
 static void reset_counts(void)
 {
-	n_cripple = n_tears = n_vulnerable = n_stop = n_hit = 0;
+	n_cripple = n_tears = n_vulnerable = n_stop = n_hit = n_unquiver = 0;
 	last_dam = -1;
 	last_msg[0] = '\0';
 }
@@ -289,8 +290,7 @@ static int test_peaceful(void *state) {
 	reset_counts();
 	throw_at(dagger, DIR_TARGET);
 	eq(n_stop, 1);
-	require(streq(last_msg, "You stop before you hit the Wolf.") ||
-			streq(last_msg, "You stop before you hit the wolf."));
+	require(streq(last_msg, "You stop before you hit the Wolf."));
 	eq(player->upkeep->energy_use, 0);
 	require(object_is_carried(player, dagger));
 	rf_off(mon->race->flags, RF_PEACEFUL);
@@ -317,8 +317,7 @@ static int test_crippling(void *state) {
 		fire_at(ammo, DIR_TARGET);
 	}
 	require(n_cripple > 0);
-	require(streq(last_msg, "Your shot cripples the wolf!") ||
-			strstr(last_msg, "cripples the ") != NULL);
+	require(streq(last_msg, "Your shot cripples the Wolf!"));
 	require(mon->m_timed[MON_TMD_SLOW] >= 2);
 	eq(mon->m_timed[MON_TMD_FAST], 0);
 	take_ability(SKILL_ARCHERY, "Crippling Shot");
@@ -448,6 +447,30 @@ static int test_add_stun(void *state) {
 	ok;
 }
 
+/* Throwing from the quiver takes off one arrow only (cmd2.c:4687-4694,
+ * object2.c:5180-5199) */
+static int test_throw_quiver(void *state) {
+	struct object *ammo;
+
+	make_strip();
+	ammo = arm(20);
+	reset_counts();
+	throw_at(ammo, 6);
+	eq(n_unquiver, 1);
+	ptreq(equipped_item_by_slot_name(player, "first quiver"), ammo);
+	eq(ammo->number, 19);
+
+	/* The last one: the quiver slot is left empty */
+	ammo->number = 1;
+	reset_counts();
+	throw_at(ammo, 6);
+	eq(n_unquiver, 1);
+	null(equipped_item_by_slot_name(player, "first quiver"));
+	disarm();
+	make_strip();
+	ok;
+}
+
 static void fletch_start(struct object *obj)
 {
 	player->upkeep->energy_use = 0;
@@ -537,6 +560,7 @@ struct test tests[] = {
 	{ "empty-quiver", test_empty_quiver },
 	{ "auto-throw-nearest", test_auto_throw_nearest },
 	{ "add-stun", test_add_stun },
+	{ "throw-quiver", test_throw_quiver },
 	{ "fletchery", test_fletchery },
 	{ NULL, NULL }
 };

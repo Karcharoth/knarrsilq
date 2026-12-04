@@ -933,6 +933,9 @@ static bool thrown_potion_effects(struct player *p, struct object *obj,
 			ODESC_PREFIX | ODESC_FULL | ODESC_ALTNUM | (1 << 16),
 			p);
 
+		/* The effect's monster messages come first, as in Sil-Q */
+		show_monster_messages();
+
 		/* Describe the potion */
 		msg("You threw %s.", o_name);
 
@@ -1294,6 +1297,7 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 	/* Predict the "target" location */
 	struct loc target = loc_sum(grid, loc(99 * ddx[dir], 99 * ddy[dir]));
 	struct loc first = loc(0, 0);
+	struct loc path_end;
 
 	bool none_left = false;
 	bool noticed_radiance = false;
@@ -1353,8 +1357,10 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 	/* Describe the object as it is known before it is used */
 	object_desc(o_name, sizeof(o_name), obj, ODESC_FULL | ODESC_SINGULAR, p);
 
-	/* Calculate the path; arrows fly on past the target */
-	path_n = project_path(cave, path_g, range, grid, &target,
+	/* Calculate the path; arrows fly on past the target.  project_path()
+	 * writes the path's end back, so pass a copy to keep the target */
+	path_end = target;
+	path_n = project_path(cave, path_g, range, grid, &path_end,
 						  archery ? PROJECT_THRU : 0);
 
 	/* Handle stuff */
@@ -1830,8 +1836,17 @@ void do_cmd_throw(struct command *cmd) {
 		}
 	}
 
-	/* Take off equipment first */
-	if (object_is_equipped(player->body, obj)) {
+	/* Take off equipment first.  From a quiver only the one thrown item
+	 * comes off; it is split from the stack in flight, since an arrow
+	 * put in the pack would rejoin the quiver at once */
+	if (object_is_in_quiver(player, obj)) {
+		char o_name[80];
+
+		object_desc(o_name, sizeof(o_name), obj,
+			ODESC_PREFIX | ODESC_FULL | ODESC_ALTNUM | (1 << 16), player);
+		msgt(MSG_WIELD, "You have removed from your quiver %s (%c).",
+			o_name, gear_to_label(player, obj));
+	} else if (object_is_equipped(player->body, obj)) {
 		inven_takeoff(obj);
 	}
 
@@ -2073,7 +2088,7 @@ void do_cmd_fletchery(struct command *cmd)
 			/* Prompt */ "Improve which arrows?",
 			/* Error  */ "You need ordinary arrows to do that.",
 			/* Filter */ obj_can_fletch,
-			/* Choice */ USE_INVEN | USE_QUIVER)
+			/* Choice */ USE_INVEN | USE_EQUIP)
 		!= CMD_OK)
 		return;
 
