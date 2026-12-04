@@ -486,9 +486,6 @@ void set_alertness(struct monster *mon, int alertness)
  * Monster updates
  * ------------------------------------------------------------------------ */
 /**
- * Try to locate a monster by the noise it is making
- */
-/**
  * Make two d10 rolls from a generator seeded with the given seed, leaving the
  * main random number generator as it was.
  */
@@ -510,9 +507,11 @@ static void listen_rolls(uint32_t seed, int rolls[2])
 }
 
 /**
- * Listen for an unseen monster.  The player's rolls depend only on the turn,
- * and the monster's only on the turn and the monster, so that the result is
- * the same however often it is checked in a turn.
+ * Try to locate a monster by the noise it is making
+ *
+ * The player's rolls depend only on the turn, and the monster's only on the
+ * turn and the monster's grid (unique to it, and kept by the savefile, unlike
+ * midx), so the result is the same however often it is checked in a turn.
  */
 static void listen(struct chunk *c, struct player *p, struct monster *mon)
 {
@@ -549,7 +548,7 @@ static void listen(struct chunk *c, struct player *p, struct monster *mon)
 
 	/* Make the check */
 	listen_rolls((uint32_t) p->turn * 15485863, player_rolls);
-	listen_rolls((uint32_t) p->turn * 15485863 + (uint32_t) mon->midx * 7919
+	listen_rolls((uint32_t) p->turn * 15485863 + (uint32_t) (mon->grid.y * 256 + mon->grid.x) * 7919
 				 + 1, monster_rolls);
 	result = skill_check_rolled(source_player(),
 								p->state.skill_use[SKILL_PERCEPTION],
