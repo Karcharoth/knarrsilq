@@ -492,6 +492,8 @@ struct player {
 	int16_t last_attack_m_idx;	/* Index of the monster attacked last round */
 	int16_t consecutive_attacks;/* Rounds spent attacking this monster */
 	int16_t bane_type;			/* Monster type you have specialized against */
+	uint8_t oath_type;			/* Oath sworn with the Oath ability */
+	uint8_t oaths_broken;		/* Oaths broken, sworn or not */
 	uint8_t previous_action[MAX_ACTION];/* Previous actions you have taken */
 	bool attacked;				/* Has the player attacked anyone this round? */
 	bool been_attacked;			/* Has anyone attacked the player? */

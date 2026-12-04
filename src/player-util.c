@@ -621,8 +621,9 @@ void player_flanking_or_retreat(struct player *p, struct loc grid)
 	/* First see if the targetted monster is eligible and attack it if so */
 	if (mon) {
 		/* Base conditions for an attack */
-		if (monster_is_visible(mon) && (!OPT(p, forgo_attacking_unwary) ||
-										(mon->alertness >= ALERTNESS_ALERT))) {
+		if (!player_merciless_attack(p, mon) && monster_is_visible(mon) &&
+			(!OPT(p, forgo_attacking_unwary) ||
+			 (mon->alertness >= ALERTNESS_ALERT))) {
 			/* Try a flanking attack */
 			if (flanking && (distance(p->grid, mon->grid) == 1) &&
 				(distance(grid, mon->grid) == 1)) {
@@ -652,7 +653,7 @@ void player_flanking_or_retreat(struct player *p, struct loc grid)
 		mon = square_monster(cave, check);
 		if (mon) {
 			/* Base conditions for an attack */
-			if (monster_is_visible(mon) &&
+			if (!player_merciless_attack(p, mon) && monster_is_visible(mon) &&
 				(!OPT(p, forgo_attacking_unwary) ||
 				 (mon->alertness >= ALERTNESS_ALERT))) {
 				/* Try a flanking attack */

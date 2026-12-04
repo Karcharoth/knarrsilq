@@ -24,6 +24,7 @@
 #include "obj-desc.h"
 #include "obj-info.h"
 #include "obj-knowledge.h"
+#include "player-abilities.h"
 #include "player-calcs.h"
 #include "savefile.h"
 #include "score.h"
@@ -44,7 +45,13 @@
 static void display_exit_screen(struct high_score *score)
 {
 	if (player->escaped) {
-		Term_putstr(15, 2, -1, COLOUR_L_BLUE, "You have escaped");
+		if (player->oath_type > 0
+				&& !player_oath_broken(player, player->oath_type)) {
+			Term_putstr(15, 2, -1, COLOUR_L_BLUE,
+				"You have escaped and kept your oath");
+		} else {
+			Term_putstr(15, 2, -1, COLOUR_L_BLUE, "You have escaped");
+		}
 	} else if (streq(player->died_from, "Retiring")) {
 		Term_putstr(15, 2, -1, COLOUR_L_BLUE, "You have retired");
 	} else {

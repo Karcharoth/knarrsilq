@@ -121,7 +121,21 @@ static void do_cmd_go_up_aux(void)
 		msg("You have vowed to not to return until you hold a Silmaril.");
 		return;
 	}
-	
+
+	/* Going up without a Silmaril breaks the Oath of Iron */
+	if (player_oath_kept(player, OATH_IRON) &&
+		(silmarils_possessed(player) == 0)) {
+		if (get_check("Are you sure you wish to break your oath? ")) {
+			msg("You break your oath of iron.");
+			history_add(player, "Broke your oath", HIST_GENERIC);
+		} else {
+			return;
+		}
+	}
+	if (silmarils_possessed(player) == 0) {
+		player_set_oath_broken(player, OATH_IRON);
+	}
+
 	/* Calculate the depth to aim for */
 	new_depth = dungeon_get_next_level(player, player->depth, change);
 	

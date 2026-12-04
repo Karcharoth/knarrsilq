@@ -138,6 +138,82 @@ static bool bane_menu(void)
 }
 
 /**
+ * Display an entry in the oath menu; entry oid is oath oid + 1.
+ */
+static void oath_display(struct menu *menu, int oid, bool cursor, int row,
+						 int col, int width)
+{
+	int oath = oid + 1;
+	bool broken = player_oath_broken(player, oath);
+	uint8_t attr = broken ? COLOUR_L_DARK : COLOUR_SLATE;
+	c_put_str(attr, oath_name[oath], row, col);
+	if (cursor) {
+		textblock *tb = textblock_new();
+		region area;
+
+		area.col = col - 3;
+		area.row = row + (menu->count - oid) + 1;
+		area.width = -1;
+		area.page_rows = -1;
+		region_erase(&area);
+		if (broken) {
+			textblock_append_c(tb, attr, "It is too late to vow %s.",
+				oath_desc1[oath]);
+		} else {
+			textblock_append_c(tb, attr, "You vow %s.\n\n",
+				oath_desc1[oath]);
+			textblock_append_c(tb, attr, "You may not %s.\n",
+				oath_desc2[oath]);
+			textblock_append_c(tb, attr,
+				"As long as you keep this oath, gain %s.\n\n",
+				oath_reward[oath]);
+		}
+		textui_textblock_place(tb, area, NULL);
+		textblock_free(tb);
+	}
+}
+
+/**
+ * Handle keypresses in the oath menu.
+ */
+static bool oath_action(struct menu *m, const ui_event *event, int oid)
+{
+	if (event->type == EVT_SELECT) {
+		int oath = oid + 1;
+
+		if (player_oath_broken(player, oath)) {
+			msg("This oath was broken before it was made.");
+			return true;
+		}
+		player->oath_type = oath;
+	}
+	return false;
+}
+
+/**
+ * Display the oath menu.
+ */
+static bool oath_menu(void)
+{
+	struct menu menu;
+	menu_iter menu_f = { NULL, NULL, oath_display, oath_action, NULL };
+	region area = { COL_DESCRIPTION, 4, -1, OATH_MAX - 1 + 3 };
+	ui_event menu_result;
+	menu_init(&menu, MN_SKIN_SCROLL, &menu_f);
+	menu.title = "Oath";
+	menu.selections = lower_case;
+	menu_setpriv(&menu, OATH_MAX - 1, NULL);
+	menu_layout(&menu, &area);
+	screen_save();
+	/* Erase to the bottom of the terminal. */
+	area.page_rows = -1;
+	region_erase(&area);
+	menu_result = menu_select(&menu, 0, false);
+	screen_load();
+	return menu_result.type == EVT_SELECT && player->oath_type != 0;
+}
+
+/**
  * Display an entry in the ability menu.
  */
 static void ability_display(struct menu *menu, int oid, bool cursor, int row,
@@ -159,6 +235,12 @@ static void ability_display(struct menu *menu, int oid, bool cursor, int row,
 				&& player->bane_type > 0) {
 			name_allocated = string_make(format("%s-Bane",
 				bane_types[player->bane_type].name));
+			name = name_allocated;
+		} else if (innate->skill == SKILL_WILL
+				&& streq(innate->name, "Oath")
+				&& player->oath_type > 0) {
+			name_allocated = string_make(format("%s: %s", innate->name,
+				oath_name[player->oath_type]));
 			name = name_allocated;
 		}
 	} else if (item) {
@@ -209,11 +291,17 @@ static bool ability_action(struct menu *m, const ui_event *event, int oid)
 				if (streq(choice[oid]->name, "Bane")) {
 					if (!bane_menu()) return false;
 				}
+				if (streq(choice[oid]->name, "Oath")) {
+					if (!oath_menu()) return false;
+				}
 				if (player_gain_ability(player, choice[oid])) {
 					msg("Ability gained.");
 				} else if (streq(choice[oid]->name, "Bane")) {
 					/* Rejected the selection so clear. */
 					player->bane_type = 0;
+				} else if (streq(choice[oid]->name, "Oath")) {
+					/* Rejected the selection so clear. */
+					player->oath_type = 0;
 				}
 			} else {
 				msg("You do not have enough experience to acquire this ability.");
@@ -317,6 +405,23 @@ static void ability_browser(int oid, void *data, const region *loc)
 		text_out_c(COLOUR_WHITE, "%d slain, giving a %+d bonus",
 			bane_types[player->bane_type].kills,
 			calc_bane_bonus(player));
+	} else if (current->skill == SKILL_WILL
+			&& streq(current->name, "Oath")
+			&& player->oath_type > 0) {
+		/* Or if you have the ability and it is Oath... */
+		Term_gotoxy(text_out_indent, row);
+		text_out_c(COLOUR_WHITE, "Oath: ");
+		text_out_c(COLOUR_L_BLUE, "%s", oath_name[player->oath_type]);
+		Term_gotoxy(text_out_indent, row + 1);
+		text_out_c(COLOUR_L_WHITE, "You have sworn not to %s.",
+			oath_desc2[player->oath_type]);
+		Term_gotoxy(text_out_indent, row + 4);
+		if (player_oath_broken(player, player->oath_type)) {
+			text_out_c(COLOUR_RED, "You are an oathbreaker.");
+		} else {
+			text_out_c(COLOUR_WHITE, "Bonus: %s.",
+				oath_reward[player->oath_type]);
+		}
 	}
 }
 

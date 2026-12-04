@@ -93,6 +93,12 @@ extern bool test_hit(int to_hit, int ac);
 void hit_chance(random_chance *, int, int);
 void apply_deadliness(int *die_average, int deadliness);
 extern void py_attack(struct player *p, struct loc grid, int attack_type);
+bool player_merciless_attack(const struct player *p,
+							 const struct monster *mon);
+bool player_abort_for_mercy(const struct player *p,
+							const struct monster *mon);
+void player_break_mercy_oath(struct player *p, const struct monster *mon,
+							 int damage);
 extern void py_attack_real(struct player *p, struct loc grid, int attack_type);
 void attacks_of_opportunity(struct player *p, struct loc safe);
 

@@ -552,6 +552,8 @@ void wr_player(void)
 	wr_byte(player->unique_forge_seen);
 	wr_byte(player->killed_enemy_with_arrow);
 	wr_s16b(player->vengeance);
+	wr_byte(player->oath_type);
+	wr_byte(player->oaths_broken);
 }
 
 

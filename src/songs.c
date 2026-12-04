@@ -20,12 +20,14 @@
 #include "cave.h"
 #include "datafile.h"
 #include "effects.h"
+#include "game-input.h"
 #include "game-world.h"
 #include "init.h"
 #include "mon-desc.h"
 #include "mon-predicate.h"
 #include "player-abilities.h"
 #include "player-calcs.h"
+#include "player-history.h"
 #include "player-util.h"
 #include "songs.h"
 
@@ -272,6 +274,19 @@ void player_end_minor_song(struct player *p)
 void player_change_song(struct player *p, struct song *song, bool exchange)
 {
 	int song_to_change;
+
+	/* Singing, or exchanging themes, breaks the Oath of Silence */
+	if (song || exchange) {
+		if (player_oath_kept(p, OATH_SILENCE)) {
+			if (get_check("Are you sure you wish to break your oath? ")) {
+				msg("You break your oath of silence.");
+				history_add(p, "Broke your oath", HIST_GENERIC);
+			} else {
+				return;
+			}
+		}
+		player_set_oath_broken(p, OATH_SILENCE);
+	}
 
 	if (player_active_ability(p, "Woven Themes") && p->song[SONG_MAIN] && song){
 		song_to_change = SONG_MINOR;

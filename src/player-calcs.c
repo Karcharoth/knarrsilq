@@ -933,6 +933,17 @@ void calc_bonuses(struct player *p, struct player_state *state, bool known_only,
 		}
 	}
 
+	/* A kept oath gives its bonus */
+	if (player_active_ability(p, "Oath")) {
+		if (player_oath_kept(p, OATH_IRON)) {
+			state->stat_misc_mod[STAT_CON] += 2;
+		} else if (player_oath_kept(p, OATH_SILENCE)) {
+			state->stat_misc_mod[STAT_STR]++;
+		} else if (player_oath_kept(p, OATH_MERCY)) {
+			state->stat_misc_mod[STAT_GRA]++;
+		}
+	}
+
 	/* Ability skill modifications */
 	if (player_active_ability(p, "Rapid Attack")) {
 		state->skill_misc_mod[SKILL_MELEE] -= 3;

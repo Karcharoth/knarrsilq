@@ -25,6 +25,7 @@
 #include "init.h"
 #include "mon-lore.h"
 #include "mon-util.h"
+#include "player-abilities.h"
 #include "player-calcs.h"
 #include "player-history.h"
 #include "player-quest.h"
@@ -109,6 +110,13 @@ void do_cmd_escape(void)
 		}
 		default: {
 			history_add(player, "You brought back so many Silmarils that people should be suspicious!", HIST_ESCAPE);
+		}
+	}
+	if (player->oath_type > 0) {
+		if (player_oath_broken(player, player->oath_type)) {
+			history_add(player, "You will be remembered always as a shameful oathbreaker.", HIST_ESCAPE);
+		} else {
+			history_add(player, "You kept your oath to the very end.", HIST_ESCAPE);
 		}
 	}
 

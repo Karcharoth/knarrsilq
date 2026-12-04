@@ -505,6 +505,73 @@ static const char *bane_names[] = {
 	#undef BANE
 };
 
+const char *oath_name[OATH_MAX] = {
+	"Nothing",
+	"Mercy",
+	"Silence",
+	"Iron",
+};
+
+const char *oath_desc1[OATH_MAX] = {
+	"Nothing",
+	"to leave Angband without shedding blood of Man or Elf",
+	"to leave Angband as you came, grim and silent",
+	"that none will daunt you from facing Morgoth forthwith",
+};
+
+const char *oath_desc2[OATH_MAX] = {
+	"Nothing",
+	"attack Men or Elves",
+	"sing",
+	"go up stairs without a Silmaril",
+};
+
+const char *oath_reward[OATH_MAX] = {
+	"Nothing",
+	"+1 Grace",
+	"+1 Strength",
+	"+2 Constitution",
+};
+
+static const uint8_t oath_flag[OATH_MAX] = {
+	0, OATH_MERCY_FLAG, OATH_SILENCE_FLAG, OATH_IRON_FLAG
+};
+
+/**
+ * Has the given oath been broken (whether or not it was sworn)?
+ */
+bool player_oath_broken(const struct player *p, int oath)
+{
+	return (p->oaths_broken & oath_flag[oath]) != 0;
+}
+
+/**
+ * Is the given oath the one the player swore?
+ */
+bool player_chosen_oath(const struct player *p, int oath)
+{
+	return p->oath_type == oath;
+}
+
+/**
+ * Has the player sworn the given oath and not broken it?
+ */
+bool player_oath_kept(const struct player *p, int oath)
+{
+	return player_chosen_oath(p, oath) && !player_oath_broken(p, oath);
+}
+
+/**
+ * Mark the given oath as broken; this also rules it out for later choice
+ */
+void player_set_oath_broken(struct player *p, int oath)
+{
+	p->oaths_broken |= oath_flag[oath];
+
+	/* The oath's bonus goes at once */
+	p->upkeep->update |= (PU_BONUS);
+}
+
 bool player_gain_ability(struct player *p, struct ability *ability)
 {
 	struct ability *new;
@@ -525,6 +592,9 @@ bool player_gain_ability(struct player *p, struct ability *ability)
 	if (streq(ability->name, "Bane") && (p->bane_type > 0)) {
 		history_add(p, format("(%s-%s)", bane_names[p->bane_type],
 			ability->name), HIST_GAIN_ABILITY);
+	} else if (streq(ability->name, "Oath") && (p->oath_type > 0)) {
+		history_add(p, format("(%s: %s)", ability->name,
+			oath_name[p->oath_type]), HIST_GAIN_ABILITY);
 	} else {
 		history_add(p, format("(%s)", ability->name), HIST_GAIN_ABILITY);
 	}

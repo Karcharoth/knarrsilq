@@ -622,7 +622,7 @@ int rd_object_memory(void)
 /**
  * Version of the player block being read
  */
-static int player_block_version = 3;
+static int player_block_version = 4;
 
 /**
  * Read the player information
@@ -876,6 +876,10 @@ int rd_player(void)
 	if (player_block_version >= 3) {
 		rd_s16b(&player->vengeance);
 	}
+	if (player_block_version >= 4) {
+		rd_byte(&player->oath_type);
+		rd_byte(&player->oaths_broken);
+	}
 
 	return 0;
 }
@@ -889,7 +893,20 @@ int rd_player_2(void)
 
 	player_block_version = 2;
 	ret = rd_player();
+	player_block_version = 4;
+	return ret;
+}
+
+/**
+ * Read a player block from before the oath state was saved
+ */
+int rd_player_3(void)
+{
+	int ret;
+
 	player_block_version = 3;
+	ret = rd_player();
+	player_block_version = 4;
 	return ret;
 }
 

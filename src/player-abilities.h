@@ -39,6 +39,27 @@ struct ability {
 extern struct ability *abilities;
 
 /**
+ * Oaths: the oath sworn on taking the Oath ability, and the bits recording
+ * which oaths have been broken (whether or not they were sworn)
+ */
+enum {
+	OATH_NONE = 0,
+	OATH_MERCY,
+	OATH_SILENCE,
+	OATH_IRON,
+	OATH_MAX
+};
+
+#define OATH_MERCY_FLAG		0x01
+#define OATH_SILENCE_FLAG	0x02
+#define OATH_IRON_FLAG		0x04
+
+extern const char *oath_name[OATH_MAX];
+extern const char *oath_desc1[OATH_MAX];
+extern const char *oath_desc2[OATH_MAX];
+extern const char *oath_reward[OATH_MAX];
+
+/**
  * ability_predicate is a function pointer which tests a given ability to
  * see if the predicate in question is true.
  */
@@ -56,6 +77,10 @@ bool player_has_prereq_abilities(struct player *p, struct ability *ability);
 int player_ability_cost(struct player *p, struct ability *ability);
 bool player_can_gain_ability(struct player *p, struct ability *ability);
 bool player_gain_ability(struct player *p, struct ability *ability);
+bool player_oath_broken(const struct player *p, int oath);
+bool player_chosen_oath(const struct player *p, int oath);
+bool player_oath_kept(const struct player *p, int oath);
+void player_set_oath_broken(struct player *p, int oath);
 void release_ability_list(struct ability *head);
 struct ability *copy_ability_list(const struct ability *head);
 

@@ -46,6 +46,7 @@
 #include "player-abilities.h"
 #include "player-attack.h"
 #include "player-calcs.h"
+#include "player-history.h"
 #include "player-quest.h"
 #include "player-timed.h"
 #include "player-util.h"
@@ -66,6 +67,55 @@ static bool is_normal_attack(int attack_type)
 	return (attack_type == ATT_MAIN) || (attack_type == ATT_FLANKING) ||
 		(attack_type == ATT_CONTROLLED_RETREAT) ||
 		(attack_type == ATT_IMPALE);
+}
+
+/**
+ * Would attacking this monster break a sworn, unbroken Oath of Mercy?
+ */
+bool player_merciless_attack(const struct player *p,
+							 const struct monster *mon)
+{
+	return player_oath_kept(p, OATH_MERCY) &&
+		(rf_has(mon->race->flags, RF_MAN) ||
+		 rf_has(mon->race->flags, RF_ELF));
+}
+
+/**
+ * Check whether the player wants to break an Oath of Mercy to attack this
+ * monster; returns true if the attack should be abandoned
+ */
+bool player_abort_for_mercy(const struct player *p,
+							const struct monster *mon)
+{
+	/* Unseen enemies are okay to kill */
+	if (!monster_is_visible(mon)) return false;
+
+	if (player_merciless_attack(p, mon) &&
+		!get_check("Are you sure you wish to break your oath? ")) {
+		return true;
+	}
+
+	return false;
+}
+
+/**
+ * Damaging a visible Man or Elf breaks the Oath of Mercy, and rules it out
+ * if it has not been sworn
+ */
+void player_break_mercy_oath(struct player *p, const struct monster *mon,
+							 int damage)
+{
+	/* Unseen enemies are okay to kill */
+	if (!monster_is_visible(mon)) return;
+
+	if ((damage > 0) && (rf_has(mon->race->flags, RF_MAN) ||
+						 rf_has(mon->race->flags, RF_ELF))) {
+		if (player_merciless_attack(p, mon)) {
+			msg("You break your oath of mercy.");
+			history_add(p, "Broke your oath", HIST_GENERIC);
+		}
+		player_set_oath_broken(p, OATH_MERCY);
+	}
 }
 
 /**
@@ -425,6 +475,14 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 		}
     }
 
+	/* Don't make the player deal with Oath warnings on free attacks */
+	if (!is_normal_attack(attack_type) &&
+		player_merciless_attack(p, mon)) {
+		abort_attack = true;
+	} else if (player_abort_for_mercy(p, mon)) {
+		abort_attack = true;
+	}
+
     /* Cancel the attack if needed */
     if (abort_attack) {
         if (!p->attacked) {
@@ -596,6 +654,8 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 
 			/* No negative damage */
 			net_dam = MAX(dam - prt, 0);
+
+			player_break_mercy_oath(p, mon, net_dam);
 
 			/* Determine the punctuation for the attack ("...", ".", "!" etc) */
 			attack_punctuation(punct, sizeof(punct), net_dam, crit_bonus_dice);
@@ -1485,6 +1545,17 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 				struct attack_result result;
 				int pdam = 0;
 
+				/* A shot about to strike a Man or Elf may break an Oath of
+				 * Mercy.  A better design would ask at command time, when
+				 * the line of fire contains a Man or Elf.  On refusal the
+				 * turn is spent and the arrow falls unbroken here, and any
+				 * later shots are not fired */
+				if (archery && player_abort_for_mercy(p, mon)) {
+					missile->notice |= OBJ_NOTICE_PICKUP;
+					drop_near(cave, &missile, 0, grid, true, false);
+					return;
+				}
+
 				/* Record the grid of the first monster in line of fire */
 				if (loc_eq(first, loc(0, 0))) {
 					first = grid;
@@ -1525,6 +1596,9 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 
 					/* Mark the monster as attacked by the player */
 					mflag_on(mon->mflag, MFLAG_HIT_BY_RANGED);
+
+					/* Damage may break an Oath of Mercy */
+					player_break_mercy_oath(p, mon, result.dmg);
 
 					if (!visible) {
 						/* Invisible monster */
@@ -1801,6 +1875,18 @@ void do_cmd_fire(struct command *cmd) {
 		return;
 	}
 
+	/* Check for breaking an Oath of Mercy at the target */
+	if ((dir == DIR_TARGET) && target_okay(range)) {
+		struct loc target;
+		struct monster *mon;
+
+		target_get(&target);
+		mon = square_monster(cave, target);
+		if (mon && player_abort_for_mercy(player, mon)) {
+			return;
+		}
+	}
+
 	/* Determine if the bow has 'radiance' */
 	radiance = of_has(bow->flags, OF_RADIANCE);
 
@@ -1872,6 +1958,11 @@ void do_cmd_throw(struct command *cmd) {
 
 			monster_desc(m_name, sizeof(m_name), mon, MDESC_DEFAULT);
 			msg("You stop before you hit %s.", m_name);
+			return;
+		}
+
+		/* Check for breaking an Oath of Mercy */
+		if (mon && player_abort_for_mercy(player, mon)) {
 			return;
 		}
 	}
