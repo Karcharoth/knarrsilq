@@ -439,6 +439,7 @@ static void sval_display(struct menu *menu, int oid, bool cursor, int row,
 	struct object *obj = &object_body;
 	struct smithing_cost local_cost;
 	struct smithing_cost *cost = &local_cost;
+	int old_pval = pval;
 	if (cursor) {
 		obj = smith_obj;
 		cost = &current_cost;
@@ -449,6 +450,9 @@ static void sval_display(struct menu *menu, int oid, bool cursor, int row,
 		object_wipe(smith_obj_backup);
 		object_copy(smith_obj_backup, smith_obj);
 	}
+
+	/* Use this item's own starting bonus */
+	pval = pval_valid(obj) ? pval_default(obj) : 0;
 	include_pval(obj);
 	(void)object_difficulty(obj, cost);
 	attr = smith_affordable(obj, cost) ? COLOUR_WHITE : COLOUR_SLATE;
@@ -456,6 +460,7 @@ static void sval_display(struct menu *menu, int oid, bool cursor, int row,
 		show_smith_obj();
 	}
 	exclude_pval(obj);
+	if (!cursor) pval = old_pval;
 	object_kind_name(name, sizeof(name), choice[oid], true);
 	c_put_str(attr, name, row, col);
 }
