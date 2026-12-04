@@ -629,12 +629,16 @@ bool square_iswebbable(struct chunk *c, struct loc grid) {
 }
 
 /**
- * True if the square is a chasm or a known pit or false floor
+ * True if the square is a known chasm, pit or visible trap other than a
+ * roost or web
  */
 bool square_isleapable(struct chunk *c, struct loc grid) {
-	struct trap_kind *false_floor = lookup_trap("false floor");
-	if (square_istrap(c, grid) &&
-		square_trap_specific(c, grid, false_floor->tidx)) {
+	struct trap_kind *roost = lookup_trap("roost");
+	struct trap_kind *web = lookup_trap("web");
+	if (!square_ismark(c, grid)) return false;
+	if (square_isvisibletrap(c, grid) && square_isplayertrap(c, grid) &&
+		!square_trap_specific(c, grid, roost->tidx) &&
+		!square_trap_specific(c, grid, web->tidx)) {
 		return true;
 	}
 	if (square_ispit(c, grid)) return true;

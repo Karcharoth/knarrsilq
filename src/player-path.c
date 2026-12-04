@@ -761,8 +761,6 @@ static bool run_test(const struct player *p)
  */
 void run_step(int dir)
 {
-	bool disarm = true;
-
 	/* Start or continue run */
 	if (dir) {
 		/* Initialize */
@@ -863,8 +861,14 @@ void run_step(int dir)
 	/* Take time */
 	player->upkeep->energy_use = z_info->move_energy;
 
-	/* Move the player; running straight into a trap == trying to disarm */
-	move_player(run_cur_dir, dir && disarm ? true : false);
+	/* Running straight into a known trap is an ordinary step */
+	if (dir && square_isdisarmabletrap(cave,
+			loc_sum(player->grid, ddgrid[run_cur_dir]))) {
+		player->upkeep->running = 0;
+	}
+
+	/* Move the player */
+	move_player(run_cur_dir, false);
 
 	/* Check if the player is escaping */
 	if (!square_in_bounds_fully(cave, player->grid)) {

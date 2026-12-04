@@ -745,13 +745,7 @@ void do_cmd_exchange(struct command *cmd)
 	/* Attack of opportunity */
 	if ((mon->alertness >= ALERTNESS_ALERT) && !mon->m_timed[MON_TMD_CONF] &&
 		!rf_has(mon->race->flags, RF_MINDLESS)) {
-		char m_pronoun[80];
-
-		/* Calculate pronoun for the first time */
-		monster_desc(m_pronoun, sizeof(m_pronoun), mon,
-					 MDESC_PRO_VIS | MDESC_CAPITAL);
-
-		msg("%s attacks you as you slip past.", m_pronoun);
+		msg("It attacks you as you slip past.");
 		make_attack_normal(mon, player);
 	}
 
@@ -1560,6 +1554,9 @@ static bool confirm_leap(struct loc grid, int dir)
  */
 static void player_land(struct player *p)
 {
+	/* The player has landed */
+	p->upkeep->leaping = false;
+
     /* Make some noise when landing */
     p->stealth_score -= 5;
 

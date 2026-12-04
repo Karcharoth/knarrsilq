@@ -589,6 +589,9 @@ static void cave_clear(struct chunk *c, struct player *p)
     p->upkeep->knocked_back = false;
     p->upkeep->skip_next_turn = false;
 
+	/* Not in the air on arrival */
+	p->upkeep->leaping = false;
+
 	/* Clear the monsters */
 	wipe_mon_list(c, p);
 
