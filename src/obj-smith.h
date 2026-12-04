@@ -40,7 +40,6 @@ enum smithing_category {
 	SMITH_CAT_MELEE,
 	SMITH_CAT_SLAY,
 	SMITH_CAT_RESIST,
-	SMITH_CAT_CURSE,
 	SMITH_CAT_MISC,
 	SMITH_CAT_MAX
 };
@@ -90,7 +89,7 @@ struct smithing_cost {
     bool artifice;
 };
 
-#define MAX_SMITHING_TVALS 18
+#define MAX_SMITHING_TVALS 17
 
 /**
  * A structure to hold a tval and its smithing category and description

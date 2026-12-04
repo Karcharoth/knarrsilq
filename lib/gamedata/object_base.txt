@@ -68,17 +68,15 @@ break:5
 # max-stack:1
 flags:HATES_ACID | HATES_FIRE
 flags:SHOW_DICE
+smith-values:STEALTH[1] | PERCEPTION[1]
+smith-values:RES_COLD[1] | RES_POIS[1]
 smith-values:RES_FIRE[-1] | RES_COLD[-1] | RES_POIS[-1]
 smith-flags:RADIANCE
+smith-flags:SUST_STR | SUST_DEX | SUST_CON
+smith-flags:PROT_FEAR | PROT_BLIND | PROT_CONF | PROT_STUN | PROT_HALLU | PROT_BLEED
+smith-flags:SEE_INVIS | FREE_ACT | ACCURATE
 smith-flags:HUNGER | DARKNESS | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
-slay:ORC_1
-slay:WOLF_1
-slay:SPIDER_1
-slay:UNDEAD_1
-slay:RAUKO_1
-slay:DRAGON_1
-slay:TROLL_1
 
 name:digger:Digger~
 graphics:slate
@@ -93,6 +91,7 @@ smith-flags:VAMPIRIC
 smith-flags:SUST_STR | SUST_DEX | SUST_CON
 smith-flags:PROT_FEAR | PROT_BLIND | PROT_CONF | PROT_STUN | PROT_HALLU
 smith-flags:SLOW_DIGEST | LIGHT | REGEN | SEE_INVIS | FREE_ACT
+smith-flags:PROT_BLEED
 smith-flags:HUNGER | DARKNESS | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 slay:ORC_1
@@ -114,13 +113,14 @@ break:5
 flags:HATES_ACID | HATES_FIRE
 flags:SHOW_DICE
 smith-values:STR[1] | DEX[1] | CON[1] | GRA[1]
-smith-values:ARCHERY[1] | STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]
+smith-values:STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]
 smith-values:TUNNEL[1]
 smith-values:RES_FIRE[1] | RES_COLD[1] | RES_POIS[1]
 smith-values:RES_FIRE[-1] | RES_COLD[-1] | RES_POIS[-1]
 smith-flags:SUST_STR | SUST_DEX | SUST_CON | SUST_GRA
 smith-flags:PROT_FEAR | PROT_BLIND | PROT_CONF | PROT_STUN | PROT_HALLU
 smith-flags:SLOW_DIGEST | LIGHT | REGEN | SEE_INVIS | FREE_ACT
+smith-flags:CHEAT_DEATH | ACCURATE | PROT_BLEED
 smith-flags:HUNGER | DARKNESS | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 slay:ORC_1
@@ -142,7 +142,7 @@ break:5
 flags:HATES_ACID | HATES_FIRE
 flags:SHOW_DICE
 smith-values:STR[1] | DEX[1] | CON[1] | GRA[1]
-smith-values:ARCHERY[1] | STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]
+smith-values:STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]
 smith-values:TUNNEL[1]
 smith-values:RES_FIRE[1] | RES_COLD[1] | RES_POIS[1]
 smith-values:RES_FIRE[-1] | RES_COLD[-1] | RES_POIS[-1]
@@ -150,6 +150,7 @@ smith-flags:SHARPNESS | VAMPIRIC
 smith-flags:SUST_STR | SUST_DEX | SUST_CON | SUST_GRA
 smith-flags:PROT_FEAR | PROT_BLIND | PROT_CONF | PROT_STUN | PROT_HALLU
 smith-flags:SLOW_DIGEST | LIGHT | REGEN | SEE_INVIS | FREE_ACT
+smith-flags:CHEAT_DEATH | ACCURATE | PROT_BLEED
 smith-flags:HUNGER | DARKNESS | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 slay:ORC_1
@@ -171,7 +172,7 @@ break:5
 flags:HATES_ACID
 flags:SHOW_DICE
 smith-values:STR[1] | DEX[1] | CON[1] | GRA[1]
-smith-values:ARCHERY[1] | STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]
+smith-values:STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]
 smith-values:TUNNEL[1]
 smith-values:RES_FIRE[1] | RES_COLD[1] | RES_POIS[1]
 smith-values:RES_FIRE[-1] | RES_COLD[-1] | RES_POIS[-1]
@@ -179,6 +180,7 @@ smith-flags:SHARPNESS | VAMPIRIC
 smith-flags:SUST_STR | SUST_DEX | SUST_CON | SUST_GRA
 smith-flags:PROT_FEAR | PROT_BLIND | PROT_CONF | PROT_STUN | PROT_HALLU
 smith-flags:SLOW_DIGEST | LIGHT | REGEN | SEE_INVIS | FREE_ACT
+smith-flags:CHEAT_DEATH | ACCURATE | PROT_BLEED
 smith-flags:HUNGER | DARKNESS | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 slay:ORC_1
@@ -200,9 +202,12 @@ break:5
 flags:HATES_ACID | HATES_FIRE
 smith-values:DEX[1]
 smith-values:STEALTH[1]
+smith-values:RES_FIRE[1] | RES_COLD[1] | RES_POIS[1]
 smith-values:RES_FIRE[-1] | RES_COLD[-1] | RES_POIS[-1]
 smith-flags:SUST_DEX
 smith-flags:FREE_ACT | SPEED
+smith-flags:STAND_FAST | RADIANCE | REGEN | AVOID_TRAPS
+smith-flags:PROT_BLEED | PROT_FEAR | PROT_CONF
 smith-flags:HUNGER | DARKNESS | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 
@@ -212,11 +217,12 @@ break:5
 # max-stack:1
 flags:HATES_ACID | HATES_FIRE
 smith-values:STR[1] | DEX[1]
-smith-values:ARCHERY[1] | SMITHING[1]
-smith-values:DAMAGE_SIDES[1] | TUNNEL[1]
+smith-values:ARCHERY[1]
+smith-values:RES_FIRE[1] | RES_COLD[1] | RES_POIS[1]
 smith-values:RES_FIRE[-1] | RES_COLD[-1] | RES_POIS[-1]
 smith-flags:SUST_STR | SUST_DEX
 smith-flags:FREE_ACT
+smith-flags:MEDIC | REGEN | PROT_BLEED
 smith-flags:HUNGER | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 
@@ -228,10 +234,12 @@ flags:HATES_ACID
 smith-values:STR[1] | CON[1] | GRA[1]
 smith-values:PERCEPTION[1] | WILL[1]
 smith-values:RES_FIRE[1] | RES_COLD[1] | RES_POIS[1]
+smith-values:SONG[1]
 smith-values:RES_FIRE[-1] | RES_COLD[-1] | RES_POIS[-1]
 smith-flags:SUST_STR | SUST_CON | SUST_GRA
 smith-flags:PROT_FEAR | PROT_BLIND | PROT_CONF | PROT_STUN | PROT_HALLU
 smith-flags:LIGHT | REGEN | SEE_INVIS
+smith-flags:PROT_BLEED
 smith-flags:HUNGER | DARKNESS | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 
@@ -258,9 +266,11 @@ flags:HATES_ACID
 smith-values:STR[1] | CON[1]
 smith-values:WILL[1]
 smith-values:RES_FIRE[1] | RES_COLD[1] | RES_POIS[1]
+smith-values:DAMAGE_SIDES[1]
 smith-flags:SUST_STR | SUST_CON
 smith-flags:PROT_FEAR | PROT_BLIND | PROT_CONF | PROT_STUN
 smith-flags:LIGHT | REGEN | FREE_ACT
+smith-flags:CHEAT_DEATH | SUST_DEX | SUST_GRA | PROT_BLEED
 smith-flags:HUNGER | DARKNESS | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 
@@ -275,6 +285,8 @@ smith-values:RES_FIRE[1] | RES_COLD[1]
 smith-flags:SUST_DEX | SUST_CON
 smith-flags:PROT_FEAR | PROT_CONF | PROT_STUN | PROT_HALLU
 smith-flags:SLOW_DIGEST | LIGHT | REGEN | FREE_ACT
+smith-flags:SUST_STR | SUST_GRA
+smith-flags:PROT_BLEED
 smith-flags:HUNGER | DARKNESS | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 
@@ -284,12 +296,13 @@ break:5
 # max-stack:1
 flags:HATES_ACID | HATES_FIRE
 smith-values:STR[1] | DEX[1] | CON[1] | GRA[1]
-smith-values:ARCHERY[1] | STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]
+smith-values:STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]
 smith-values:RES_FIRE[1] | RES_COLD[1] | RES_POIS[1]
 smith-values:RES_FIRE[-1] | RES_COLD[-1] | RES_POIS[-1]
 smith-flags:SUST_STR | SUST_DEX | SUST_CON | SUST_GRA
 smith-flags:PROT_FEAR | PROT_BLIND | PROT_CONF | PROT_STUN | PROT_HALLU
 smith-flags:SLOW_DIGEST | LIGHT | REGEN | SEE_INVIS | FREE_ACT | SPEED
+smith-flags:PROT_BLEED
 smith-flags:HUNGER | DARKNESS | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 
@@ -299,12 +312,13 @@ break:5
 # max-stack:1
 flags:HATES_ACID
 smith-values:STR[1] | DEX[1] | CON[1] | GRA[1]
-smith-values:ARCHERY[1] | STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]
+smith-values:STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]
 smith-values:RES_FIRE[1] | RES_COLD[1] | RES_POIS[1]
 smith-values:RES_FIRE[-1] | RES_COLD[-1] | RES_POIS[-1]
 smith-flags:SUST_STR | SUST_DEX | SUST_CON | SUST_GRA
 smith-flags:PROT_FEAR | PROT_BLIND | PROT_CONF | PROT_STUN | PROT_HALLU
 smith-flags:SLOW_DIGEST | LIGHT | REGEN | SEE_INVIS | FREE_ACT | SPEED
+smith-flags:PROT_BLEED | STAND_FAST
 smith-flags:HUNGER | DARKNESS | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 
@@ -318,6 +332,7 @@ smith-values:PERCEPTION[1] | WILL[1]
 smith-flags:SUST_GRA
 smith-flags:PROT_FEAR | PROT_BLIND | PROT_HALLU
 smith-flags:LIGHT | SEE_INVIS
+smith-flags:CHEAT_DEATH
 smith-flags:HUNGER | DARKNESS | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 
@@ -326,11 +341,12 @@ graphics:orange
 break:5
 # max-stack:2
 smith-values:CON[1] | GRA[1]
-smith-values:ARCHERY[1] | STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]
+smith-values:STEALTH[1] | PERCEPTION[1] | WILL[1] | SONG[1]
 smith-values:RES_FIRE[-1] | RES_COLD[-1] | RES_POIS[-1]
 smith-flags:SUST_CON | SUST_GRA
 smith-flags:PROT_FEAR | PROT_BLIND | PROT_CONF | PROT_STUN | PROT_HALLU
 smith-flags:SLOW_DIGEST | LIGHT | REGEN | SEE_INVIS | FREE_ACT
+smith-flags:CHEAT_DEATH | MEDIC
 smith-flags:HUNGER | DARKNESS | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 
@@ -340,12 +356,12 @@ break:5
 # max-stack:5
 smith-values:STR[1] | DEX[1]
 smith-values:ARCHERY[1] | STEALTH[1] | PERCEPTION[1]
-smith-values:DAMAGE_SIDES[1] | TUNNEL[1]
 smith-values:RES_FIRE[1] | RES_COLD[1] | RES_POIS[1]
 smith-values:RES_FIRE[-1] | RES_COLD[-1] | RES_POIS[-1]
 smith-flags:SUST_STR | SUST_DEX
 smith-flags:PROT_FEAR | PROT_BLIND | PROT_CONF | PROT_STUN | PROT_HALLU
 smith-flags:SLOW_DIGEST | REGEN | SEE_INVIS | FREE_ACT | SPEED
+smith-flags:MEDIC | PROT_BLEED
 smith-flags:HUNGER | DANGER | AGGRAVATE | CURSED
 smith-flags:HAUNTED | COWARDICE
 

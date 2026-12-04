@@ -258,7 +258,90 @@ static int test_expertise(void *state) {
 }
 
 const char *suite_name = "player/smithing";
+/* Base items: arrows by the dozen, no crowns */
+static int test_base_items(void *state) {
+	struct object_kind *kind = lookup_kind(TV_ARROW,
+		lookup_sval(TV_ARROW, "Arrow"));
+	struct object obj;
+	int i;
+
+	require(kind);
+	create_base_object(kind, &obj);
+	eq(obj.number, 12);
+	object_wipe(&obj);
+	eq(MAX_SMITHING_TVALS, 17);
+	for (i = 0; i < MAX_SMITHING_TVALS; i++) {
+		require(smithing_tvals[i].tval != TV_CROWN);
+	}
+	ok;
+}
+
+/* A special item keeps the base item's changed numbers */
+static int test_special_keeps_numbers(void *state) {
+	struct object_kind *kind = lookup_kind(TV_SWORD,
+		lookup_sval(TV_SWORD, "Longsword"));
+	struct object_kind *mattock = lookup_kind(TV_DIGGING,
+		lookup_sval(TV_DIGGING, "Mattock"));
+	struct ego_item *ego = lookup_ego_item("of Gondolin", TV_SWORD,
+		kind->sval);
+	struct ego_item *dig = lookup_ego_item("of Belegost", TV_DIGGING,
+		mattock->sval);
+	struct object obj;
+
+	require(ego && dig);
+	create_base_object(kind, &obj);
+	obj.att += 1;
+	create_special(&obj, ego);
+	eq(obj.att, kind->att + 1);
+	ptreq(obj.ego, ego);
+	object_wipe(&obj);
+
+	/* The special bonus adds to the base item's bonus */
+	create_base_object(mattock, &obj);
+	obj.pval = extract_kind_pval(mattock, AVERAGE, NULL);
+	create_special(&obj, dig);
+	eq(obj.pval, extract_kind_pval(mattock, AVERAGE, NULL) + 1);
+	object_wipe(&obj);
+	ok;
+}
+
+/* Which properties Artifice offers per item type */
+static int test_applicable(void *state) {
+	struct object *sword = make_obj(TV_SWORD, "Longsword");
+	struct object *bow = make_obj(TV_BOW, "Longbow");
+	struct object *gloves = make_obj(TV_GLOVES, "Set of Gloves");
+	struct object *boots = make_obj(TV_BOOTS, "Pair of Boots");
+	int i;
+
+	require(sword && bow && gloves && boots);
+	eq(applicable_property(lookup_obj_property(OBJ_PROPERTY_FLAG,
+		OF_ACCURATE), sword), true);
+	eq(applicable_property(lookup_obj_property(OBJ_PROPERTY_FLAG,
+		OF_CHEAT_DEATH), sword), true);
+	eq(applicable_property(lookup_obj_property(OBJ_PROPERTY_SKILL,
+		OBJ_MOD_ARCHERY), sword), false);
+	eq(applicable_property(lookup_obj_property(OBJ_PROPERTY_FLAG,
+		OF_ACCURATE), bow), true);
+	for (i = 0; i < z_info->slay_max; i++) {
+		eq(bow->kind->base->smith_slays[i], false);
+	}
+	eq(applicable_property(lookup_obj_property(OBJ_PROPERTY_SKILL,
+		OBJ_MOD_SMITHING), gloves), false);
+	eq(applicable_property(lookup_obj_property(OBJ_PROPERTY_FLAG,
+		OF_MEDIC), gloves), true);
+	eq(applicable_property(lookup_obj_property(OBJ_PROPERTY_FLAG,
+		OF_AVOID_TRAPS), boots), true);
+	object_delete(cave, &sword);
+	object_delete(cave, &bow);
+	object_delete(cave, &gloves);
+	object_delete(cave, &boots);
+	ok;
+}
+
 struct test tests[] = {
+	{ "base_items", test_base_items },
+	{ "special_keeps_numbers", test_special_keeps_numbers },
+	{ "applicable", test_applicable },
 	{ "att_max", test_att_max },
 	{ "other_max", test_other_max },
 	{ "pval_limits", test_pval_limits },

@@ -2927,8 +2927,6 @@ static enum parser_error parse_object_property_smith_cat(struct parser *p) {
 		prop->smith_cat = SMITH_CAT_SLAY;
 	} else if (streq(name, "resist")) {
 		prop->smith_cat = SMITH_CAT_RESIST;
-	} else if (streq(name, "curse")) {
-		prop->smith_cat = SMITH_CAT_CURSE;
 	} else if (streq(name, "misc")) {
 		prop->smith_cat = SMITH_CAT_MISC;
 	} else {

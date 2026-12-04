@@ -368,10 +368,6 @@ static int test_smith_cat0(void *state) {
 	eq(r, PARSE_ERROR_NONE);
 	eq(prop->smith_cat, SMITH_CAT_RESIST);
 
-	r = parser_parse(p, "smith-cat:curse");
-	eq(r, PARSE_ERROR_NONE);
-	eq(prop->smith_cat, SMITH_CAT_CURSE);
-
 	r = parser_parse(p, "smith-cat:misc");
 	eq(r, PARSE_ERROR_NONE);
 	eq(prop->smith_cat, SMITH_CAT_MISC);

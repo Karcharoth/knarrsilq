@@ -1205,31 +1205,28 @@ void create_base_object(struct object_kind *kind, struct object *obj)
 		}
 	}
 
-	/* Create arrows by the two dozen */
+	/* Create arrows by the dozen */
 	if (tval_is_ammo(obj)) {
-		obj->number = 24;
+		obj->number = 12;
 	}
 }
 
 /**
- * Set an object to the specified special type
+ * Set a base object (with any changes made to its numbers) to the specified
+ * special type
  */
 void create_special(struct object *obj, struct ego_item *ego)
 {
-	/* Recreate base object */
-	struct object_kind *kind = obj->kind;
-	if (obj->slays) mem_free(obj->slays);
-	if (obj->brands) mem_free(obj->brands);
-	if (obj->abilities) {
-		release_ability_list(obj->abilities);
-	}
-	create_base_object(kind, obj);
+	/* The special bonus is added to the base object's bonus */
+	int base_pval = obj->pval;
+	int kind_pval = extract_kind_pval(obj->kind, AVERAGE, NULL);
 
 	/* Set its 'special' type to reflect the chosen type */
 	obj->ego = ego;
 
 	/* Make it into that special type */
 	ego_apply_magic(obj, true);
+	obj->pval += base_pval - kind_pval;
 }
 
 
@@ -1315,7 +1312,6 @@ bool applicable_property(struct obj_property *prop, struct object *obj)
 	struct object_base *base = obj->kind->base;
 	bool valid = false;
 	int idx = prop ? prop->index : -1;
-	char name[80];
 
 	assert(idx >= 0);
 	switch (prop->type) {
@@ -1349,13 +1345,6 @@ bool applicable_property(struct obj_property *prop, struct object *obj)
 				valid = true;
 			break;
 		}
-	}
-
-	/* Smithing is OK for War Hammers */
-	object_short_name(name, sizeof(name), obj->kind->name);
-	if (streq(name, "War Hammer") && (prop->type == OBJ_PROPERTY_SKILL) &&
-		(idx == OBJ_MOD_SMITHING)) {
-		valid = true;
 	}
 
 	return valid;
@@ -1610,8 +1599,31 @@ static void create_smithing_item(struct object *obj, struct smithing_cost *cost)
 							   (created->weight * created->number) % 10),
 				HIST_OBJECT_SMITHED);
 
-	/* Carry the forged item */
-	inven_carry(player, created, false, true);
+	/* Arrows go into a matching quiver stack first */
+	if (tval_is_ammo(created)) {
+		int i;
+		const char *quivers[] = { "first quiver", "second quiver" };
+		for (i = 0; i < 2; i++) {
+			struct object *quiver = slot_object(player,
+				slot_by_name(player, quivers[i]));
+			if (quiver && object_mergeable(quiver, created, OSTACK_PACK)) {
+				player->upkeep->total_weight +=
+					created->number * created->weight;
+				object_absorb(quiver, created);
+				player->upkeep->update |= (PU_BONUS | PU_INVEN);
+				player->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
+				update_stuff(player);
+				object_desc(o_name, sizeof(o_name), quiver,
+					ODESC_PREFIX | ODESC_FULL, player);
+				msg("You have %s (%c).", o_name,
+					gear_to_label(player, quiver));
+				return;
+			}
+		}
+	}
+
+	/* Carry the forged item, combining it with a matching stack */
+	inven_carry(player, created, true, true);
 }
 
 
@@ -1652,7 +1664,7 @@ void do_cmd_smith_aux(bool flush)
 		/* Check for actual usability, or warn of exploration mode */
 		if (forge && useless) {
 			msg("The resources of this forge are exhausted.");
-			msg("You will be able to browse options but not make new things.");
+			msg("You will be able to browse the options but not make new things.");
 		}
 
 		/* Go to the smithing menu */
