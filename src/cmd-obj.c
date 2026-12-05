@@ -54,26 +54,10 @@
  */
 static int check_devices(struct object *obj)
 {
-	/* Base chance of success */
-	int score = player->state.skill_use[SKILL_WILL];
-
-	/* Base difficulty */
-	int difficulty = obj->kind->level / 2;
-
-	/* Confusion hurts skill */
-	if (player->timed[TMD_CONFUSED]) difficulty += 5;
-
-	/* Roll for usage */
-	if (skill_check(source_player(), score, difficulty, source_none()) <= 0) {
-		event_signal(EVENT_INPUT_FLUSH);
-		msg("You failed to use the staff properly.");
-		return false;
-	}
-
 	/* Notice empty staffs */
 	if (!obj_has_charges(obj)) {
 		event_signal(EVENT_INPUT_FLUSH);
-		msg("That staff has no charges left.");
+		msg("The staff has no charges left.");
 		obj->notice |= (OBJ_NOTICE_EMPTY);
 		return false;
 	}
@@ -500,7 +484,6 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 	bool known_aim = false;
 	bool none_left = false;
 	int dir = 5;
-	struct trap_kind *rune = lookup_trap("glyph of warding");
 
 	/* Get arguments */
 	if (cmd_get_arg_item(cmd, "item", &obj) != CMD_OK) assert(0);
@@ -510,6 +493,20 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 	/* Determine whether we know an item needs to be be aimed */
 	if (tval_is_horn(obj) || was_aware) {
 		known_aim = true;
+	}
+
+	/* A staff known to be empty is refused without taking a turn */
+	if ((use == USE_CHARGE) && (obj->notice & OBJ_NOTICE_EMPTY)) {
+		msg("The staff has no charges left.");
+		return;
+	}
+
+	/* A horn needs breath before it is aimed */
+	if ((use == USE_VOICE) && (player->csp <
+			(player_active_ability(player, "Channeling") ? 10 : 20))) {
+		event_signal(EVENT_INPUT_FLUSH);
+		msg("You are out of breath.");
+		return;
 	}
 
 	if (obj_needs_aim(obj)) {
@@ -534,12 +531,6 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 	/* Check voice */
 	if (use == USE_VOICE) {
 		int voice_cost = player_active_ability(player, "Channeling") ? 10 : 20;
-
-		if (player->csp < voice_cost) {
-			event_signal(EVENT_INPUT_FLUSH);
-			msg("You are out of breath.");
-			return;
-		}
 
 		msg("You sound a loud note on the horn.");
 		player->csp -= voice_cost;
@@ -620,6 +611,11 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 			player_change_song(player, NULL, false);
 		}
 
+		/* Using a staff or a horn breaks the truce */
+		if (use != USE_SINGLE) {
+			break_truce(player, false);
+		}
+
 		if (!used) {
 			if (deduct_before) {
 				/* Restore the tentative deduction. */
@@ -649,7 +645,7 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 			 * Quit if the item wasn't used and no knowledge was
 			 * gained
 			 */
-			if (was_aware || !ident) {
+			if ((use != USE_CHARGE) && (was_aware || !ident)) {
 				object_delete(cave, &work_obj);
 				/*
 				 * Selection of effect's target may have
@@ -726,13 +722,6 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 	/* Mark as tried and redisplay */
 	player->upkeep->notice |= (PN_COMBINE);
 	player->upkeep->redraw |= (PR_INVEN | PR_EQUIP | PR_OBJECT);
-
-	/* Hack to make Glyph of Warding work properly */
-	if (square_trap_specific(cave, player->grid, rune->tidx)) {
-		/* Push objects off the grid */
-		if (square_object(cave, player->grid))
-			push_object(player->grid);
-	}
 }
 
 

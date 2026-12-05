@@ -1726,6 +1726,7 @@ attack:0:0d0
 defence:0:0d0
 alloc:11:2
 alloc:17:2
+msg:It has a gentle warmth, and a taste as of flowers.
 effect:CURE:STUN
 effect:CURE:CONFUSED
 effect:CURE:IMAGE
@@ -1780,6 +1781,14 @@ weight:5
 cost:200
 attack:0:0d0
 defence:0:0d0
+alloc:4:3
+alloc:12:6
+msg:It is the cold clear water of mystic Esgalduin.
+effect:TIMED_INC:PER
+dice:20d4
+effect:RESTORE_MANA:NONE:0:1
+dice:$B
+expr:B:PLAYER_MAX_VOICE: / 4
 effect:NOURISH:INC_BY
 dice:100
 desc:It grants a bonus of +10 to perception for 20d4 turns, and
@@ -1860,7 +1869,7 @@ alloc:5:1
 alloc:15:1
 effect:CURE:BLIND
 effect:CURE:IMAGE
-effect:TIMED_SET:SINVIS
+effect:TIMED_INC:SINVIS
 dice:10d4
 effect:NOURISH:INC_BY
 dice:100
@@ -1924,6 +1933,8 @@ effect:TIMED_INC:OPP_FIRE
 dice:20d4
 effect:TIMED_INC:OPP_COLD
 dice:20d4
+effect:NOURISH:INC_BY
+dice:100
 desc:It grants you temporary resistance to fire and cold for 20d4 turns.
 
 
@@ -2078,7 +2089,7 @@ attack:0:0d0
 defence:0:0d0
 alloc:6:3
 effect:TIMED_INC:CONFUSED
-dice:10d4
+dice:5d4
 effect:NOURISH:INC_BY
 dice:100
 thrown-effect:EXPLOSION:CONFUSION
@@ -2465,10 +2476,10 @@ attack:0:0d0
 defence:0:0d0
 alloc:7:4
 alloc:18:2
-effect:NOURISH:INC_BY
-dice:3000
 effect:RESTORE_STAT:GRA
 dice:1
+effect:NOURISH:INC_BY
+dice:3000
 msg:It fills you with renewed energy and spirit.
 desc:It restores a point of grace if it has been drained.  It provides
 desc: nourishment for about 3,000 turns under normal conditions. 

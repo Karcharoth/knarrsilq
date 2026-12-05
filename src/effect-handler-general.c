@@ -284,15 +284,13 @@ bool effect_handler_GLYPH(effect_handler_context_t *context)
 	/* Always notice */
 	context->ident = true;
 
-	/* See if the effect works */
-	if (!square_istrappable(cave, player->grid)) {
-		msg("You cannot draw a glyph without a clean expanse of floor.");
+	/* See if the effect works: plain floor with nothing on it */
+	if (!square_isfloor(cave, player->grid) ||
+			square_object(cave, player->grid) ||
+			square_trap(cave, player->grid)) {
+		msg("but you cannot draw a glyph without a clean expanse of floor.");
 		return false;
 	}
-
-	/* Push objects off the grid */
-	if (square_object(cave, player->grid))
-		push_object(player->grid);
 
 	/* Create a glyph */
 	msg("You trace out a glyph of warding upon the floor.");
@@ -358,21 +356,27 @@ bool effect_handler_DRAIN_STAT(effect_handler_context_t *context)
 	return true;
 }
 
+/**
+ * Restore voice: fully, or by the effect's value if context->other is set
+ */
 bool effect_handler_RESTORE_MANA(effect_handler_context_t *context)
 {
 	int amount = effect_calculate_value(context);
-	if (!amount) amount = player->msp;
+
+	/* Unless other is set, the voice is restored fully */
+	if (!context->other) {
+		amount = player->msp;
+	}
 	if (player->csp < player->msp) {
-		player->csp += amount;
+		player->csp += MAX(amount, 0);
 		if (player->csp > player->msp) {
 			player->csp = player->msp;
-			player->csp_frac = 0;
-			msg("You feel your power renew.");
-		} else
-			msg("You feel your power renew somewhat.");
+		}
+		player->csp_frac = 0;
+		msg("You feel your power renew.");
 		player->upkeep->redraw |= (PR_MANA);
+		context->ident = true;
 	}
-	context->ident = true;
 
 	return true;
 }
@@ -469,7 +473,7 @@ bool effect_handler_DETECT_TRAPS(effect_handler_context_t *context)
 			 grid.x <= player->grid.x + z_info->max_sight; grid.x++) {
 			/* Grid must be in bounds and in the player's LoS */
 			if (!square_in_bounds_fully(cave, grid)) continue;
-			if (!square_isview(cave, grid)) continue;
+			if (!square_isseen(cave, grid)) continue;
 
 			/* Detect traps */
 			if (square_isplayertrap(cave, grid)) {
@@ -484,10 +488,8 @@ bool effect_handler_DETECT_TRAPS(effect_handler_context_t *context)
 	/* Describe */
 	if (detect) {
 		msg("You sense the presence of traps!");
+		context->ident = true;
 	}
-
-	/* Notice */
-	context->ident = true;
 
 	return true;
 }
@@ -507,7 +509,7 @@ bool effect_handler_DETECT_DOORS(effect_handler_context_t *context)
 			 grid.x <= player->grid.x + z_info->max_sight; grid.x++) {
 			/* Grid must be in bounds and in the player's LoS */
 			if (!square_in_bounds_fully(cave, grid)) continue;
-			if (!square_isview(cave, grid)) continue;
+			if (!square_isseen(cave, grid)) continue;
 
 			/* Detect secret doors */
 			if (square_issecretdoor(cave, grid)) {
@@ -524,13 +526,8 @@ bool effect_handler_DETECT_DOORS(effect_handler_context_t *context)
 		}
 	}
 
-	/* Describe */
 	if (doors)
-		msg("You sense the presence of doors!");
-	else if (context->aware)
-		msg("You sense no doors.");
-
-	context->ident = true;
+		context->ident = true;
 
 	return true;
 }
@@ -556,12 +553,6 @@ static bool detect_monsters(monster_predicate pred)
 			mflag_on(mon->mflag, MFLAG_MARK);
 			mflag_on(mon->mflag, MFLAG_SHOW);
 
-			/* Note invisible monsters */
-			if (monster_is_invisible(mon)) {
-				struct monster_lore *lore = get_lore(mon->race);
-				rf_on(lore->flags, RF_INVISIBLE);
-			}
-
 			/* Update monster recall window */
 			if (player->upkeep->monster_race == mon->race)
 				/* Redraw stuff */
@@ -585,29 +576,28 @@ bool effect_handler_DETECT_OBJECTS(effect_handler_context_t *context)
 {
 	int x, y;
 	bool objects = false;
+	struct object_kind *treasures = lookup_kind(TV_STAFF,
+		lookup_sval(TV_STAFF, "Treasures"));
 
 	/* Scan the area for objects */
 	for (y = 1; y <= cave->height - 1; y++) {
 		for (x = 1; x <= cave->width - 1; x++) {
 			struct loc grid = loc(x, y);
-			struct object *obj = square_object(cave, grid);
-			if (!obj) continue;
+			struct object *obj;
 
-			/* Notice an object is detected */
-			if (!ignore_item_ok(player, obj)) {
+			/* Mark every object but Staffs of Treasures as seen */
+			for (obj = square_object(cave, grid); obj; obj = obj->next) {
+				if (obj->kind == treasures) continue;
+				obj->marked = true;
 				objects = true;
-				context->ident = true;
 			}
-
-			/* Mark the pile as seen */
-			square_know_pile(cave, grid);
 		}
 	}
 
-	if (objects)
-		msg("You detect the presence of objects!");
-	else if (context->aware)
-		msg("You detect no objects.");
+	if (objects) {
+		msg("You sense the presence of objects!");
+		context->ident = true;
+	}
 
 	/* Redraw whole map, monster list */
 	player->upkeep->redraw |= PR_ITEMLIST;
@@ -626,7 +616,7 @@ bool effect_handler_DETECT_MONSTERS(effect_handler_context_t *context)
 		msg("You sense the presence of your enemies!");
 		context->ident = true;
 	}
-	return monsters;
+	return true;
 }
 
 /**
@@ -693,9 +683,8 @@ bool effect_handler_CLOSE_CHASMS(effect_handler_context_t *context)
 
 	if (closed) {
 		close_marked_chasms();
+		context->ident = true;
 	}
-
-	context->ident = true;
 
 	return true;
 }
@@ -739,7 +728,15 @@ bool effect_handler_IDENTIFY(effect_handler_context_t *context)
 		my_strcap(where);
 		msg("%s: %s (%c).", where, o_name, gear_to_label(player, obj));
 	} else if (object_is_carried(player, obj)) {
-		msg("In your pack: %s (%c).", o_name, gear_to_label(player, obj));
+		if (ignore_item_ok(player, obj)) {
+			msg("In your pack: %s (%c).  %s", o_name,
+				gear_to_label(player, obj), "(Squelched)");
+		} else {
+			msg("In your pack: %s (%c).", o_name,
+				gear_to_label(player, obj));
+		}
+	} else if (ignore_item_ok(player, obj)) {
+		msg("On the ground: %s.  %s", o_name, "(Squelched)");
 	} else {
 		msg("On the ground: %s.", o_name);
 	}
@@ -783,6 +780,14 @@ bool effect_handler_RECHARGE(effect_handler_context_t *context)
 	}
 
 	obj->pval += num;
+
+	/* A staff known to be empty becomes fully known */
+	if (object_flavor_is_aware(obj) && (obj->notice & OBJ_NOTICE_EMPTY)) {
+		ident(obj);
+	}
+
+	/* We no longer think the item is empty */
+	obj->notice &= ~(OBJ_NOTICE_EMPTY);
 
 	/* Combine the pack (later) */
 	player->upkeep->notice |= (PN_COMBINE);

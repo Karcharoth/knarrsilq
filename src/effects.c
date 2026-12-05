@@ -290,6 +290,11 @@ static int32_t effect_value_base_player_pois(void)
 	return player->timed[TMD_POISONED];
 }
 
+static int32_t effect_value_base_player_max_voice(void)
+{
+	return player->msp;
+}
+
 /**
  * Healing of a percentage of maximum health, increased by a third for each
  * equipped item with the Medic property
@@ -326,6 +331,7 @@ expression_base_value_f effect_value_base_by_name(const char *name)
 		{ "PLAYER_WILL", effect_value_base_player_will },
 		{ "PLAYER_CUT", effect_value_base_player_cut },
 		{ "PLAYER_POIS", effect_value_base_player_pois },
+		{ "PLAYER_MAX_VOICE", effect_value_base_player_max_voice },
 		{ "MEDIC_HEAL_HALF", effect_value_base_medic_heal_half },
 		{ "MEDIC_HEAL_QUARTER", effect_value_base_medic_heal_quarter },
 		{ NULL, NULL },
