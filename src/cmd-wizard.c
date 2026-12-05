@@ -153,6 +153,7 @@ static struct object *wiz_create_object_from_artifact(const struct artifact *art
 	object_prep(obj, kind, art->level, RANDOMISE);
 	obj->artifact = art;
 	copy_artifact_data(obj, art);
+	artifact_notice_curses(obj);
 
 	mark_artifact_created(art, true);
 

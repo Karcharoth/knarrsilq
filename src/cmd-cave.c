@@ -1220,7 +1220,7 @@ void do_cmd_disarm(struct command *cmd)
 	grid = loc_sum(player->grid, ddgrid[dir]);
 
 	/* Check for chests */
-	obj = chest_check(player, grid, CHEST_TRAPPED);
+	obj = chest_check(player, grid, CHEST_ANY);
 
 	/* Verify legality */
 	if (!obj && !do_cmd_disarm_test(grid)) {
@@ -1241,7 +1241,7 @@ void do_cmd_disarm(struct command *cmd)
 		grid = loc_sum(player->grid, ddgrid[dir]);
 
 		/* Check for chests */
-		obj = chest_check(player, grid, CHEST_TRAPPED);
+		obj = chest_check(player, grid, CHEST_ANY);
 	}
 
 
