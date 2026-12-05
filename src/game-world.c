@@ -837,20 +837,6 @@ static void process_player_post_energy_use_cleanup(void)
 		}
 	}
 
-	/* Reduce the wrath counter */
-	if (player->wrath) {
-		int amount = (player->wrath / 100) * (player->wrath / 100);
-
-		/* Half as fast if still singing the song */
-		if (player_is_singing(player, lookup_song("Slaying"))) {
-			player->wrath -= MAX(amount / 2, 1);
-		} else {
-			player->wrath -= MAX(amount, 1);
-		}
-		player->upkeep->update |= (PU_BONUS);
-		player->upkeep->redraw |= (PR_SONG);
-	}
-
 	/*** Check the Food, and Regenerate ***/
 
 	/* Digest */

@@ -622,7 +622,7 @@ int rd_object_memory(void)
 /**
  * Version of the player block being read
  */
-static int player_block_version = 4;
+static int player_block_version = 5;
 
 /**
  * Read the player information
@@ -843,7 +843,13 @@ int rd_player(void)
 	rd_byte(&tmp8u);
 	player->song[SONG_MINOR] = song_by_idx(tmp8u);
 	rd_s16b(&player->song_duration);
-	rd_s16b(&player->wrath);
+	if (player_block_version < 5) {
+		/* Discard the old wrath counter; song numbers have changed */
+		int16_t tmp16s;
+		rd_s16b(&tmp16s);
+		player->song[SONG_MAIN] = NULL;
+		player->song[SONG_MINOR] = NULL;
+	}
 	rd_u16b(&player->stairs_taken);
 	rd_u16b(&player->forge_drought);
 	rd_u16b(&player->forge_count);
@@ -893,7 +899,7 @@ int rd_player_2(void)
 
 	player_block_version = 2;
 	ret = rd_player();
-	player_block_version = 4;
+	player_block_version = 5;
 	return ret;
 }
 
@@ -906,7 +912,20 @@ int rd_player_3(void)
 
 	player_block_version = 3;
 	ret = rd_player();
+	player_block_version = 5;
+	return ret;
+}
+
+/**
+ * Read a player block from before the song changes (wrath counter saved)
+ */
+int rd_player_4(void)
+{
+	int ret;
+
 	player_block_version = 4;
+	ret = rd_player();
+	player_block_version = 5;
 	return ret;
 }
 

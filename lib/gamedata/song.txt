@@ -12,18 +12,21 @@
 # name: song name
 # verb: verb for starting to sing
 # desc: description of the song
+# minor-desc: description of the song as a minor theme (default: desc)
 # alt-desc: alternate song description
 # bonus-mult: multiplier for song skill bonus
 # bonus-div: divisor for song skill bonus
 # bonus-min: minimum song skill bonus
 # noise: noise level of the song
-# extend: whether the song is extended
+# extend: whether the song is extended (costs voice only every third turn)
+# cost: voice cost when the song is charged (default 1)
 # effect: effect on starting the song
 
 
 name:Elbereth
 verb:begin a
 desc:to the Queen of the Stars
+minor-desc:about the Queen of the Stars
 bonus-mult:1
 bonus-div:1
 bonus-min:0
@@ -31,14 +34,54 @@ noise:8
 extend:0
 effect:SONG_OF_ELBERETH
 
-name:Slaying
-verb:begin a
-desc:of fury and dread
+name:Challenge
+verb:begin a strident
+desc:of mockery and scorn
 bonus-mult:1
 bonus-div:1
 bonus-min:0
 noise:12
 extend:1
+effect:SONG_OF_CHALLENGE
+
+name:Delvings
+verb:begin a
+desc:about the rocky bones of the earth
+bonus-mult:1
+bonus-div:1
+bonus-min:0
+noise:4
+extend:1
+effect:SONG_OF_DELVINGS
+
+name:Staunching
+verb:begin a murmuring
+desc:of soft and soothing words
+msg:You feel your wounds close and your body heal.
+bonus-mult:1
+bonus-div:1
+bonus-min:0
+noise:4
+extend:0
+effect:SONG_OF_STAUNCHING
+
+name:Thresholds
+verb:begin a
+desc:of ways guarded and impassable
+bonus-mult:1
+bonus-div:1
+bonus-min:0
+noise:4
+extend:1
+
+name:Slaying
+verb:begin a
+desc:of fury and dread
+bonus-mult:2
+bonus-div:1
+bonus-min:0
+noise:8
+extend:0
 
 name:Silence
 verb:whisper a
@@ -69,22 +112,13 @@ bonus-min:0
 noise:4
 extend:1
 
-name:Aule
-verb:begin a
-desc:of great enchantment
-bonus-mult:1
-bonus-div:4
-bonus-min:0
-noise:8
-extend:1
-
 name:Staying
 verb:begin a
 desc:about the courage of great heroes past
 bonus-mult:1
-bonus-div:3
+bonus-div:2
 bonus-min:0
-noise:4
+noise:8
 extend:0
 
 name:Lorien
@@ -97,24 +131,6 @@ noise:4
 extend:0
 effect:SONG_OF_LORIEN
 
-name:Este
-verb:begin a
-desc:about gentle growth and recovery
-bonus-mult:1
-bonus-div:4
-bonus-min:2
-noise:4
-extend:0
-
-name:Sharpness
-verb:begin a whetting
-desc:about things that cut deep and true
-bonus-mult:2
-bonus-div:1
-bonus-min:0
-noise:8
-extend:0
-
 name:Mastery
 verb:begin a
 desc:of mastery and command
@@ -123,6 +139,7 @@ bonus-div:1
 bonus-min:0
 noise:8
 extend:0
+cost:2
 
 name:Binding
 verb:begins a

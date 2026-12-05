@@ -302,17 +302,11 @@ void player_regen_hp(struct player *p)
 	int old_chp = p->chp;
 	int regen_multiplier = p->state.flags[OF_REGEN] + 1;
 	int regen_period = z_info->player_regen_period;
-	struct song *este = lookup_song("Este");
 
 	/* Various things interfere with physical healing */
 	if (p->timed[TMD_FOOD] < PY_FOOD_STARVE) return;
 	if (p->timed[TMD_POISONED]) return;
 	if (p->timed[TMD_CUT]) return;
-
-	/* Various things speed up regeneration */
-	if (player_is_singing(p, este)) {
-		regen_multiplier *= song_bonus(p, p->state.skill_use[SKILL_SONG], este);
-	}
 
 	/* Complete healing every z_info->player_regen_period player turns, modified */
 	if (regen_multiplier > 0) {

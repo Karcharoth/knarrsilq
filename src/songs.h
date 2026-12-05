@@ -33,7 +33,8 @@ void player_change_song(struct player *p, struct song *song, bool exchange);
 bool player_is_singing(struct player *p, struct song *song);
 int player_song_noise(struct player *p);
 void player_sing(struct player *p);
-int monster_sing(struct monster *mon, struct song *song);
+int monster_sing(struct monster *mon, struct song *song, bool begin_unseen);
+int monster_song_silence_penalty(struct player *p);
 
 extern struct file_parser song_parser;
 

@@ -262,7 +262,6 @@ static void cruel_blow(int crit_bonus_dice, struct monster *mon)
 int prt_after_sharpness(struct player *p, const struct object *obj, int *flag)
 {
 	int protection = 100;
-	struct song *sharp = lookup_song("Sharpness");
 
 	if (!obj) return protection;
 
@@ -276,13 +275,6 @@ int prt_after_sharpness(struct player *p, const struct object *obj, int *flag)
 	if (of_has(obj->flags, OF_SHARPNESS2)) {
 		*flag = OF_SHARPNESS2;
 		protection = 0;
-	}
-
-	/* Song of sharpness */
-	if (player_is_singing(p, sharp)) {
-		if (tval_is_sharp(obj)) {
-			protection -= song_bonus(p, p->state.skill_use[SKILL_SONG], sharp);
-		}
 	}
 
 	return MAX(protection, 0);
@@ -707,9 +699,32 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 				do_knock_back = true;
 			}
 
-			/* Damage, check for death */
-			fatal_blow = mon_take_hit(mon, p, net_dam, NULL);
-			p->vengeance = 0;
+			/* The Song of Slaying kills weakened monsters on a critical hit */
+			if (player_is_singing(p, lookup_song("Slaying")) &&
+				(crit_bonus_dice > 0)) {
+				int kill_threshold = song_bonus(p,
+					p->state.skill_use[SKILL_SONG], lookup_song("Slaying"));
+				if (mon->hp <= kill_threshold) {
+					msg("Your song soars as %s falls before you.", m_name);
+
+					/* Sort out combat rolls window */
+					total_dice = 0;
+					mds = 0;
+					dam = mon->hp;
+					prt = 0;
+					prt_percent = 0;
+
+					/* Kill it, without a death message */
+					monster_death(mon, p, true, "", false);
+					fatal_blow = true;
+				}
+			}
+
+			/* Damage, check for death, unless already killed */
+			if (!fatal_blow) {
+				fatal_blow = mon_take_hit(mon, p, net_dam, NULL);
+				p->vengeance = 0;
+			}
 			p->upkeep->update |= (PU_BONUS);
 
 			event_signal_combat_damage(EVENT_COMBAT_DAMAGE, total_dice, mds,
@@ -739,13 +754,6 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 									  0, NULL);
 						ident_weapon_by_use(obj, m_name, OF_VAMPIRIC, 0, 0, p);
 					}
-				}
-
-				/* Gain wrath if singing song of slaying */
-				if (player_is_singing(p, lookup_song("Slaying"))) {
-					p->wrath += 100;
-					p->upkeep->update |= PU_BONUS;
-					p->upkeep->redraw |= PR_SONG;
 				}
 
 				/* Deal with 'follow_through' ability */
@@ -1677,16 +1685,6 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 						/* Remember whether the last arrow to hit killed */
 						if (archery) {
 							p->killed_enemy_with_arrow = fatal_blow;
-						}
-
-						/* If this was the killing shot */
-						if (fatal_blow) {
-							/* Gain wrath if singing song of slaying */
-							if (player_is_singing(p, lookup_song("Slaying"))) {
-								p->wrath += 100;
-								p->upkeep->update |= PU_BONUS;
-								p->upkeep->redraw |= PR_SONG;
-							}
 						}
 					}
 

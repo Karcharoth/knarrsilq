@@ -103,8 +103,6 @@ static int test_missing_record_header0(void *state) {
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
 	r = parser_parse(p, "resist:ACID");
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
-	r = parser_parse(p, "este:1");
-	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
 	r = parser_parse(p, "save:1");
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
 	ok;
@@ -131,7 +129,6 @@ static int test_name0(void *state) {
 	null(t->increase);
 	null(t->decrease.msg);
 	null(t->decrease.inc_msg);
-	require(!t->este);
 	require(!t->save);
 	ok;
 }
@@ -635,21 +632,6 @@ static int test_badresist0(void *state) {
 	ok;
 }
 
-static int test_este0(void *state) {
-	struct parser *p = (struct parser*)state;
-	enum parser_error r = parser_parse(p, "este:1");
-	struct timed_effect_data *t;
-
-	eq(r, PARSE_ERROR_NONE);
-	t = (struct timed_effect_data*)parser_priv(p);
-	notnull(t);
-	require(t->este);
-	r = parser_parse(p, "este:0");
-	eq(r, PARSE_ERROR_NONE);
-	require(!t->este);
-	ok;
-}
-
 static int test_save0(void *state) {
 	struct parser *p = (struct parser*)state;
 	enum parser_error r = parser_parse(p, "save:1");
@@ -691,7 +673,6 @@ struct test tests[] = {
 	{ "badchangegrade0", test_badchangegrade0 },
 	{ "resist0", test_resist0 },
 	{ "badresist0", test_badresist0 },
-	{ "este0", test_este0 },
 	{ "save0", test_save0 },
 	{ NULL, NULL }
 };

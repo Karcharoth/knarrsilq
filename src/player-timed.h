@@ -79,7 +79,6 @@ struct timed_effect_data {
 	struct timed_change *increase;
 	struct timed_change decrease;
 	int temp_resist;
-	bool este;
 	bool save;
 };
 

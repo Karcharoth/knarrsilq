@@ -400,12 +400,8 @@ static void prt_sp(int row, int col)
  */
 static void prt_song(int row, int col)
 {
-	char buf[80];
 	struct song *song1 = player->song[SONG_MAIN];
 	struct song *song2 = player->song[SONG_MINOR];
-	struct song *slaying = lookup_song("Slaying");
-	int slaying_bonus = song_bonus(player, player->state.skill_use[SKILL_SONG],
-								   slaying);
 
 	/* Wipe old songs */
 	put_str("             ", row, col);
@@ -419,16 +415,6 @@ static void prt_song(int row, int col)
 	/* Show the second song */
 	if (player->song[SONG_MINOR]) {
 		c_put_str(COLOUR_BLUE, song2->name, row + 1, col);
-	}
-
-	/* Show the slaying score */
-	if (slaying_bonus > 0) {
-		strnfmt(buf, sizeof(buf), "+%d", slaying_bonus);
-		if (song1 == slaying) {
-			c_put_str(COLOUR_L_BLUE, buf, row, col + 8);
-		} else if (song2 == slaying) {
-			c_put_str(COLOUR_BLUE, buf, row + 1, col + 8);
-		}
 	}
 }
 

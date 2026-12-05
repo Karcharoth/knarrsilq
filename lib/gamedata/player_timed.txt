@@ -16,7 +16,6 @@
 # name - the effect name; the name must match the first argument to one of the
 #        TMD() macros in list-player-timed.h
 # desc - the effect description
-# este - 1 if recovery from the effect is affected by Song of Este
 # grade - specify a grade for this effect; most effects only have two grades:
 #         off (implicit for all effects, maximum of 0, no transition messages)
 #         and on (the grade specified for the effect in this file); some
@@ -134,7 +133,6 @@ fail:FREE_ACT
 
 name:BLIND
 desc:blindness
-este:1
 grade:o:10000:Blind:You are blind!
 on-end:You can see again.
 msgt:BLIND
@@ -143,7 +141,6 @@ fail:PROT_BLIND
 
 name:ENTRANCED
 desc:paralysis
-este:1
 grade:r:10000:Entranced!:You fall into a deep trance!
 on-end:The trance is broken!
 msgt:PARALYZED
@@ -152,7 +149,6 @@ fail:FREE_ACT
 
 name:CONFUSED
 desc:confusion
-este:1
 grade:o:10000:Confused:You are confused!
 on-end:You feel less confused now.
 msgt:CONFUSED
@@ -161,7 +157,6 @@ fail:PROT_CONF
 
 name:AFRAID
 desc:fear
-este:1
 grade:o:10000:Afraid:You are terrified!
 on-end:You feel bolder now.
 msgt:AFRAID
@@ -170,7 +165,6 @@ fail:PROT_FEAR
 
 name:IMAGE
 desc:hallucination
-este:1
 grade:o:10000:Halluc:Fantastic visions appear before your eyes.
 on-end:You can see clearly again.
 msgt:DRUGGED
@@ -202,7 +196,6 @@ msgt:CUT
 
 name:STUN
 desc:stunning
-este:1
 grade:o:50:Stun:You have been stunned.
 grade:o:100:Heavy Stun:You have been heavily stunned.
 grade:r:105:Knocked Out:You have been knocked out.
@@ -213,7 +206,6 @@ fail:PROT_STUN
 
 name:DARKENED
 desc:darkened
-este:1
 grade:o:10000:Dark:Your light dims.
 on-end:Your light grows brighter again.
 

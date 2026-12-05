@@ -46,6 +46,7 @@ static enum parser_error parse_song_name(struct parser *p) {
     struct song *s = mem_zalloc(sizeof *s);
     s->next = h;
     s->name = string_make(name);
+    s->cost = 1;
     parser_setpriv(p, s);
 
 	/* Static initialisation means first entry has index 0 */
@@ -68,6 +69,14 @@ static enum parser_error parse_song_desc(struct parser *p) {
     assert(s);
 
     s->desc = string_append(s->desc, parser_getstr(p, "text"));
+    return PARSE_ERROR_NONE;
+}
+
+static enum parser_error parse_song_minor_desc(struct parser *p) {
+    struct song *s = parser_priv(p);
+    assert(s);
+
+    s->minor_desc = string_append(s->minor_desc, parser_getstr(p, "text"));
     return PARSE_ERROR_NONE;
 }
 
@@ -135,6 +144,15 @@ static enum parser_error parse_song_extend(struct parser *p) {
 	return PARSE_ERROR_NONE;
 }
 
+static enum parser_error parse_song_cost(struct parser *p) {
+	struct song *s = parser_priv(p);
+	if (!s)
+		return PARSE_ERROR_MISSING_RECORD_HEADER;
+
+	s->cost = parser_getint(p, "cost");
+	return PARSE_ERROR_NONE;
+}
+
 static enum parser_error parse_song_effect(struct parser *p) {
 	struct song *s = parser_priv(p);
 	struct effect *new_effect = mem_zalloc(sizeof(*new_effect));
@@ -154,6 +172,7 @@ static struct parser *init_parse_song(void) {
     parser_reg(p, "name str name", parse_song_name);
 	parser_reg(p, "verb str text", parse_song_verb);
 	parser_reg(p, "desc str text", parse_song_desc);
+	parser_reg(p, "minor-desc str text", parse_song_minor_desc);
 	parser_reg(p, "alt-desc str text", parse_song_alt_desc);
 	parser_reg(p, "msg str text", parse_song_msg);
 	parser_reg(p, "bonus-mult int mult", parse_song_bonus_mult);
@@ -161,6 +180,7 @@ static struct parser *init_parse_song(void) {
 	parser_reg(p, "bonus-min int min", parse_song_bonus_min);
 	parser_reg(p, "noise int noise", parse_song_noise);
 	parser_reg(p, "extend int extend", parse_song_extend);
+	parser_reg(p, "cost int cost", parse_song_cost);
 	parser_reg(p, "effect sym eff ?sym type ?int radius ?int other",
 			   parse_song_effect);
 	return p;
@@ -190,6 +210,7 @@ static void cleanup_song(void)
 		}
 		free_effect(s->effect);
 		string_free(s->msg);
+		string_free(s->minor_desc);
 		string_free(s->desc);
 		string_free(s->verb);
 		string_free(s->name);
@@ -251,13 +272,6 @@ int song_bonus(struct player *p, int pskill, struct song *song)
 	bonus /= song->bonus_div;
 	bonus = MAX(bonus, song->bonus_min);
 
-	/* Special case */
-	if (streq(song->name, "Slaying")) {
-		bonus *= p->wrath;
-		bonus += 999;
-		bonus /= 1000;
-	}
-
 	return bonus;
 }
 
@@ -297,7 +311,7 @@ void player_change_song(struct player *p, struct song *song, bool exchange)
 	/* Attempting to change to the same song */
 	if (p->song[SONG_MAIN] == song) {
 		/* This can cancel minor themes... */
-		if (!p->song[SONG_MINOR]) {
+		if (p->song[SONG_MINOR]) {
 			song = NULL;
 		} else if (song) {
 			/* ...but otherwise does nothing */
@@ -347,10 +361,12 @@ void player_change_song(struct player *p, struct song *song, bool exchange)
 		msg("You %s song %s.", song->verb, song->desc);
 	} else if (p->song[SONG_MINOR]) {
 		/* Change the minor theme */
-		msg("You change you minor theme to one %s.", song->desc);
+		msg("You change your minor theme to one %s.",
+			song->minor_desc ? song->minor_desc : song->desc);
 	} else {
 		/* Add a minor theme */
-		msg("You add a minor theme %s.", song->desc);
+		msg("You add a minor theme %s.",
+			song->minor_desc ? song->minor_desc : song->desc);
 	}
 
 	/* Add a message */
@@ -361,7 +377,8 @@ void player_change_song(struct player *p, struct song *song, bool exchange)
 	/* Actually set the song */
 	if (song_to_change == SONG_MAIN) {
 		p->song[SONG_MAIN] = song;
-	} else if (song) {
+	}
+	if ((song_to_change == SONG_MINOR) || !song) {
 		p->song[SONG_MINOR] = song;
 	}
 
@@ -423,7 +440,7 @@ void player_sing(struct player *p)
 
 		/* Cost */
 		if (!song->extend || ((p->song_duration % 3) == i)) {
-			cost++;
+			cost += song->cost;
 		}
 
 		/* Song effects */
@@ -446,21 +463,33 @@ void player_sing(struct player *p)
  * Monster songs
  * ------------------------------------------------------------------------ */
 /**
- * Print messages and calculate song skill for singing monsters
+ * Penalty to a monster's song skill from the player's Song of Silence
  */
-int monster_sing(struct monster *mon, struct song *song)
+int monster_song_silence_penalty(struct player *p)
+{
+	struct song *silence = lookup_song("Silence");
+
+	if (!player_is_singing(p, silence)) return 0;
+	return song_bonus(p, p->state.skill_use[SKILL_SONG], silence) / 2;
+}
+
+/**
+ * Print messages and return the song skill for singing monsters, before any
+ * penalty for the player's Song of Silence; begin_unseen announces a new song
+ * even when the singer is not visible
+ */
+int monster_sing(struct monster *mon, struct song *song, bool begin_unseen)
 {
     char m_name[80];
     char *description;
-	struct song *silence = lookup_song("Silence");
 	int song_skill = mon->race->song;
     int dist = flow_dist(cave->player_noise, mon->grid);
     
     /* Get the monster name */
-    monster_desc(m_name, sizeof(m_name), mon, MDESC_SHOW);
+    monster_desc(m_name, sizeof(m_name), mon, MDESC_SHOW | MDESC_CAPITAL);
 
     /* Messages for beginning a new song */
-    if ((mon->song != song) && monster_is_visible(mon)) {
+    if ((mon->song != song) && (begin_unseen || monster_is_visible(mon))) {
         msg("%s begins a song of %s.", m_name, song->desc);
 
         /* Disturb if message printed */
@@ -486,7 +515,7 @@ int monster_sing(struct monster *mon, struct song *song)
 		} else if (dist <= 20) {
 			msg("You hear a song of %s.", description);
 			disturb(player, true);
-		} else if (dist <= 20) {
+		} else if (dist <= 30) {
 			msg("You hear singing in the distance.");
 			disturb(player, true);
 		}
@@ -494,12 +523,6 @@ int monster_sing(struct monster *mon, struct song *song)
 
 	/* Remember the monster is now singing this song */
 	mon->song = song;
-
-    /* If the player is singing the song of silence, penalise the monster */
-	if (player_is_singing(player, silence)) {
-		song_skill -= song_bonus(player, player->state.skill_use[SKILL_SONG],
-								 silence) / 2;
-	}
 
 	return song_skill;
 }

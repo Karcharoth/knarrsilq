@@ -168,6 +168,7 @@ struct song {
 	char *name;
 	char *verb;
 	char *desc;
+	char *minor_desc;
 	char *msg;
 	struct alt_song_desc *alt_desc;
 	int index;
@@ -176,6 +177,7 @@ struct song {
 	int bonus_min;
 	int noise;
 	bool extend;
+	int cost;
 	struct effect *effect;
 };
 
@@ -518,7 +520,6 @@ struct player {
 	uint8_t self_made_arts;	/* Number of self-made artefacts so far */
 
 	struct song *song[SONG_MAX];	/* Current songs */
-	int16_t wrath;			/* The counter for the song of slaying */
 	int16_t song_duration;	/* The duration of the current song */
 	int16_t stealth_score;	/* Modified stealth_score for this round */
 

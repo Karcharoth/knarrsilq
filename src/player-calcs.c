@@ -1077,17 +1077,6 @@ void calc_bonuses(struct player *p, struct player_state *state, bool known_only,
 		+ state->skill_misc_mod[SKILL_SONG];
 
 	/* Apply song effects that modify skills */
-	song = lookup_song("Slaying");
-	if (player_is_singing(p, song)) {
-		int pskill = state->skill_use[SKILL_SONG];
-		state->skill_misc_mod[SKILL_MELEE] += song_bonus(p, pskill, song);
-		state->skill_misc_mod[SKILL_ARCHERY] += song_bonus(p, pskill, song);
-	}
-	song = lookup_song("Aule");
-	if (player_is_singing(p, song)) {
-		int pskill = state->skill_use[SKILL_SONG];
-		state->skill_misc_mod[SKILL_SMITHING] += song_bonus(p, pskill, song);
-	}
 	song = lookup_song("Staying");
 	if (player_is_singing(p, song)) {
 		int pskill = state->skill_use[SKILL_SONG];

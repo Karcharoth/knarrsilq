@@ -383,17 +383,6 @@ static enum parser_error parse_player_timed_resist(struct parser *p)
 	return PARSE_ERROR_NONE;
 }
 
-static enum parser_error parse_player_timed_este(struct parser *p)
-{
-	struct timed_effect_data *t = parser_priv(p);
-
-	if (!t) {
-		return PARSE_ERROR_MISSING_RECORD_HEADER;
-	}
-	t->este = parser_getuint(p, "value") ? true : false;
-	return PARSE_ERROR_NONE;
-}
-
 static enum parser_error parse_player_timed_save(struct parser *p)
 {
 	struct timed_effect_data *t = parser_priv(p);
@@ -425,7 +414,6 @@ static struct parser *init_parse_player_timed(void)
 	parser_reg(p, "change-grade sym color int max int digits sym name",
 			   parse_player_timed_change_grade);
 	parser_reg(p, "resist sym elem", parse_player_timed_resist);
-	parser_reg(p, "este uint value", parse_player_timed_este);
 	parser_reg(p, "save uint value", parse_player_timed_save);
 	return p;
 }
@@ -510,16 +498,11 @@ struct file_parser player_timed_parser = {
  */
 int player_timed_decrement_amount(struct player *p, int idx)
 {
-	struct song *este = lookup_song("Este");
 	struct song *freedom = lookup_song("Freedom");
-	int bonus_este = song_bonus(p, p->state.skill_use[SKILL_SONG], este);
 	int bonus_freedom = song_bonus(p, p->state.skill_use[SKILL_SONG], freedom);
 	int amount = 1;
 
 	/* Adjust for songs */
-	if (timed_effects[idx].este && player_is_singing(p, este)) {
-		amount = bonus_este;
-	}
 	if ((idx == TMD_SLOW) && player_is_singing(p, freedom)) {
 		amount = bonus_freedom;
 	}
@@ -765,6 +748,12 @@ bool player_set_timed(struct player *p, int idx, int v, bool notify,
 									 p);
 			}
 			notify = true;
+
+			/* Becoming afraid stops the Song of Challenge */
+			if ((idx == TMD_AFRAID) && (current_grade->grade == 0) &&
+				player_is_singing(p, lookup_song("Challenge"))) {
+				player_change_song(p, NULL, false);
+			}
 		} else if ((new_grade->grade < current_grade->grade) &&
 				   (new_grade->down_msg)) {
 			print_custom_message(weapon, new_grade->down_msg, effect->msgt, p);

@@ -17,4 +17,5 @@ TESTPROGS += player/birth \
              player/ranged \
              player/will \
              player/smithing \
-             player/oaths
+             player/oaths \
+             player/songs

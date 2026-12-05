@@ -532,7 +532,6 @@ void wr_player(void)
 	wr_byte(player->song[SONG_MAIN] ? player->song[SONG_MAIN]->index : 0);
 	wr_byte(player->song[SONG_MINOR] ? player->song[SONG_MINOR]->index : 0);
 	wr_s16b(player->song_duration);
-	wr_s16b(player->wrath); 
 	wr_u16b(player->stairs_taken);
 	wr_u16b(player->forge_drought);
 	wr_u16b(player->forge_count);

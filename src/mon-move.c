@@ -3274,9 +3274,9 @@ static void monster_turn(struct monster *mon)
 
 	/* First work out if the song of mastery stops the monster's turn */
 	if (player_is_singing(player, mastery)) {
-		int pskill = song_bonus(player, player->state.skill_use[SKILL_SONG],
-								mastery);
-		int mskill = monster_skill(mon, SKILL_WILL) + 5
+		int pskill = damroll(2, 8)
+			+ song_bonus(player, player->state.skill_use[SKILL_SONG], mastery);
+		int mskill = damroll(2, 10) + monster_skill(mon, SKILL_WILL)
 			+ flow_dist(cave->player_noise, mon->grid);
 		if (skill_check(source_player(), pskill, mskill,
 						source_monster(mon->midx)) > 0) {

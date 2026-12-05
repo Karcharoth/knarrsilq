@@ -940,6 +940,209 @@ bool effect_handler_DARKEN_AREA(effect_handler_context_t *context)
 }
 
 /**
+ * Attempt to alert all monsters and make them more aggressive.
+ */
+bool effect_handler_SONG_OF_CHALLENGE(effect_handler_context_t *context)
+{
+	int i;
+	int score = song_bonus(player, player->state.skill_use[SKILL_SONG],
+						   lookup_song("Challenge"));
+	for (i = cave_monster_max(cave) - 1; i >= 1; i--) {
+		struct monster *mon = cave_monster(cave, i);
+		int resistance;
+		int result;
+
+		/* Ignore dead monsters */
+		if (!mon->race) continue;
+
+		/* Works best against lower-will monsters */
+		resistance = monster_skill(mon, SKILL_WILL);
+		resistance = (resistance * resistance) / 10;
+
+		/* Adjust difficulty by the distance to the monster */
+		resistance += flow_dist(cave->player_noise, mon->grid);
+		result = skill_check(source_player(), score, resistance,
+							 source_monster(mon->midx));
+
+		/* If successful, alert the monster and make it more aggressive */
+		if (result > 0) {
+			set_alertness(mon, mon->alertness + result);
+			mon->tmp_morale = MAX(mon->tmp_morale, 30);
+			calc_morale(mon);
+			calc_stance(mon);
+		}
+	}
+	return true;
+}
+
+/**
+ * Whether the Song of Delvings can spread from a grid
+ */
+static bool known_to_delvings(struct loc grid)
+{
+	if (!square_in_bounds(cave, grid)) return false;
+	return square_isknown(cave, grid) || square_isseen(cave, grid);
+}
+
+/**
+ * Map a single grid and the walls next to it, as magic mapping does
+ */
+static void delvings_map_feature(struct loc grid)
+{
+	int i;
+
+	if (!square_in_bounds_fully(cave, grid)) return;
+
+	/* All non-walls are "checked", including rubble */
+	if (!square_seemslikewall(cave, grid) || square_isrubble(cave, grid)) {
+		int feat = square(cave, grid)->feat;
+
+		/* Memorize closed doors, rubble, stairs, forges and chasms */
+		if ((square_iscloseddoor(cave, grid) && (feat != FEAT_WARDED) &&
+			 (feat != FEAT_WARDED2) && (feat != FEAT_WARDED3)) ||
+			square_isrubble(cave, grid) || square_isstairs(cave, grid) ||
+			square_isshaft(cave, grid) || square_isforge(cave, grid) ||
+			square_ischasm(cave, grid)) {
+			square_mark(cave, grid);
+		}
+
+		/* Memorize adjacent walls */
+		for (i = 0; i < 8; i++) {
+			struct loc adj = loc_sum(grid, ddgrid_ddd[i]);
+			if (square_seemslikewall(cave, adj)) {
+				square_mark(cave, adj);
+			}
+		}
+	}
+}
+
+/**
+ * Map the area around the player, spreading out from what is already known.
+ */
+bool effect_handler_SONG_OF_DELVINGS(effect_handler_context_t *context)
+{
+	int score = song_bonus(player, player->state.skill_use[SKILL_SONG],
+						   lookup_song("Delvings"));
+	int range = score + 10;
+	int min_y = MAX(1, player->grid.y - range);
+	int max_y = MIN(cave->height, player->grid.y + range + 1);
+	int min_x = MAX(1, player->grid.x - range);
+	int max_x = MIN(cave->width, player->grid.x + range + 1);
+	int y_range = max_y - min_y;
+	int x_range = max_x - min_x;
+	struct loc grid;
+	bool *delvings;
+
+	if ((y_range <= 0) || (x_range <= 0)) return true;
+	delvings = mem_zalloc(y_range * x_range * sizeof(bool));
+
+	/* Mark grids next to known grids, more likely nearer the player */
+	for (grid.y = min_y; grid.y < max_y; grid.y++) {
+		for (grid.x = min_x; grid.x < max_x; grid.x++) {
+			bool neighbour_known = false;
+			int adjusted_score = score - distance(player->grid, grid);
+			struct loc adj;
+
+			for (adj.y = grid.y - 1; adj.y <= grid.y + 1; adj.y++) {
+				for (adj.x = grid.x - 1; adj.x <= grid.x + 1; adj.x++) {
+					int chance = damroll(1, 6);
+					if (known_to_delvings(adj) && (chance < adjusted_score)) {
+						neighbour_known = true;
+					}
+				}
+			}
+
+			if (neighbour_known) {
+				int dy = grid.y - min_y;
+				int dx = grid.x - min_x;
+				delvings[(dy * x_range) + dx] = true;
+			}
+		}
+	}
+
+	/* Map the marked grids */
+	for (grid.y = min_y; grid.y < max_y; grid.y++) {
+		for (grid.x = min_x; grid.x < max_x; grid.x++) {
+			int dy = grid.y - min_y;
+			int dx = grid.x - min_x;
+
+			if (delvings[(dy * x_range) + dx]) {
+				delvings_map_feature(grid);
+				if (square_issecretdoor(cave, grid) &&
+					known_to_delvings(grid)) {
+					place_closed_door(cave, grid);
+				}
+			}
+
+			/* Stairs, forges and traps are spotted if a marked grid lies
+			 * within 5 along their row or column */
+			if (square_isstairs(cave, grid) || square_isshaft(cave, grid) ||
+				square_isforge(cave, grid) || square_isplayertrap(cave, grid)) {
+				int i, j;
+				int start_y = MAX(min_y, grid.y - 5);
+				int end_y = MIN(max_y, grid.y + 5);
+				int start_x = MAX(min_x, grid.x - 5);
+				int end_x = MIN(max_x, grid.x + 5);
+				bool found = false;
+
+				for (j = start_y; j < end_y; j++) {
+					if (delvings[((j - min_y) * x_range) + dx]) found = true;
+				}
+				for (i = start_x; i < end_x; i++) {
+					if (delvings[(dy * x_range) + (i - min_x)]) found = true;
+				}
+				if (found) {
+					if (square_isplayertrap(cave, grid)) {
+						square_reveal_trap(cave, grid, false);
+						square_mark(cave, grid);
+						square_light_spot(cave, grid);
+					} else {
+						delvings_map_feature(grid);
+					}
+				}
+			}
+		}
+	}
+
+	mem_free(delvings);
+
+	/* Fully update the visuals */
+	player->upkeep->update |= (PU_UPDATE_VIEW | PU_MONSTERS);
+
+	/* Redraw map */
+	player->upkeep->redraw |= (PR_MAP);
+
+	return true;
+}
+
+/**
+ * Stop bleeding and heal a little.
+ */
+bool effect_handler_SONG_OF_STAUNCHING(effect_handler_context_t *context)
+{
+	int score = song_bonus(player, player->state.skill_use[SKILL_SONG],
+						   lookup_song("Staunching"));
+	int cycle = player->song_duration % 12;
+	int song_frac = score % 12;
+	int bonus_hp = 0;
+
+	(void)player_clear_timed(player, TMD_CUT, true, true);
+
+	if ((cycle * song_frac) % 12 < song_frac) {
+		bonus_hp = 1;
+	}
+	bonus_hp += score / 12;
+
+	player->chp += bonus_hp;
+	if (player->chp > player->mhp) {
+		player->chp = player->mhp;
+	}
+	player->upkeep->redraw |= (PR_HP);
+
+	return true;
+}
+
+/**
  * Attempt to decrease morale of all intelligent monsters.
  */
 bool effect_handler_SONG_OF_ELBERETH(effect_handler_context_t *context)
@@ -959,7 +1162,7 @@ bool effect_handler_SONG_OF_ELBERETH(effect_handler_context_t *context)
 		if (!rf_has(mon->race->flags, RF_SMART)) continue;
 
 		/* Morgoth is not affected */
-		if (!rf_has(mon->race->flags, RF_QUESTOR)) continue;
+		if (rf_has(mon->race->flags, RF_QUESTOR)) continue;
 
 		/* Resistance is monster will, modified by distance from the player */
 		resistance = monster_skill(mon, SKILL_WILL);
@@ -1035,7 +1238,8 @@ bool effect_handler_SONG_OF_FREEDOM(effect_handler_context_t *context)
 			if (obj && tval_is_chest(obj) && (obj->pval > 0)) {
 				/* Chest */
 				int diff = base_diff + 5 + flow_dist(cave->player_noise, grid);
-				if (skill_check(source_player(), score, diff, source_none())) {
+				if (skill_check(source_player(), score, diff, source_none())
+					> 0) {
                         /* Disarm or Unlock */
                         obj->pval = (0 - obj->pval);
 
@@ -1126,12 +1330,69 @@ bool effect_handler_SONG_OF_FREEDOM(effect_handler_context_t *context)
 
 
 /**
+ * Whether b lies between a and c, in either order
+ */
+static bool binding_ordered(int a, int b, int c)
+{
+	return ((a <= b) && (b <= c)) || ((c <= b) && (b <= a));
+}
+
+/**
+ * Magically close and lock a door for the Song of Binding
+ */
+static void binding_lock_door(struct loc grid, int power)
+{
+	int feat = square(cave, grid)->feat;
+	int lock_level, old_level;
+
+	/* Ignore warded doors */
+	if ((feat == FEAT_WARDED) || (feat == FEAT_WARDED2) ||
+		(feat == FEAT_WARDED3)) {
+		return;
+	}
+
+	/* Broken doors are harder to lock */
+	if (square_isbrokendoor(cave, grid)) power -= 10;
+
+	/* Check power, and require a grid without monsters or the player */
+	if (power <= 0) return;
+	if (square(cave, grid)->mon) return;
+
+	/* Close the door */
+	if (square_isopendoor(cave, grid) || square_isbrokendoor(cave, grid)) {
+		square_close_door(cave, grid);
+		if (square_isseen(cave, grid)) {
+			msg("The door slams shut.");
+		} else {
+			msg("You hear a door slam shut.");
+		}
+	}
+
+	/* Lock the door more firmly than it was before; a jammed door counts as
+	 * beyond the strongest lock */
+	if (square_isjammeddoor(cave, grid)) {
+		old_level = 8 + square_door_jam_power(cave, grid);
+	} else {
+		old_level = square_door_lock_power(cave, grid);
+	}
+	lock_level = MIN(old_level + power / 2, 7);
+	if (lock_level != old_level) {
+		square_set_door_jam(cave, grid, 0);
+		square_set_door_lock(cave, grid, lock_level);
+		msg("You hear a 'click'.");
+	}
+
+	/* Update the flow code and visuals */
+	player->upkeep->update |= (PU_UPDATE_VIEW | PU_MONSTERS);
+}
+
+/**
  * Affect a variety of terrain to hinder the player's escape
  */
 bool effect_handler_SONG_OF_BINDING(effect_handler_context_t *context)
 {
 	struct monster *mon = cave_monster(cave, context->origin.which.monster);
-	int song_skill = monster_sing(mon, lookup_song("Binding"));
+	int song_skill = monster_sing(mon, lookup_song("Binding"), true);
 	struct loc grid;
 	int dist, result, resistance;
 
@@ -1144,18 +1405,26 @@ bool effect_handler_SONG_OF_BINDING(effect_handler_context_t *context)
         for (grid.x = 0; grid.x < cave->width; grid.x++) {
             if (!square_in_bounds_fully(cave, grid)) continue;
 
-            /* If there is no player/monster in the square, and it's a door,
-			* and the door isn't between the monster and the player */
-            if (!square_monster(cave, grid) && square_isdoor(cave, grid) &&
-				!((mon->grid.y <= grid.y) && (grid.y <= player->grid.y) &&
-				  (mon->grid.y <= grid.y) && (grid.y <= player->grid.y))) {
+            /* If there is no player/monster in the square, and it's an open,
+			 * broken or known closed door, and the door isn't between the
+			 * monster and the player */
+            if (!square(cave, grid)->mon &&
+				(square_isopendoor(cave, grid) ||
+				 square_isbrokendoor(cave, grid) ||
+				 (square_iscloseddoor(cave, grid) &&
+				  !square_issecretdoor(cave, grid))) &&
+				!(binding_ordered(mon->grid.y, grid.y, player->grid.y) &&
+				  binding_ordered(mon->grid.x, grid.x, player->grid.x))) {
 				dist = 15 + flow_dist(cave->monster_noise, grid);
 				result = skill_check(source_monster(mon->midx), song_skill,
 									 dist, source_none());
-				square_set_door_lock(cave, grid, result);
+				binding_lock_door(grid, result);
 			}
 		}
     }
+
+	/* The player's Song of Silence hinders the song */
+	song_skill -= monster_song_silence_penalty(player);
 
     /* Determine the player's resistance */
 	dist = flow_dist(cave->monster_noise, player->grid);
@@ -1171,7 +1440,7 @@ bool effect_handler_SONG_OF_BINDING(effect_handler_context_t *context)
 	 * round it wears off */
     if (result > 0) {
 		int slow = MAX(player->timed[TMD_SLOW], 2);
-        player_set_timed(player, TMD_SLOW, slow, false, true);
+        player_set_timed(player, TMD_SLOW, slow, true, true);
     }
 
 	return true;
@@ -1184,13 +1453,12 @@ bool effect_handler_SONG_OF_BINDING(effect_handler_context_t *context)
 bool effect_handler_SONG_OF_PIERCING(effect_handler_context_t *context)
 {
 	struct monster *mon = cave_monster(cave, context->origin.which.monster);
-	int song_skill = monster_sing(mon, lookup_song("Piercing"));
+	int song_skill = monster_sing(mon, lookup_song("Piercing"), false);
 	int dist = flow_dist(cave->player_noise, mon->grid);
 	int result, resistance;
-    char name[80];
 
-    /* Get the monster name */
-    monster_desc(name, sizeof(name), mon, MDESC_POSS);
+	/* The player's Song of Silence hinders the song */
+	song_skill -= monster_song_silence_penalty(player);
 
     /* Determine the player's resistance */
     resistance = player->state.skill_use[SKILL_WILL] + 5 + dist;
@@ -1201,10 +1469,10 @@ bool effect_handler_SONG_OF_PIERCING(effect_handler_context_t *context)
 
     /* If the check succeeds, Morgoth knows the player's location */
     if (result > 0) {
-        msg("You feel your mind laid bare before %s will.", name);
+        msg("You feel your mind laid bare before Morgoth's will.");
         set_alertness(mon, MIN(result, ALERTNESS_VERY_ALERT));
     } else if (result > -5) {
-        msg("You feel the force of %s will searching for the intruder.", name);
+        msg("You feel the force of Morgoth's will searching for the intruder.");
     }
 
 	return true;
@@ -1216,12 +1484,15 @@ bool effect_handler_SONG_OF_PIERCING(effect_handler_context_t *context)
 bool effect_handler_SONG_OF_OATHS(effect_handler_context_t *context)
 {
 	struct monster *mon = cave_monster(cave, context->origin.which.monster);
-	int song_skill = monster_sing(mon, lookup_song("Oaths"));
+	int song_skill = monster_sing(mon, lookup_song("Oaths"), true);
 	int result, resistance = 15;
 
 	/* Use the monster noise flow to represent the song levels at each square */
 	cave->monster_noise.centre = mon->grid;
     update_flow(cave, &cave->monster_noise, NULL);
+
+	/* The player's Song of Silence hinders the song */
+	song_skill -= monster_song_silence_penalty(player);
 
 	/* Perform the skill check */
     result = skill_check(source_monster(mon->midx), song_skill, resistance,
@@ -1234,17 +1505,26 @@ bool effect_handler_SONG_OF_OATHS(effect_handler_context_t *context)
         int range = MAX(15 - result, 3);
 		struct loc grid;
 
-		/* Summon an oathwraith within 'range' of the player */
-		while (true) {
+		/* Try ten random grids for an oathwraith within 'range' */
+		int attempts = 10;
+		while (attempts--) {
 			struct monster *new;
 			struct monster_group_info info = { 0, 0 };
-			cave_find(cave, &grid, square_isarrivable);
+			grid = loc(randint0(cave->width), randint0(cave->height));
+			if (!square_in_bounds(cave, grid)) continue;
+
+			/* Check the square is empty and close enough */
+			if (!square_ispassable(cave, grid) || square_ischasm(cave, grid) ||
+				square(cave, grid)->mon) {
+				continue;
+			}
 			if (flow_dist(cave->monster_noise, grid) > range) continue;
 
 			/* Place it */
 			place_new_monster_one(cave, grid, lookup_monster("Oathwraith"),
 								  true, false, info, ORIGIN_DROP_SUMMON);
 			new = square_monster(cave, grid);
+			if (!new) break;
 
 			/* Message if visible */
 			if (monster_is_visible(new)) {

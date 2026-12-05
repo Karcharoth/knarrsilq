@@ -576,6 +576,25 @@ static bool do_cmd_close_aux(struct loc grid)
 	/* Broken door */
 	if (square_isbrokendoor(cave, grid)) {
 		msg("The door appears to be broken.");
+	} else if (player_is_singing(player, lookup_song("Thresholds"))) {
+		/* Ward the open door */
+		int difficulty = 15;
+		int result = skill_check(source_player(),
+			song_bonus(player, player->state.skill_use[SKILL_SONG],
+					   lookup_song("Thresholds")),
+			difficulty, source_none());
+		if (result > 9) {
+			msg("You close the door, singing a song of trust unbroken.");
+			square_set_feat(cave, grid, FEAT_WARDED3);
+		} else if (result > 0) {
+			msg("You close the door, singing charms of binding.");
+			square_set_feat(cave, grid, FEAT_WARDED2);
+		} else {
+			msg("You close the door, singing words of warding.");
+			square_set_feat(cave, grid, FEAT_WARDED);
+		}
+		player->upkeep->update |= (PU_UPDATE_VIEW | PU_MONSTERS);
+		sound(MSG_SHUTDOOR);
 	} else {
 		/* Close door */
 		square_close_door(cave, grid);
