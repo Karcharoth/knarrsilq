@@ -278,11 +278,11 @@ static int test_chest_traps(void *state) {
 	eq(is_trapped_chest(&obj), true);
 	obj.pval = 4;
 	eq(is_trapped_chest(&obj), false);
-	require(streq(chest_trap_name(&obj), "locked"));
+	require(streq(chest_trap_name(&obj), "Locked"));
 	obj.pval = 17;
-	require(streq(chest_trap_name(&obj), "multiple traps"));
+	require(streq(chest_trap_name(&obj), "Multiple Traps"));
 	obj.pval = 14;
-	require(streq(chest_trap_name(&obj), "poison needle"));
+	require(streq(chest_trap_name(&obj), "Poison Needle"));
 	obj.pval = -4;
 	require(streq(chest_trap_name(&obj), "unlocked"));
 	obj.pval = -1;

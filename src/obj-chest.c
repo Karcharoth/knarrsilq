@@ -281,7 +281,7 @@ const char *chest_trap_name(const struct object *obj)
 		while (trap) {
 			if (trap->flag && (flags & trap->flag)) {
 				if (found) {
-					return "multiple traps";
+					return "Multiple Traps";
 				}
 				found = trap;
 			}

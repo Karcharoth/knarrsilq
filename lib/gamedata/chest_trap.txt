@@ -22,16 +22,16 @@
 #  2. Traps need to correspond with the (currently 6) trap constants in
 #       obj-chest.h.
 
-name:locked
+name:Locked
 
-name:gas trap
+name:Gas Trap
 effect:TIMED_INC_CHECK:CONFUSED
 effect:TIMED_INC_NO_RES:CONFUSED
 dice:4d4
 msg:A noxious vapour escapes from the chest!
 msg-resist:You resist the effects.
 
-name:gas trap
+name:Gas Trap
 effect:TIMED_INC_CHECK:STUN
 effect:DAMAGE
 dice:3d4
@@ -42,12 +42,12 @@ msg-bad:It fills your lungs and your mind reels.
 msg-resist:You resist the effects.
 msg-death:a trapped chest
 
-name:gas trap
+name:Gas Trap
 effect:SPOT:POIS:0
 dice:10d4
 msg:A noxious vapour escapes from the chest!
 
-name:poison needle
+name:Poison Needle
 effect:TIMED_INC_CHECK:IMAGE
 effect:TIMED_INC_NO_RES:IMAGE
 dice:80d4
@@ -55,7 +55,7 @@ msg:A small needle has pricked you!
 msg-save:A small needle just misses you.
 msg-resist:You resist the effects!
 
-name:poison needle
+name:Poison Needle
 effect:TIMED_INC_CHECK:ENTRANCED
 effect:TIMED_SET:ENTRANCED
 dice:10d4
@@ -63,7 +63,7 @@ msg:A small needle has pricked you!
 msg-save:A small needle just misses you.
 msg-resist:You resist the effects!
 
-name:poison needle
+name:Poison Needle
 effect:DRAIN_STAT:STR
 msg:A small needle has pricked you!
 msg-save:A small needle just misses you.

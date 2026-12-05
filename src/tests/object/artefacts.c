@@ -149,9 +149,9 @@ static int test_maedhros(void *state) {
 	notnull(mail);
 	require(crown != mail);
 	ptreq(history_lookup_artifact("of Maedhros",
-		"Found the Hauberk of Maedhros"), mail);
+		"Found The Hauberk of Maedhros"), mail);
 	ptreq(history_lookup_artifact("of Maedhros",
-		"Missed the Crown of Maedhros"), crown);
+		"Missed The Crown of Maedhros"), crown);
 	ptreq(history_lookup_artifact("'Grond'", "Found 'Grond'"),
 		art_named("'Grond'", TV_HAFTED));
 	ok;
@@ -165,7 +165,7 @@ static int test_history_rng(void *state) {
 	Rand_state_init(12345);
 	Rand_quick = false;
 	(void)history_lookup_artifact("of Maedhros",
-		"Found the Hauberk of Maedhros");
+		"Found The Hauberk of Maedhros");
 	(void)history_lookup_artifact("'Grond'", "Found 'Grond'");
 	after = randint0(1000000);
 	state_i = 0;

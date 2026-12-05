@@ -530,6 +530,7 @@ struct flavor
 
 	uint8_t tval;	/* Associated object type */
 	uint8_t sval;	/* Associated object sub-type */
+	bool fixed;		/* Always given to the same sub-type */
 
 	uint8_t d_attr;	/* Default flavor attribute */
 	wchar_t d_char;	/* Default flavor character */

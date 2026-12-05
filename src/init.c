@@ -1770,9 +1770,10 @@ static enum parser_error parse_flavor_flavor(struct parser *p) {
 	f->tval = flavor_tval;
 	f->d_char = flavor_glyph;
 
-	if (parser_hasval(p, "sval"))
+	if (parser_hasval(p, "sval")) {
 		f->sval = lookup_sval(f->tval, parser_getsym(p, "sval"));
-	else
+		f->fixed = true;
+	} else
 		f->sval = SV_UNKNOWN;
 
 	attr = parser_getsym(p, "attr");

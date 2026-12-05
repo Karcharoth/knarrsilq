@@ -95,11 +95,18 @@ static const char *obj_desc_get_basename(const struct object *obj, bool aware,
 	bool show_flavor = !terse && obj->kind->flavor;
 
 	if (aware && p && !OPT(p, show_flavors)) show_flavor = false;
+	if (mode & ODESC_SPOIL) show_flavor = false;
 
 	/* Artifacts are special */
 	if (obj->artifact && (aware || object_is_known(obj) || terse ||
-						  !obj->kind->flavor))
+						  !obj->kind->flavor)) {
+		/* Artefact jewellery of a randomly flavoured kind is plainly named */
+		if (obj->kind->flavor && !obj->kind->flavor->fixed) {
+			if (tval_is_ring(obj)) return "& Ring~";
+			if (obj->tval == TV_AMULET) return "& Amulet~";
+		}
 		return obj->kind->name;
+	}
 
 	/* Analyze the object */
 	switch (obj->tval)
@@ -134,7 +141,7 @@ static const char *obj_desc_get_basename(const struct object *obj, bool aware,
 			return (show_flavor ? "& # Ring~" : "& Ring~");
 
 		case TV_STAFF:
-			return (show_flavor ? "& # Sta|ff|ves|" : "& Sta|ff|ves|");
+			return (show_flavor ? "& # Staff~" : "& Staff~");
 
 		case TV_HORN:
 			return (show_flavor ? "& # Horn~" : "& Horn~");
@@ -143,6 +150,8 @@ static const char *obj_desc_get_basename(const struct object *obj, bool aware,
 			return (show_flavor ? "& # Potion~" : "& Potion~");
 
 		case TV_HERB:
+			if (easter_time())
+				return (show_flavor ? "& # Easter Egg~" : "& Easter Egg~");
 			return (show_flavor ? "& # Herb~" : "& Herb~");
 	}
 
@@ -155,14 +164,14 @@ static const char *obj_desc_get_basename(const struct object *obj, bool aware,
  */
 static size_t obj_desc_name_prefix(char *buf, size_t max, size_t end,
 		const struct object *obj, const char *basename,
-		const char *modstr, bool terse, uint16_t number)
+		const char *modstr, bool terse, uint16_t number, bool known)
 {
 	if (number == 0) {
 		strnfcat(buf, max, &end, "no more ");
 	} else if (number > 1) {
 		strnfcat(buf, max, &end, "%u ", number);
-	} else if (obj->artifact && object_is_known(obj)) {
-		strnfcat(buf, max, &end, "the ");
+	} else if (obj->artifact && known) {
+		strnfcat(buf, max, &end, "The ");
 	} else if (*basename == '&') {
 		bool an = false;
 		const char *lookahead = basename + 1;
@@ -278,11 +287,13 @@ static size_t obj_desc_name(char *buf, size_t max, size_t end,
 	
 	/* Actual name for flavoured objects if aware, or spoiled */
 	bool aware = object_flavor_is_aware(obj) || spoil;
+	/* Spoiled objects count as fully known */
+	bool known = object_is_known(obj) || spoil;
 	/* Pluralize if (not forced singular) and
-	 * (not a known/visible artifact) and
+	 * (not a known artifact) and
 	 * (not one in stack or forced plural) */
 	bool plural = !(mode & ODESC_SINGULAR) &&
-		!obj->artifact &&
+		!(obj->artifact && known) &&
 		(number != 1 || (mode & ODESC_PLURAL));
 	const char *basename = obj_desc_get_basename(obj, aware, terse,
 		mode, p);
@@ -291,15 +302,15 @@ static size_t obj_desc_name(char *buf, size_t max, size_t end,
 	/* Quantity prefix */
 	if (prefix)
 		end = obj_desc_name_prefix(buf, max, end, obj, basename,
-			modstr, terse, number);
+			modstr, terse, number, known);
 
 	/* Base name */
 	end = obj_desc_name_format(buf, max, end, basename, modstr, plural);
 
 	/* Append extra names of various kinds */
-	if (obj->artifact && object_is_known(obj))
+	if (obj->artifact && known)
 		strnfcat(buf, max, &end, " %s", obj->artifact->name);
-	else if (obj->ego && object_is_known(obj) && !(mode & ODESC_NOEGO))
+	else if (obj->ego && known && !(mode & ODESC_NOEGO))
 		strnfcat(buf, max, &end, " %s", obj->ego->name);
 	else if (aware && !obj->artifact && obj->kind->flavor) {
 		if (terse)
@@ -315,12 +326,12 @@ static size_t obj_desc_name(char *buf, size_t max, size_t end,
  * Special descriptions for types of chest traps
  */
 static size_t obj_desc_chest(const struct object *obj, char *buf, size_t max,
-							 size_t end)
+							 size_t end, bool known)
 {
 	if (!tval_is_chest(obj)) return end;
 
-	/* The chest is unopened, but we know nothing about its trap/lock */
-	if (obj->pval && !object_is_known(obj)) return end;
+	/* Nothing is shown for unknown chests or for presents */
+	if (!known || strstr(obj->kind->name, "present")) return end;
 
 	/* Describe the traps */
 	strnfcat(buf, max, &end, " (%s)", chest_trap_name(obj));
@@ -377,12 +388,35 @@ static size_t obj_desc_light(const struct object *obj, char *buf, size_t max,
  * allow numerical bonuses - speed, stealth, etc
  */
 static size_t obj_desc_mods(const struct object *obj, char *buf, size_t max,
-							size_t end)
+							size_t end, bool known)
 {
 	int i, j, num_mods = 0;
 	int mods[OBJ_MOD_MAX] = { 0 };
+	int shown = 0;
+	bool one_size = true;
 
-	if (!object_is_known(obj)) return end;
+	if (!known) return end;
+
+	/* With a single magnitude, one value is shown: that of the skill and
+	 * other modifiers, else of the raised stats, else of the lowered ones */
+	for (i = 0; i < OBJ_MOD_MAX; i++) {
+		if (!obj->modifiers[i]) continue;
+		if (shown && (ABS(shown) != ABS(obj->modifiers[i])))
+			one_size = false;
+		shown = obj->modifiers[i];
+	}
+	if (one_size) {
+		shown = 0;
+		for (i = STAT_MAX; !shown && (i < OBJ_MOD_MAX); i++)
+			if (obj->modifiers[i]) shown = obj->modifiers[i];
+		for (i = 0; !shown && (i < STAT_MAX); i++)
+			if (obj->modifiers[i] > 0) shown = obj->modifiers[i];
+		for (i = 0; !shown && (i < STAT_MAX); i++)
+			if (obj->modifiers[i] < 0) shown = obj->modifiers[i];
+		if (shown)
+			strnfcat(buf, max, &end, " <%+d>", shown);
+		return end;
+	}
 
 	/* Run through possible modifiers and store distinct ones */
 	for (i = 0; i < OBJ_MOD_MAX; i++) {
@@ -442,50 +476,35 @@ static size_t obj_desc_charges(const struct object *obj, char *buf, size_t max,
 }
 
 /**
- * Add player-defined inscriptions or game-defined descriptions
+ * Add the player's inscription and at most one game-defined description
  */
 static size_t obj_desc_inscrip(const struct object *obj, char *buf,
-		size_t max, size_t end, const struct player *p)
+		size_t max, size_t end, bool known)
 {
-	const char *u[6] = { 0, 0, 0, 0, 0, 0 };
-	int n = 0;
+	const char *u = NULL, *v = NULL;
 
 	/* Get inscription */
 	if (obj->note)
-		u[n++] = quark_str(obj->note);
+		u = quark_str(obj->note);
 
-	/* Use special inscription, if any */
-	if (!object_flavor_is_aware(obj)) {
-		if (tval_can_have_charges(obj) && (obj->pval == 0))
-			u[n++] = "empty";
-		if (object_flavor_was_tried(obj))
-			u[n++] = "tried";
-	}
-
-	/* Note curses, use special inscription, if any */
-	if (object_is_cursed(obj) && object_is_known(obj)) {
-		u[n++] = "cursed";
-	} else if (obj->pseudo != OBJ_PSEUDO_NONE) {
+	/* Pseudo inscription (nothing for average), else curses, else found
+	 * empty, else tried */
+	if (obj->pseudo != OBJ_PSEUDO_NONE) {
 		assert(obj->pseudo < OBJ_PSEUDO_MAX);
-		u[n++] = inscrip_text[obj->pseudo];
+		if (obj->pseudo != OBJ_PSEUDO_AVERAGE)
+			v = inscrip_text[obj->pseudo];
+	} else if (object_is_cursed(obj) && known) {
+		v = "cursed";
+	} else if (!known && (obj->notice & OBJ_NOTICE_EMPTY)) {
+		v = "empty";
+	} else if (!object_flavor_is_aware(obj) && object_flavor_was_tried(obj)) {
+		v = "tried";
 	}
 
-	/* Note ignore */
-	if (p && ignore_item_ok(p, obj))
-		u[n++] = "ignore";
-
-	if (n) {
-		int i;
-		for (i = 0; i < n; i++) {
-			if (i == 0)
-				strnfcat(buf, max, &end, " {");
-			strnfcat(buf, max, &end, "%s", u[i]);
-			if (i < n - 1)
-				strnfcat(buf, max, &end, ", ");
-		}
-
-		strnfcat(buf, max, &end, "}");
-	}
+	if (u && v)
+		strnfcat(buf, max, &end, " {%s, %s}", u, v);
+	else if (u || v)
+		strnfcat(buf, max, &end, " {%s}", u ? u : v);
 
 	return end;
 }
@@ -525,6 +544,7 @@ size_t object_desc(char *buf, size_t max, const struct object *obj,
 	bool terse = mode & ODESC_TERSE ? true : false;
 
 	size_t end = 0;
+	bool known;
 
 	/* Simple description for null item */
 	if (!obj)
@@ -537,6 +557,9 @@ size_t object_desc(char *buf, size_t max, const struct object *obj,
 	if (object_flavor_is_aware(obj) && !spoil)
 		obj->kind->everseen = true;
 
+	/* Spoiled objects count as fully known */
+	known = object_is_known(obj) || spoil;
+
 	/** Construct the name **/
 
 	/* Copy the base name to the buffer */
@@ -545,20 +568,20 @@ size_t object_desc(char *buf, size_t max, const struct object *obj,
 	/* Combat properties */
 	if (mode & ODESC_COMBAT) {
 		if (tval_is_chest(obj))
-			end = obj_desc_chest(obj, buf, max, end);
+			end = obj_desc_chest(obj, buf, max, end, known);
 		else if ((obj->tval == TV_USELESS) && !obj->pval)
 			strnfcat(buf, max, &end, " (searched)");
-		else if (tval_is_light(obj))
-			end = obj_desc_light(obj, buf, max, end);
 
 		end = obj_desc_combat(obj, buf, max, end, mode, p);
 	}
 
 	/* Modifiers, charges, flavour details, inscriptions */
 	if (mode & ODESC_EXTRA) {
-		end = obj_desc_mods(obj, buf, max, end);
+		if (tval_is_light(obj))
+			end = obj_desc_light(obj, buf, max, end);
+		end = obj_desc_mods(obj, buf, max, end, known);
 		end = obj_desc_charges(obj, buf, max, end, mode);
-		end = obj_desc_inscrip(obj, buf, max, end, p);
+		end = obj_desc_inscrip(obj, buf, max, end, known);
 	}
 
 	return end;
