@@ -162,6 +162,9 @@ static int test_chest_tails(void *state) {
 	obj->pval = 2;
 	object_desc(buf, sizeof(buf), obj, ODESC_PREFIX | ODESC_FULL, player);
 	require(streq(buf, "a Finely wrapped present"));
+	object_desc(buf, sizeof(buf), obj,
+		ODESC_PREFIX | ODESC_FULL | ODESC_CAPITAL, player);
+	require(streq(buf, "A Finely wrapped present"));
 	object_delete(NULL, &obj);
 	ok;
 }

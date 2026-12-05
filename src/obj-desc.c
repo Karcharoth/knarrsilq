@@ -584,5 +584,8 @@ size_t object_desc(char *buf, size_t max, const struct object *obj,
 		end = obj_desc_inscrip(obj, buf, max, end, known);
 	}
 
+	if (mode & ODESC_CAPITAL)
+		my_strcap(buf);
+
 	return end;
 }
