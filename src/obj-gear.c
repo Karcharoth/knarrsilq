@@ -1092,7 +1092,7 @@ void inven_drop(struct object *obj, int amt)
 	msg("You drop %s (%c).", name, label);
 
 	/* Describe what's left */
-	if (dropped->artifact) {
+	if (dropped->artifact && object_is_known(dropped)) {
 		object_desc(name, sizeof(name), dropped,
 			ODESC_FULL | ODESC_SINGULAR, player);
 		msg("You no longer have the %s (%c).", name, label);
@@ -1207,7 +1207,7 @@ bool inven_destroy(struct object *obj, int amt)
 	msg("You destroy %s (%c).", name, label);
 
 	/* Describe what's left */
-	if (destroyed->artifact) {
+	if (destroyed->artifact && object_is_known(destroyed)) {
 		object_desc(name, sizeof(name), destroyed,
 			ODESC_FULL | ODESC_SINGULAR, player);
 		msg("You no longer have the %s (%c).", name, label);

@@ -40,6 +40,7 @@
 #include "player-abilities.h"
 #include "player-calcs.h"
 #include "player-history.h"
+#include "player-timed.h"
 #include "player-util.h"
 #include "randname.h"
 #include "trap.h"
@@ -722,8 +723,9 @@ struct object *floor_object_for_use(struct player *p, struct object *obj,
 		if (usable == obj)
 			obj->number = num;
 
-		/* Print a message */
-		msg("You see %s.", name);
+		/* Print a message, if the player can see */
+		if (!p->timed[TMD_BLIND])
+			msg("You see %s.", name);
 	}
 
 	return usable;
