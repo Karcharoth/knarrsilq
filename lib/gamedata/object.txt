@@ -1536,7 +1536,10 @@ weight:50
 cost:400
 attack:0:0d0
 defence:0:0d0
+alloc:2:3
 charges:2d2
+msg:Your mind turns inward.
+effect:SELF_KNOWLEDGE
 desc:It lets you know all of your abilities.
 
 
@@ -1566,7 +1569,12 @@ weight:50
 cost:400
 attack:0:0d0
 defence:0:0d0
+alloc:6:3
+alloc:11:2
 charges:2d2
+effect:PROJECT_LOS:CONFUSION
+dice:$B
+expr:B:PLAYER_WILL: / 2 + 5
 desc:It confuses all monsters in line of sight.
 
 
@@ -1612,7 +1620,10 @@ weight:50
 cost:0
 attack:0:0d0
 defence:0:0d0
+alloc:3:3
 charges:4d2
+effect:DARKEN_AREA:DARK_WEAK:7
+dice:4d4
 desc:It darkens an area with a radius of 7 squares, plus the entire room
 desc: if you are currently in one.
 

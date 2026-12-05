@@ -864,8 +864,8 @@ void uncurse_object(struct object *obj)
 	}
 	obj->notice &= ~(OBJ_NOTICE_CURSED);
 
-	/* Take note if allowed */
-	if (obj->pseudo) obj->pseudo = OBJ_PSEUDO_UNCURSED;
+	/* Take note */
+	obj->pseudo = OBJ_PSEUDO_UNCURSED;
 
 	/* The object has been "sensed" */
 	obj->notice |= (OBJ_NOTICE_SENSE);

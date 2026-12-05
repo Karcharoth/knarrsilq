@@ -21,6 +21,7 @@
 #define INCLUDED_EFFECT_HANDLER_H
 
 #include "effects.h"
+#include "z-textblock.h"
 
 /**
  * Bit flags for the enchant() function
@@ -64,5 +65,6 @@ struct effect_kind {
 
 int effect_calculate_value(effect_handler_context_t *context);
 struct monster *monster_target_monster(effect_handler_context_t *context);
+void self_knowledge_text(struct player *p, textblock *tb, bool *identify);
 
 #endif /* INCLUDED_EFFECT_HANDLER_H */

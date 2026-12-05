@@ -40,6 +40,7 @@ struct object *(*smith_object_hook)(struct smithing_cost *cost);
 void (*view_abilities_hook)(struct player_ability *ability_list,
 							int num_abilities);
 void (*change_song_hook)(void);
+void (*view_textblock_hook)(textblock *tb, const char *header);
 
 /**
  * Prompt for a string from the user.
@@ -279,5 +280,15 @@ void change_song(void)
 	/* Ask the UI for it */
 	if (change_song_hook)
 		change_song_hook();
+}
+
+/**
+ * Show a block of text on its own screen
+ */
+void view_textblock(textblock *tb, const char *header)
+{
+	/* Ask the UI for it */
+	if (view_textblock_hook)
+		view_textblock_hook(tb, header);
 }
 

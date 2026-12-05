@@ -44,6 +44,7 @@ void ident_see_invisible(const struct monster *mon, struct player *p);
 void ident_haunted(struct player *p);
 void ident_cowardice(struct player *p);
 void ident_object_flag(struct player *p, int flag, struct object *obj);
+void ident_object_realize(struct player *p, struct object *obj);
 void ident_hunger(struct player *p);
 void ident_weapon_by_use(struct object *obj, char *m_name, int flag, int brand,
 						 int slay, struct player *p);

@@ -950,9 +950,6 @@ void ident_cowardice(struct player *p)
  */
 void ident_object_flag(struct player *p, int flag, struct object *obj)
 {
-	char o_full_name[80];
-	char o_short_name[80];
-
 	if (!obj) {
 		int i;
 
@@ -980,6 +977,20 @@ void ident_object_flag(struct player *p, int flag, struct object *obj)
 	}
 
 	if (!obj || object_is_known(obj) || !of_has(obj->flags, flag)) return;
+
+	ident_object_realize(p, obj);
+}
+
+/**
+ * Identify an unknown object whose properties have become obvious, with a
+ * message giving its names before and after
+ */
+void ident_object_realize(struct player *p, struct object *obj)
+{
+	char o_full_name[80];
+	char o_short_name[80];
+
+	if (object_is_known(obj)) return;
 
 	/* Short, pre-identification object description */
 	object_desc(o_short_name, sizeof(o_short_name), obj, ODESC_BASE, p);

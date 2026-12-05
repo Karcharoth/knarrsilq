@@ -141,9 +141,9 @@ bool effect_handler_HEAL_HP(effect_handler_context_t *context)
 	/* Print a nice message */
 	if (num < 5)
 		msg("You feel a little better.");
-	else if (num < 15)
+	else if (num < 10)
 		msg("You feel better.");
-	else if (num < 35)
+	else if (num < 25)
 		msg("You feel much better.");
 	else
 		msg("You feel very good.");

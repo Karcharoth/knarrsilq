@@ -40,6 +40,7 @@
 #include "obj-knowledge.h"
 #include "obj-make.h"
 #include "obj-pile.h"
+#include "obj-slays.h"
 #include "obj-tval.h"
 #include "obj-util.h"
 #include "player-abilities.h"
@@ -908,7 +909,7 @@ bool effect_handler_LIGHT_AREA(effect_handler_context_t *context)
 	struct loc pgrid = player->grid;
 	int rad = context->radius ? context->radius : 0;
 
-	int flg = PROJECT_BOOM | PROJECT_GRID | PROJECT_KILL;
+	int flg = PROJECT_BOOM | PROJECT_GRID | PROJECT_KILL | PROJECT_PASS;
 
 	/* Message */
 	if (!player->timed[TMD_BLIND])
@@ -926,7 +927,8 @@ bool effect_handler_LIGHT_AREA(effect_handler_context_t *context)
 
 
 /**
- * Call darkness around the player or target monster
+ * Call darkness around the player or target monster; with a radius, also
+ * project the effect's subtype around the player
  */
 bool effect_handler_DARKEN_AREA(effect_handler_context_t *context)
 {
@@ -934,6 +936,14 @@ bool effect_handler_DARKEN_AREA(effect_handler_context_t *context)
 
 	if (message) {
 		msg("Darkness surrounds you.");
+	}
+
+	if (context->radius) {
+		int flg = PROJECT_BOOM | PROJECT_GRID | PROJECT_KILL;
+
+		(void) project(source_player(), context->radius, player->grid,
+			context->value.dice, context->value.sides, -1,
+			context->subtype, flg, 0, false, NULL);
 	}
 
 	/* Darken the room */
@@ -1619,3 +1629,473 @@ bool effect_handler_CREATE_TRAPS(effect_handler_context_t *context)
 	return true;
 }
 
+
+/**
+ * Add one self knowledge line: a description, then an optional note in
+ * parentheses coloured by whether it is good or bad
+ */
+static void sk_line(textblock *tb, const char *desc, const char *note,
+		bool good)
+{
+	textblock_append(tb, "%s", desc);
+	if (note && note[0]) {
+		textblock_append(tb, "  ");
+		textblock_append_c(tb, good ? COLOUR_GREEN : COLOUR_L_RED, "%s",
+			note);
+	}
+	textblock_append(tb, "\n");
+}
+
+/**
+ * Self knowledge lines for one weapon or bow's own properties; prefix is
+ * "Your weapon", "Your off-hand weapon" or "Your bow".  Returns whether
+ * any line was given.
+ */
+static bool sk_weapon_lines(textblock *tb, const struct object *obj,
+		const char *prefix, bool bow)
+{
+	static const struct {
+		const char *code;
+		const char *what;
+	} brand_lines[] = {
+		{ "ELEC_1", "shocks your foes" },
+		{ "FIRE_1", "burns your foes" },
+		{ "COLD_1", "freezes your foes" },
+		{ "POIS_1", "poisons your foes" },
+	}, slay_lines[] = {
+		{ "ORC_1", "is especially deadly against orcs" },
+		{ "TROLL_1", "is especially deadly against trolls" },
+		{ "WOLF_1", "is especially deadly against wolves" },
+		{ "SPIDER_1", "is especially deadly against spiders" },
+		{ "RAUKO_1", "is especially deadly against raukar" },
+		{ "DRAGON_1", "is especially deadly against dragons" },
+		{ "UNDEAD_1", "is especially effective against the undead" },
+		{ "MAN_1", "is especially effective against men" },
+		{ "ELF_1", "is especially effective against elves" },
+	};
+	char buf[120];
+	bool any = false;
+	size_t i;
+
+	if (!bow) {
+		if (of_has(obj->flags, OF_SHARPNESS)) {
+			strnfmt(buf, sizeof(buf), "%s cuts easily through armour",
+				prefix);
+			sk_line(tb, buf, "(ignore 50% of protection)", true);
+			any = true;
+		}
+		if (of_has(obj->flags, OF_SHARPNESS2)) {
+			strnfmt(buf, sizeof(buf),
+				"%s cuts exceptionally easily through armour", prefix);
+			sk_line(tb, buf, "(ignore 100% of protection)", true);
+			any = true;
+		}
+		if (of_has(obj->flags, OF_VAMPIRIC)) {
+			strnfmt(buf, sizeof(buf), "%s drains life from your enemies",
+				prefix);
+			sk_line(tb, buf, "(+7 health per kill)", true);
+			any = true;
+		}
+		if (of_has(obj->flags, OF_ACCURATE)) {
+			strnfmt(buf, sizeof(buf), "%s is unusually well balanced",
+				prefix);
+			sk_line(tb, buf, "(reroll missed attacks)", true);
+			any = true;
+		}
+		if (of_has(obj->flags, OF_CUMBERSOME)) {
+			strnfmt(buf, sizeof(buf), "%s is cumbersome", prefix);
+			sk_line(tb, buf, "(no critical hits)", false);
+			any = true;
+		}
+	}
+	for (i = 0; i < N_ELEMENTS(brand_lines); i++) {
+		int idx = lookup_brand(brand_lines[i].code);
+
+		if (idx < 0 || !obj->brands || !obj->brands[idx]) continue;
+		strnfmt(buf, sizeof(buf), "%s %s", prefix, brand_lines[i].what);
+		sk_line(tb, buf, "(+1 damage die)", true);
+		any = true;
+	}
+	for (i = 0; i < N_ELEMENTS(slay_lines); i++) {
+		int idx = lookup_slay(slay_lines[i].code);
+
+		if (idx < 0 || !obj->slays || !obj->slays[idx]) continue;
+		strnfmt(buf, sizeof(buf), "%s %s", prefix, slay_lines[i].what);
+		sk_line(tb, buf, "(+1 damage die)", true);
+		any = true;
+	}
+	if (bow) {
+		if (of_has(obj->flags, OF_ACCURATE)) {
+			sk_line(tb, "Your bow fires with unerring precision",
+				"(reroll missed attacks)", true);
+			any = true;
+		}
+		if (of_has(obj->flags, OF_CUMBERSOME)) {
+			sk_line(tb, "Your bow is cumbersome to use",
+				"(no critical hits)", false);
+			any = true;
+		}
+	}
+	return any;
+}
+
+/**
+ * The first equipment slot of a given type, or -1
+ */
+static int sk_slot(const struct player *p, int type)
+{
+	int i;
+
+	for (i = 0; i < p->body.count; i++) {
+		if (slot_type_is(p, i, type)) return i;
+	}
+	return -1;
+}
+
+/**
+ * Describe the player's attributes for self knowledge, and note in identify
+ * (indexed by equipment slot) the equipment the description reveals.
+ */
+void self_knowledge_text(struct player *p, textblock *tb, bool *identify)
+{
+	const struct player_state *st = &p->state;
+	bitflag f[OF_SIZE];
+	char buf[120], note[80];
+	int i, level, skill;
+	int light = 0, mel = 0, arc = 0, stl = 0, medic = 0;
+	int weapon_slot = sk_slot(p, EQUIP_WEAPON);
+	int bow_slot = sk_slot(p, EQUIP_BOW);
+	int arm_slot = sk_slot(p, EQUIP_SHIELD);
+	int feet_slot = sk_slot(p, EQUIP_BOOTS);
+	struct object *obj;
+	static const char *stat_names[] = {
+		"strength", "dexterity", "constitution", "grace"
+	};
+	static const char *stat_notes[] = {
+		"Strength", "Dexterity", "Constitution", "Grace"
+	};
+	static const int sustains[] = {
+		OF_SUST_STR, OF_SUST_DEX, OF_SUST_CON, OF_SUST_GRA
+	};
+	static const struct {
+		int elem;
+		const char *name;
+	} resists[] = {
+		{ ELEM_COLD, "cold" }, { ELEM_FIRE, "fire" }, { ELEM_POIS, "poison" }
+	};
+	static const struct {
+		int flag;
+		const char *name;
+	} prots[] = {
+		{ OF_PROT_FEAR, "fear" }, { OF_PROT_BLIND, "blindness" },
+		{ OF_PROT_CONF, "confusion" }, { OF_PROT_STUN, "stunning" },
+		{ OF_PROT_HALLU, "hallucination" }
+	};
+	static const struct {
+		int skill;
+		const char *name, *note;
+	} skill_lines[] = {
+		{ SKILL_PERCEPTION, "perception", "Perception" },
+		{ SKILL_WILL, "will", "Will" },
+		{ SKILL_SMITHING, "smithing", "Smithing" },
+		{ SKILL_SONG, "singing", "Song" }
+	};
+
+	/* Get item flags and totals from equipment */
+	of_wipe(f);
+	for (i = 0; i < p->body.count; i++) {
+		obj = slot_object(p, i);
+		if (!obj) continue;
+		of_union(f, obj->flags);
+		if (of_has(obj->flags, OF_LIGHT)) light++;
+		if (of_has(obj->flags, OF_DARKNESS)) light--;
+		mel += obj->modifiers[STAT_MAX + SKILL_MELEE];
+		arc += obj->modifiers[STAT_MAX + SKILL_ARCHERY];
+		stl += obj->modifiers[STAT_MAX + SKILL_STEALTH];
+		if (of_has(obj->flags, OF_MEDIC)) medic++;
+	}
+
+	if (of_has(f, OF_TRAITOR))
+		sk_line(tb, "You feel doom hastening toward you",
+			"(you will be betrayed)", false);
+	if (of_has(f, OF_CHEAT_DEATH))
+		sk_line(tb, "You are protected from serious harm",
+			"(you will survive a killing blow)", true);
+	if (of_has(f, OF_AVOID_TRAPS))
+		sk_line(tb, "Your feet do not trigger traps",
+			"(does not protect from webs, roosts and pits)", true);
+	if (medic > 0) {
+		strnfmt(note, sizeof(note), "(%d%%)", 33 * medic);
+		sk_line(tb, "You gain extra health from healing items", note, true);
+	}
+	if (of_has(f, OF_STAND_FAST))
+		sk_line(tb, "You stand fast against your foes",
+			"(you cannot be moved by enemy abilities)", true);
+
+	if (st->speed < 2) {
+		strnfmt(note, sizeof(note), "(speed %d)", st->speed);
+		sk_line(tb, "You are moving slowly", note, false);
+	}
+	if (st->speed > 2) {
+		strnfmt(note, sizeof(note), "(speed %d)", st->speed);
+		sk_line(tb, "You are moving quickly", note, true);
+	}
+	if (p->stealth_mode)
+		sk_line(tb, "You are moving carefully", "(+5 Stealth)", true);
+
+	if (st->flags[OF_HUNGER] < 0) {
+		strnfmt(buf, sizeof(buf), "You grow hungry %sslowly",
+			(st->flags[OF_HUNGER] < -1) ? "very " : "");
+		strnfmt(note, sizeof(note), "(1/%d the normal rate)",
+			int_exp(3, -st->flags[OF_HUNGER]));
+		sk_line(tb, buf, note, true);
+	}
+	if (st->flags[OF_HUNGER] > 0) {
+		strnfmt(buf, sizeof(buf), "You burn with a%s unnatural hunger",
+			(st->flags[OF_HUNGER] > 1) ? " most" : "n");
+		strnfmt(note, sizeof(note), "(%d times the normal rate)",
+			int_exp(3, st->flags[OF_HUNGER]));
+		sk_line(tb, buf, note, false);
+	}
+
+	if (p->timed[TMD_BLIND]) sk_line(tb, "You cannot see", NULL, false);
+	if (p->timed[TMD_IMAGE]) sk_line(tb, "You are hallucinating", NULL, false);
+	if (p->timed[TMD_CONFUSED]) sk_line(tb, "You are confused", NULL, false);
+	if (p->timed[TMD_AFRAID]) sk_line(tb, "You are terrified", NULL, false);
+	if (p->timed[TMD_CUT]) sk_line(tb, "You are bleeding", NULL, false);
+	if (p->timed[TMD_POISONED]) sk_line(tb, "You are poisoned", NULL, false);
+	if (p->timed[TMD_STUN]) {
+		/* The stun penalty is -4 from 50 on, -2 below (player-calcs.c) */
+		bool heavy = (p->timed[TMD_STUN] >= 50);
+
+		strnfmt(buf, sizeof(buf), "You are %sstunned",
+			heavy ? "heavily " : "");
+		strnfmt(note, sizeof(note), "(-%d to all skills)", heavy ? 4 : 2);
+		sk_line(tb, buf, note, false);
+	}
+
+	if (p->timed[TMD_RAGE]) sk_line(tb, "You are in a dark rage", NULL, false);
+	if (p->timed[TMD_STR])
+		sk_line(tb, "You feel stronger", "(+3 Strength)", true);
+	if (p->timed[TMD_DEX])
+		sk_line(tb, "You feel more agile", "(+3 Dexterity)", true);
+	if (p->timed[TMD_CON])
+		sk_line(tb, "You feel more resilient", "(+3 Constitution)", true);
+	if (p->timed[TMD_GRA])
+		sk_line(tb, "You feel more attuned to the world", "(+3 Grace)",
+			true);
+	if (p->timed[TMD_PER])
+		sk_line(tb, "Your perceptions are heightened", "(+10 Perception)",
+			true);
+
+	if (st->flags[OF_COWARDICE] > 0) {
+		strnfmt(note, sizeof(note), "(when hit for %d+ damage)",
+			10 / st->flags[OF_COWARDICE]);
+		sk_line(tb, "You occasionally become terrified in combat", note,
+			false);
+	}
+	if (st->flags[OF_HAUNTED] > 0) {
+		strnfmt(buf, sizeof(buf), "You are %shaunted by wraiths",
+			(st->flags[OF_DANGER] > 1) ? "intensely " : "");
+		strnfmt(note, sizeof(note), "(%d%% chance each turn)",
+			st->flags[OF_HAUNTED]);
+		sk_line(tb, buf, note, false);
+	}
+	if (st->flags[OF_DANGER]) {
+		strnfmt(buf, sizeof(buf), "You encounter %smore dangerous creatures",
+			(st->flags[OF_DANGER] > 1) ? "much " : "");
+		strnfmt(note, sizeof(note), "(+%d ft)", st->flags[OF_DANGER] * 50);
+		sk_line(tb, buf, note, false);
+	}
+	if (st->flags[OF_AGGRAVATE]) {
+		strnfmt(buf, sizeof(buf), "You %senrage nearby creatures",
+			(st->flags[OF_AGGRAVATE] > 1) ? "greatly " : "");
+		strnfmt(note, sizeof(note), "(+%d to their perception)",
+			st->flags[OF_AGGRAVATE] * 10);
+		sk_line(tb, buf, note, false);
+	}
+
+	if (st->flags[OF_REGEN]) {
+		strnfmt(buf, sizeof(buf), "You regenerate %squickly",
+			(st->flags[OF_REGEN] > 1) ? "very " : "");
+		strnfmt(note, sizeof(note), "(%d times the normal rate)",
+			st->flags[OF_REGEN] + 1);
+		sk_line(tb, buf, note, true);
+	}
+
+	level = st->flags[OF_SEE_INVIS] * 10
+		+ (player_active_ability(p, "Keen Senses") ? 5 : 0);
+	if (level > 0) {
+		strnfmt(buf, sizeof(buf),
+			"You are %sadept at locating invisible creatures",
+			(level > 10) ? "very " : "");
+		strnfmt(note, sizeof(note), "(+%d to skill check)", level);
+		sk_line(tb, buf, note, true);
+	}
+
+	if (st->flags[OF_FREE_ACT]) {
+		strnfmt(buf, sizeof(buf), "Your movement is %srarely hindered",
+			(st->flags[OF_FREE_ACT] > 1) ? "very " : "");
+		strnfmt(note, sizeof(note), "(+%d to skill check)",
+			st->flags[OF_FREE_ACT] * 10);
+		sk_line(tb, buf, note, true);
+	}
+
+	for (i = 0; i < (int) N_ELEMENTS(resists); i++) {
+		level = st->el_info[resists[i].elem].res_level;
+		if (level < -1) {
+			strnfmt(buf, sizeof(buf), "You are %svulnerable to %s",
+				(level < -2) ? "highly " : "", resists[i].name);
+			strnfmt(note, sizeof(note), "(damage x %d)", -level);
+			sk_line(tb, buf, note, false);
+		}
+		if (level > 1) {
+			strnfmt(buf, sizeof(buf), "You are %sresistant to %s",
+				(level > 2) ? "highly " : "", resists[i].name);
+			strnfmt(note, sizeof(note), "(damage / %d)", level);
+			sk_line(tb, buf, note, true);
+		}
+	}
+
+	if (st->flags[OF_PROT_BLEED] > 0)
+		sk_line(tb, "You are resistant to bleeding",
+			"(damage reduced to 1)", true);
+
+	for (i = 0; i < (int) N_ELEMENTS(prots); i++) {
+		int n = st->flags[prots[i].flag];
+
+		if (n <= 0) continue;
+		strnfmt(buf, sizeof(buf), "You are %sresistant to %s",
+			(n > 1) ? "highly " : "", prots[i].name);
+		strnfmt(note, sizeof(note), "(+%d to skill check)", n * 10);
+		sk_line(tb, buf, note, true);
+	}
+
+	for (i = 0; i < STAT_MAX; i++) {
+		int n = st->flags[sustains[i]];
+
+		if (n <= 0) continue;
+		strnfmt(buf, sizeof(buf), "You are %sresistant to %s draining",
+			(n > 1) ? "highly " : "", stat_names[i]);
+		strnfmt(note, sizeof(note), "(+%d to skill check)", n * 10);
+		sk_line(tb, buf, note, true);
+	}
+
+	for (i = 0; i < STAT_MAX; i++) {
+		if (!st->stat_equip_mod[i]) continue;
+		strnfmt(buf, sizeof(buf), "Your %s is affected by your equipment",
+			stat_names[i]);
+		strnfmt(note, sizeof(note), "(%+d %s)", st->stat_equip_mod[i],
+			stat_notes[i]);
+		sk_line(tb, buf, note, st->stat_equip_mod[i] > 0);
+	}
+
+	if (mel) {
+		strnfmt(note, sizeof(note), "(%+d Melee)", mel);
+		sk_line(tb, "Your melee is affected by your equipment", note,
+			mel > 0);
+	}
+	if (arc) {
+		strnfmt(note, sizeof(note), "(%+d Archery)", arc);
+		sk_line(tb, "Your archery is affected by your equipment", note,
+			arc > 0);
+	}
+	if (stl) {
+		strnfmt(note, sizeof(note), "(%+d Stealth)", stl);
+		sk_line(tb, "Your stealth is affected by your equipment", note,
+			stl > 0);
+	}
+	for (i = 0; i < (int) N_ELEMENTS(skill_lines); i++) {
+		int n = st->skill_equip_mod[skill_lines[i].skill];
+
+		if (!n) continue;
+		strnfmt(buf, sizeof(buf), "Your %s is affected by your equipment",
+			skill_lines[i].name);
+		strnfmt(note, sizeof(note), "(%+d %s)", n, skill_lines[i].note);
+		sk_line(tb, buf, note, n > 0);
+	}
+
+	if (st->to_mds) {
+		strnfmt(note, sizeof(note), "(%+d side%s)", st->to_mds,
+			(ABS(st->to_mds) > 1) ? "s" : "");
+		sk_line(tb, "Your combat damage sides are specially affected by "
+			"your equipment", note, st->to_mds > 0);
+	}
+
+	if (light > 0) {
+		strnfmt(note, sizeof(note), "(%+d radius)", light);
+		sk_line(tb, "Your equipment glows with an inner light", note, true);
+	}
+	if (light < 0) {
+		strnfmt(note, sizeof(note), "(%+d radius)", light);
+		sk_line(tb, "Your equipment radiates an unnatural darkness", note,
+			false);
+	}
+
+	if (of_has(f, OF_RADIANCE)) {
+		obj = (bow_slot >= 0) ? slot_object(p, bow_slot) : NULL;
+		if (obj && of_has(obj->flags, OF_RADIANCE)) {
+			identify[bow_slot] = true;
+			sk_line(tb, "Your bow fires shining arrows", NULL, true);
+		}
+		obj = (feet_slot >= 0) ? slot_object(p, feet_slot) : NULL;
+		if (obj && of_has(obj->flags, OF_RADIANCE)) {
+			identify[feet_slot] = true;
+			sk_line(tb, "Your footsteps illuminate the dungeon", NULL, true);
+		}
+	}
+
+	/* The wielded weapon, the off-hand weapon (if any), and the bow */
+	obj = (weapon_slot >= 0) ? slot_object(p, weapon_slot) : NULL;
+	if (obj && sk_weapon_lines(tb, obj, "Your weapon", false)) {
+		identify[weapon_slot] = true;
+	}
+	obj = (arm_slot >= 0) ? slot_object(p, arm_slot) : NULL;
+	if (obj && (st->mds2 > 0) &&
+			sk_weapon_lines(tb, obj, "Your off-hand weapon", false)) {
+		identify[arm_slot] = true;
+	}
+	obj = (bow_slot >= 0) ? slot_object(p, bow_slot) : NULL;
+	if (obj && sk_weapon_lines(tb, obj, "Your bow", true)) {
+		identify[bow_slot] = true;
+	}
+
+	/* Abilities granted by equipment */
+	for (skill = 0; skill < SKILL_MAX; skill++) {
+		struct ability *a;
+
+		for (a = abilities; a; a = a->next) {
+			if (a->skill != skill) continue;
+			if (!locate_ability(p->item_abilities, a)) continue;
+			if (locate_ability(p->abilities, a)) continue;
+			strnfmt(buf, sizeof(buf),
+				"Your equipment grants you the ability: %s", a->name);
+			sk_line(tb, buf, NULL, true);
+		}
+	}
+}
+
+/**
+ * Show the player's attributes, then identify the equipment they reveal
+ */
+bool effect_handler_SELF_KNOWLEDGE(effect_handler_context_t *context)
+{
+	textblock *tb = textblock_new();
+	bool *identify = mem_zalloc(player->body.count * sizeof(bool));
+	int i;
+
+	self_knowledge_text(player, tb, identify);
+	view_textblock(tb, "Your Attributes:");
+	textblock_free(tb);
+
+	/* Identify the items that are now obvious, in slot order */
+	for (i = 0; i < player->body.count; i++) {
+		struct object *obj = slot_object(player, i);
+
+		if (identify[i] && obj) ident_object_realize(player, obj);
+	}
+	mem_free(identify);
+
+	context->ident = true;
+	return true;
+}

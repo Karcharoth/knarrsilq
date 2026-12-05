@@ -1692,6 +1692,16 @@ static bool textui_get_aim_dir(int *dp, int range)
 }
 
 /**
+ * Show a block of text from the game on its own screen
+ */
+static void textui_view_textblock(textblock *tb, const char *header)
+{
+	region area = { 0, 0, 0, 0 };
+
+	textui_textblock_show(tb, area, header);
+}
+
+/**
  * Initialise the UI hooks to give input asked for by the game
  */
 void textui_input_init(void)
@@ -1709,6 +1719,7 @@ void textui_input_init(void)
 	map_is_visible_hook = textui_map_is_visible;
 	smith_object_hook = textui_smith_object;
 	change_song_hook = textui_change_song;
+	view_textblock_hook = textui_view_textblock;
 }
 
 

@@ -892,7 +892,7 @@ void player_blast_ceiling(struct player *p)
 								   100, PROJ_HURT, false);
 
 		take_hit(p, net_dam, "a collapsing ceiling");
-		(void)player_inc_timed(p, TMD_STUN, dam * 4, true, true, true);
+		(void)player_inc_timed(p, TMD_STUN, net_dam * 4, true, true, true);
 	} else {
 		msg("The blast hits the ceiling, but you did not blow hard enough to bring it down.");
 	}

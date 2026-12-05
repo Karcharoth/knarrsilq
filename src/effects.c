@@ -157,6 +157,7 @@ int effect_subtype(int index, const char *type)
 		case EF_PROJECT_LOS:
 		case EF_PROJECT_LOS_GRIDS:
 		case EF_LIGHT_AREA:
+		case EF_DARKEN_AREA:
 		case EF_EXPLOSION:
 		case EF_SPOT:
 		case EF_SPHERE:

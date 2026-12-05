@@ -22,6 +22,7 @@
 #include "cmd-core.h"
 #include "obj-smith.h"
 #include "player.h"
+#include "z-textblock.h"
 
 /**
  * Bit flags for get_item() function
@@ -55,6 +56,7 @@ extern struct object *(*smith_object_hook)(struct smithing_cost *cost);
 extern void (*view_abilities_hook)(struct player_ability *ability_list,
 								   int num_abilities);
 extern void (*change_song_hook)(void);
+extern void (*view_textblock_hook)(textblock *tb, const char *header);
 
 bool get_string(const char *prompt, char *buf, size_t len);
 int get_quantity(const char *prompt, int max);
@@ -74,5 +76,6 @@ struct object *smith_object(struct smithing_cost *cost);
 void view_ability_menu(struct player_ability *ability_list,
 						 int num_abilities);
 void change_song(void);
+void view_textblock(textblock *tb, const char *header);
 
 #endif /* INCLUDED_GAME_INPUT_H */
