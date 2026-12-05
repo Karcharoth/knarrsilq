@@ -64,6 +64,16 @@ enum
 };
 
 
+/*
+ * What happens to an object identified by the identify effect
+ */
+enum squelch_result {
+	SQUELCH_NO,
+	SQUELCH_YES,
+	SQUELCH_FAILED
+};
+
+
 /**
  * Structure to describe ego item short name. 
  */
@@ -93,7 +103,10 @@ const char *get_autoinscription(struct object_kind *kind, bool aware);
 int apply_autoinscription(struct player *p, struct object *obj);
 int remove_autoinscription(int16_t kind);
 int add_autoinscription(int16_t kind, const char *inscription, bool aware);
+void obliterate_autoinscription(struct player *p, struct object_kind *kind,
+		bool aware);
 void autoinscribe_ground(struct player *p);
+void autoinscribe_dungeon(struct player *p);
 void autoinscribe_pack(struct player *p);
 void object_ignore_flavor_of(const struct object *obj);
 ignore_type_t ignore_type_of(const struct object *obj);
@@ -109,10 +122,9 @@ bool kind_is_ignored_unaware(const struct object_kind *kind);
 void kind_ignore_when_aware(struct object_kind *kind);
 void kind_ignore_when_unaware(struct object_kind *kind);
 bool object_is_ignored(const struct object *obj);
-bool object_matches_ignore(const struct object *obj);
+enum squelch_result object_squelch_on_identify(const struct object *obj);
 bool ignore_item_ok(const struct player *p, const struct object *obj);
 bool ignore_known_item_ok(const struct player *p, const struct object *obj);
-void ignore_drop(struct player *p);
 const char *ignore_name_for_type(ignore_type_t type);
 
 extern uint8_t ignore_level[];

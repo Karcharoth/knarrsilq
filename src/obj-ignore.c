@@ -61,6 +61,7 @@ static quality_ignore_struct quality_mapping[] =
 	{ ITYPE_RING,					TV_RING,		"" },
 	{ ITYPE_AMULET,					TV_AMULET,		"" },
 	{ ITYPE_LIGHT, 					TV_LIGHT, 		"" },
+	{ ITYPE_CHEST,					TV_CHEST,		"" },
 };
 
 
@@ -78,9 +79,9 @@ quality_name_struct quality_choices[] =
 quality_name_struct quality_values[IGNORE_MAX] =
 {
 	{ IGNORE_NONE,				"no ignore" },
-	{ IGNORE_BAD,				"bad" },
+	{ IGNORE_BAD,				"cursed (has no effect)" },
 	{ IGNORE_AVERAGE,			"average" },
-	{ IGNORE_GOOD,				"good" },
+	{ IGNORE_GOOD,				"good (same as average)" },
 	{ IGNORE_ALL,				"non-artifact" },
 };
 
@@ -160,44 +161,23 @@ const char *get_autoinscription(struct object_kind *kind, bool aware)
 }
 
 /**
- * Put an autoinscription on an object
+ * Put an autoinscription on an object, replacing any other inscription
  */
 int apply_autoinscription(struct player *p, struct object *obj)
 {
-	char o_name[80];
-	bool aware = obj->kind->aware;
-	const char *note = obj ? get_autoinscription(obj->kind, aware) : NULL;
-
-	/* Remove unaware inscription if aware */
-	if (aware && quark_str(obj->note) && quark_str(obj->kind->note_unaware) &&
-		streq(quark_str(obj->note), quark_str(obj->kind->note_unaware)))
-		obj->note = 0;
+	const char *note = obj ? get_autoinscription(obj->kind, obj->kind->aware)
+		: NULL;
+	const char *existing = obj ? quark_str(obj->note) : NULL;
 
 	/* No note - don't inscribe */
 	if (!note)
 		return 0;
 
 	/* Don't re-inscribe if it's already inscribed */
-	if (obj->note)
+	if (existing && streq(note, existing))
 		return 0;
 
-	/* Don't inscribe unless the player is carrying it */
-	if (!object_is_carried(p, obj))
-		return 0;
-
-	/* Don't inscribe if ignored */
-	if (ignore_item_ok(p, obj))
-		return 0;
-
-	/* Get an object description */
-	object_desc(o_name, sizeof(o_name), obj, ODESC_PREFIX | ODESC_FULL, p);
-
-	if (note[0] != 0)
-		obj->note = quark_add(note);
-	else
-		obj->note = 0;
-
-	msg("You autoinscribe %s.", o_name);
+	obj->note = note[0] ? quark_add(note) : 0;
 
 	return 1;
 }
@@ -250,6 +230,44 @@ int add_autoinscription(int16_t kind, const char *inscription, bool aware)
 
 
 /**
+ * Remove an object kind's autoinscription for the given awareness, both from
+ * the kind and from every object of the kind inscribed with it
+ */
+void obliterate_autoinscription(struct player *p, struct object_kind *kind,
+		bool aware)
+{
+	const char *note = get_autoinscription(kind, aware);
+	struct object *obj;
+	int i;
+
+	if (!note)
+		return;
+
+	/* Objects in the dungeon */
+	for (i = 1; cave && (i < cave->obj_max); i++) {
+		obj = cave->objects[i];
+		if (obj && (obj->kind == kind) && obj->note &&
+				streq(note, quark_str(obj->note)))
+			obj->note = 0;
+	}
+
+	/* Objects in the pack */
+	for (obj = p->gear; obj; obj = obj->next) {
+		if (object_is_equipped(p->body, obj) || object_is_in_quiver(p, obj))
+			continue;
+		if ((obj->kind == kind) && obj->note &&
+				streq(note, quark_str(obj->note)))
+			obj->note = 0;
+	}
+
+	if (aware)
+		kind->note_aware = 0;
+	else
+		kind->note_unaware = 0;
+}
+
+
+/**
  * Put an autoinscription on all objects on the floor beneath the player
  */
 void autoinscribe_ground(struct player *p)
@@ -262,15 +280,32 @@ void autoinscribe_ground(struct player *p)
 }
 
 /**
- * Put an autoinscription on all the player's carried objects
+ * Put an autoinscription on all objects in the dungeon
+ */
+void autoinscribe_dungeon(struct player *p)
+{
+	int i;
+
+	for (i = 1; cave && (i < cave->obj_max); i++) {
+		if (cave->objects[i])
+			apply_autoinscription(p, cave->objects[i]);
+	}
+}
+
+/**
+ * Put an autoinscription on all the objects in the player's pack, leaving
+ * the equipment and quiver alone
  */
 void autoinscribe_pack(struct player *p)
 {
 	struct object *obj;
 
 	/* Autoinscribe each object in the inventory */
-	for (obj = p->gear; obj; obj = obj->next)
+	for (obj = p->gear; obj; obj = obj->next) {
+		if (object_is_equipped(p->body, obj) || object_is_in_quiver(p, obj))
+			continue;
 		apply_autoinscription(p, obj);
+	}
 }
 
 /**
@@ -339,75 +374,18 @@ bool ego_has_ignore_type(struct ego_item *ego, ignore_type_t itype)
 
 
 /**
- * Small helper function to see how an object trait compares to the one
- * in its base type.
- *
- * If the base type provides a positive bonus, we'll use that. Otherwise, we'll
- * use zero (players don't consider an item with a positive bonus to be bad
- * even if the base kind has a higher positive bonus).
- */
-static int cmp_object_trait(int bonus, int base)
-{
-	int amt = base;
-	if (amt > 0) amt = 0;
-	return CMP(bonus, amt);
-}
-
-/**
- * Small helper function to see if an item seems good, bad or average based on
- * to_h, to_d and to_a.
- *
- * The sign of the return value announces if the object is bad (negative),
- * good (positive) or average (zero).
- */
-static int is_object_good(const struct object *obj)
-{
-	int good = 0;
-	good += cmp_object_trait(obj->att, obj->kind->att);
-	good += cmp_object_trait(obj->dd, obj->kind->dd);
-	good += cmp_object_trait(obj->ds, obj->kind->ds);
-	good += cmp_object_trait(obj->evn, obj->kind->evn);
-	good += cmp_object_trait(obj->pd, obj->kind->pd);
-	good += cmp_object_trait(obj->ps, obj->kind->ps);
-	return good;
-}
-
-
-/**
  * Determine the ignore level of an object
  *
- * The main point is when the value is undetermined given current info,
- * return the maximum possible value.
+ * An identified object is "average" unless it is a special item or an
+ * artifact; unknown objects get the maximum value.
  */
 uint8_t ignore_level_of(const struct object *obj)
 {
-	uint8_t value = 0;
-
-	/* Now just do bad, average, good, ego */
-	if (object_is_known(obj)) {
-		int isgood = is_object_good(obj);
-
-		/* Values for items not egos or artifacts, may be updated */
-		if (isgood > 0) {
-			value = IGNORE_GOOD;
-		} else if (isgood < 0) {
-			value = IGNORE_BAD;
-		} else {
-			value = IGNORE_AVERAGE;
-		}
-
-		if (obj->ego)
-			value = IGNORE_ALL;
-		else if (obj->artifact)
-			value = IGNORE_MAX;
-	} else {
-		if (object_is_known(obj) && !obj->artifact)
-			value = IGNORE_ALL;
-		else
-			value = IGNORE_MAX;
-	}
-
-	return value;
+	if (!object_is_known(obj) || obj->artifact)
+		return IGNORE_MAX;
+	if (obj->ego)
+		return IGNORE_ALL;
+	return IGNORE_AVERAGE;
 }
 
 /**
@@ -468,63 +446,42 @@ void kind_ignore_when_unaware(struct object_kind *kind)
 
 
 /**
- * Determines if an object is already ignored.
+ * Determines if an object is ignored: its kind is ignored and known.
+ * Artifacts are never ignored.
  */
 bool object_is_ignored(const struct object *obj)
 {
-
-	/* Objects that aren't yet known can't be ignored */
-	if (!object_is_known(obj) && !(obj->notice & OBJ_NOTICE_SENSE))
+	if (obj->artifact || !object_flavor_is_aware(obj))
 		return false;
 
-	/* Do ignore individual objects that marked ignore */
-	if (obj->notice & OBJ_NOTICE_IGNORE)
-		return true;
-
-	/* Don't ignore artifacts unless marked to be ignored */
-	if (obj->artifact ||
-		check_for_inscrip(obj, "!k") || check_for_inscrip(obj, "!*"))
-		return false;
-
-	return object_matches_ignore(obj);
+	return obj->kind->ignore ? true : false;
 }
 
 /**
- * Determines if the ignore settings would ignore an object, leaving aside
- * the exemption of artifacts and of items inscribed not to be ignored.
+ * Determines whether the identify effect squelches an object, by its special
+ * type or by the quality setting of its ignore type.  Squelching fails on an
+ * artifact or an inscribed object.
  */
-bool object_matches_ignore(const struct object *obj)
+enum squelch_result object_squelch_on_identify(const struct object *obj)
 {
-	uint8_t type;
+	uint8_t type = ignore_type_of(obj);
+	uint8_t level;
 
-	/* Objects that aren't yet known can't be ignored */
-	if (!object_is_known(obj) && !(obj->notice & OBJ_NOTICE_SENSE))
-		return false;
-
-	/* Do ignoring by kind */
-	if (object_flavor_is_aware(obj) ?
-		 kind_is_ignored_aware(obj->kind) :
-		 kind_is_ignored_unaware(obj->kind))
-		return true;
-
-	type = ignore_type_of(obj);
 	if (type == ITYPE_MAX)
-		return false;
+		return SQUELCH_NO;
 
-	/* Ignore ego items if known */
-	if (obj->ego && object_is_known(obj) && ego_is_ignored(obj->ego->eidx,type))
-		return true;
+	/* Ignored special items */
+	if (obj->ego && ego_is_ignored(obj->ego->eidx, type))
+		return obj->note ? SQUELCH_FAILED : SQUELCH_YES;
 
-	/* Ignore items known not to be artifacts */
-	if (object_is_known(obj) && !obj->artifact &&
-		ignore_level[type] == IGNORE_ALL)
-		return true;
+	/* Quality */
+	level = ignore_level[type];
+	if (level == IGNORE_NONE)
+		return SQUELCH_NO;
+	if ((level != IGNORE_ALL) && (ignore_level_of(obj) > level))
+		return SQUELCH_NO;
 
-	/* Get result based on the feeling and the ignore_level */
-	if (ignore_level_of(obj) <= ignore_level[type])
-		return true;
-	else
-		return false;
+	return (obj->artifact || obj->note) ? SQUELCH_FAILED : SQUELCH_YES;
 }
 
 /**
@@ -532,9 +489,6 @@ bool object_matches_ignore(const struct object *obj)
  */
 bool ignore_item_ok(const struct player *p, const struct object *obj)
 {
-	if (p->unignoring)
-		return false;
-
 	return object_is_ignored(obj);
 }
 
@@ -548,74 +502,9 @@ bool ignore_known_item_ok(const struct player *p, const struct object *obj)
 {
 	struct object *base_obj = cave->objects[obj->oidx];
 
-	if (p->unignoring)
-		return false;
-
 	/* Get the real object and check its ignore properties */
 	assert(base_obj);
 	return object_is_ignored(base_obj);
-}
-
-/**
- * Drop all {ignore}able items.
- */
-void ignore_drop(struct player *p)
-{
-	struct object *obj;
-
-	/* Scan through the slots backwards */
-	for (obj = gear_last_item(p); obj; obj = obj->prev) {
-		/* Skip non-objects and unignoreable objects */
-		assert(obj->kind);
-		if (!ignore_item_ok(p, obj)) continue;
-
-		/* Check for !d (no drop) inscription */
-		if (!check_for_inscrip(obj, "!d") && !check_for_inscrip(obj, "!*")) {
-			struct command *drop_cmd;
-
-			/* Confirm the drop if the item is equipped. */
-			if (object_is_equipped(p->body, obj)) {
-				if (!verify_object("Really take off and drop", obj, p)) {
-					/* Hack - inscribe the item with !d to prevent repeated
-					 * confirmations. */
-					const char *inscription = quark_str(obj->note);
-
-					if (inscription == NULL) {
-						obj->note = quark_add("!d");
-					} else {
-						char buffer[1024];
-						my_strcpy(buffer, inscription, sizeof(buffer));
-						my_strcat(buffer, "!d", sizeof(buffer));
-						obj->note = quark_add(buffer);
-					}
-
-					continue;
-				}
-			}
-
-			/* We're allowed to drop it. */
-			p->upkeep->dropping = true;
-			cmdq_push(CMD_DROP);
-			drop_cmd = cmdq_peek();
-			assert(drop_cmd);
-			cmd_set_arg_item(drop_cmd, "item", obj);
-			cmd_set_arg_number(drop_cmd, "quantity",
-				obj->number);
-			/*
-			 * This drop is a side effect:  whatever
-			 * command triggered it will be the target
-			 * for CMD_REPEAT rather than repeating the
-			 * drop.
-			 */
-			drop_cmd->is_background_command = true;
-		}
-	}
-
-	/* Update the gear */
-	p->upkeep->update |= (PU_INVEN);
-
-	/* Combine/reorder the pack */
-	p->upkeep->notice |= (PN_COMBINE);
 }
 
 /**

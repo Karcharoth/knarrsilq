@@ -95,6 +95,7 @@ void map_info(struct loc grid, struct grid_data *g)
 	g->first_art = NULL;
 	g->trap = NULL;
 	g->multiple_objects = false;
+	g->ignored_only = false;
 	g->glow = false;
 	g->lighting = LIGHTING_LIT;
 
@@ -163,9 +164,14 @@ void map_info(struct loc grid, struct grid_data *g)
 
 	/* Objects */
 	for (obj = square_object(cave, grid); obj; obj = obj->next) {
-		if (!obj->marked || ignore_known_item_ok(player, obj)) {
+		if (obj->marked && !g->first_kind &&
+				ignore_known_item_ok(player, obj)) {
+			/* Shown only if all the items are ignored */
+			g->ignored_only = true;
+		} else if (!obj->marked || ignore_known_item_ok(player, obj)) {
 			/* Item stays hidden */
 		} else if (!g->first_kind) {
+			g->ignored_only = false;
 			g->first_kind = obj->kind;
 			g->first_art = obj->artifact;
 			g->glow = weapon_glows(obj, 0);

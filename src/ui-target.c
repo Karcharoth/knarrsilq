@@ -168,11 +168,6 @@ void target_display_help(bool monster, bool object, bool free)
 {
 	/* Determine help location */
 	int wid, hgt, help_loc;
-	int mode = OPT(player, angband_keyset) ? KEYMAP_MODE_ANGBAND :
-		KEYMAP_MODE_ORIG;
-	if (OPT(player, hjkl_movement)) {
-		mode |= KEYMAP_MODE_ROGUE;
-	}
 	Term_get_size(&wid, &hgt);
 	help_loc = hgt - HELP_HEIGHT;
 	
@@ -214,23 +209,6 @@ void target_display_help(bool monster, bool object, bool free)
 		text_out(" '");
 		text_out_c(COLOUR_L_GREEN, "t");
 		text_out("' targets selection.");
-	}
-
-	if (object) {
-		unsigned char key = cmd_lookup_key(CMD_IGNORE, mode);
-		char label[3];
-
-		if (KTRL(key) == key) {
-			label[0] = '^';
-			label[1] = UN_KTRL(key);
-			label[2] = '\0';
-		} else {
-			label[0] = key;
-			label[1] = '\0';
-		}
-		text_out(" '");
-		text_out_c(COLOUR_L_GREEN, "%s", label);
-		text_out("' ignores selection.");
 	}
 
 	/* Reset */
@@ -1130,18 +1108,6 @@ static void load_path(uint16_t path_n, struct loc *path_g, wchar_t *c, int *a)
 }
 
 /**
- * Return true if the object pile contains the player's tracked object
- */
-static bool pile_is_tracked(const struct object *obj) {
-	for (const struct object *o = obj; o != NULL; o = o->next) {
-		if (player->upkeep->object == o) {
-			return true;
-		}
-	}
-	return false;
-}
-
-/**
  * Return true if the object pile contains at least 1 known item
  */
 static bool pile_has_known(const struct object *obj) {
@@ -1205,22 +1171,15 @@ bool target_set_interactive(int mode, struct loc grid, int range)
 
 	int wid, hgt, help_prompt_loc;
 	int adjusted_range = range ? range : z_info->max_range;
-	int key_mode = OPT(player, angband_keyset) ? KEYMAP_MODE_ANGBAND :
-		KEYMAP_MODE_ORIG;
 
 	bool done = false;
 	bool show_interesting = true;
 	bool help = false;
-	keycode_t ignore_key;
 
 	/* These are used for displaying the path to the target */
 	wchar_t *path_char = mem_zalloc(adjusted_range * sizeof(wchar_t));
 	int *path_attr = mem_zalloc(adjusted_range * sizeof(int));
 
-	if (OPT(player, hjkl_movement)) {
-		key_mode |= KEYMAP_MODE_ROGUE;
-	}
-	ignore_key = cmd_lookup_key(CMD_IGNORE, key_mode);
 
 	/* If we haven't been given an initial location, start on the
 	   player, otherwise  honour it by going into "free targetting" mode. */
@@ -1436,18 +1395,6 @@ bool target_set_interactive(int mode, struct loc grid, int range)
 			cmdq_push(CMD_PATHFIND);
 			cmd_set_arg_point(cmdq_peek(), "point", grid);
 			done = true;
-
-		} else if (event_is_key(press, ignore_key)) {
-			/* Ignore the tracked object, set by target_set_interactive_aux() */
-			if (!(mode & TARGET_KILL)
-					&& pile_is_tracked(square_object(cave, grid))) {
-				textui_cmd_ignore_menu(player->upkeep->object);
-				handle_stuff(player);
-
-				/* Recalculate interesting grids */
-				point_set_dispose(targets);
-				targets = target_get_monsters(mode, NULL, true);
-			}
 
 		} else if (event_is_key(press, '?')) {
 			/* Toggle help text */

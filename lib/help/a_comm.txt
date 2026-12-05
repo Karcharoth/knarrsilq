@@ -41,7 +41,7 @@ combination and does not pass it on):
   d    Drop an item                    D    Disarm a trap
   e    List equipped items             E    Eat some food
   f    Fire from first quiver          F    Fire from second quiver
-  g    Get objects on floor            G    Ignore an item
+  g    Get objects on floor            G    -
   h    -                               H    -
   i    List contents of pack           I    Inspect an item
   j    -                               J    -
@@ -50,7 +50,7 @@ combination and does not pass it on):
   m    Fire at nearest target          M    Display map of entire level
   n    Repeat previous command         N    -
   o    Open a door or chest            O    -
-  p    Blow a horn                     P    Toggle ignoring/unignoring
+  p    Blow a horn                     P    -
   q    Quaff a potion                  Q    Kill character & quit
   r    -                               R    Rest for a period
   s    Stand still                     S    Toggle stealth mode

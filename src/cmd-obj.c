@@ -72,6 +72,44 @@ static int check_devices(struct object *obj)
  */
 
 /**
+ * Name two objects of a kind, as in "Potions of Healing"
+ */
+static void kind_plural_name(char *buf, size_t max, struct object_kind *kind)
+{
+	struct object body = OBJECT_NULL;
+
+	object_prep(&body, kind, 0, MINIMISE);
+	body.number = 2;
+	object_desc(buf, max, &body, ODESC_BASE, player);
+	object_wipe(&body);
+}
+
+/**
+ * Remove an object's inscription, offering to remove its kind's
+ * autoinscription too
+ */
+static void uninscribe(struct object *obj)
+{
+	obj->note = 0;
+
+	if (!kf_has(obj->kind->kind_flags, KF_INSTA_ART) &&
+			get_autoinscription(obj->kind, obj->kind->aware)) {
+		char name[80], prompt[160];
+
+		kind_plural_name(name, sizeof(name), obj->kind);
+		strnfmt(prompt, sizeof(prompt),
+			"Remove automatic inscription for %s? ", name);
+		if (get_check(prompt))
+			obliterate_autoinscription(player, obj->kind, obj->kind->aware);
+	}
+
+	msg("Inscription removed.");
+
+	player->upkeep->notice |= (PN_COMBINE | PN_IGNORE);
+	player->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
+}
+
+/**
  * Remove inscription
  */
 void do_cmd_uninscribe(struct command *cmd)
@@ -86,11 +124,7 @@ void do_cmd_uninscribe(struct command *cmd)
 			/* Choice */ USE_EQUIP | USE_INVEN | USE_QUIVER | USE_FLOOR) != CMD_OK)
 		return;
 
-	obj->note = 0;
-	msg("Inscription removed.");
-
-	player->upkeep->notice |= (PN_COMBINE | PN_IGNORE);
-	player->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
+	uninscribe(obj);
 }
 
 /**
@@ -122,7 +156,27 @@ void do_cmd_inscribe(struct command *cmd)
 			prompt, "Inscribe with what? ") != CMD_OK)
 		return;
 
+	/* An empty inscription uninscribes */
+	if (!str[0]) {
+		uninscribe(obj);
+		return;
+	}
+
 	obj->note = quark_add(str);
+
+	/* Offer to inscribe every object of the kind */
+	if (!kf_has(obj->kind->kind_flags, KF_INSTA_ART)) {
+		char name[80];
+
+		kind_plural_name(name, sizeof(name), obj->kind);
+		strnfmt(prompt, sizeof(prompt),
+			"Automatically inscribe all %s with '%s'? ", name, str);
+		if (get_check(prompt)) {
+			add_autoinscription(obj->kind->kidx, str, obj->kind->aware);
+			autoinscribe_pack(player);
+			autoinscribe_dungeon(player);
+		}
+	}
 
 	player->upkeep->notice |= (PN_COMBINE | PN_IGNORE);
 	player->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
@@ -134,7 +188,7 @@ void do_cmd_inscribe(struct command *cmd)
  */
 void do_cmd_autoinscribe(struct command *cmd)
 {
-	autoinscribe_ground(player);
+	autoinscribe_dungeon(player);
 	autoinscribe_pack(player);
 
 	player->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
@@ -756,7 +810,7 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 				if (get_string("Autoinscription: ", tmp, sizeof(tmp))) {
 					add_autoinscription(work_obj->kind->kidx,
 						tmp[0] ? tmp : NULL, false);
-					autoinscribe_ground(player);
+					autoinscribe_dungeon(player);
 					autoinscribe_pack(player);
 				}
 			}

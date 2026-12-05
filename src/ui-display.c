@@ -1008,21 +1008,6 @@ static size_t prt_tmd(int row, int col)
 }
 
 /**
- * Print "unignoring" status
- */
-static size_t prt_unignore(int row, int col)
-{
-	if (player->unignoring) {
-		const char *str = "Unignoring";
-		put_str(str, row, col);
-		return strlen(str) + 1;
-	}
-
-	return 0;
-}
-
-
-/**
  * Prints depth in stat area
  */
 static size_t prt_depth(int row, int col)
@@ -1045,7 +1030,7 @@ static size_t prt_depth(int row, int col)
 typedef size_t status_f(int row, int col);
 
 static status_f *status_handlers[] =
-{ prt_light, prt_unignore, prt_state, prt_tmd, prt_terrain, prt_depth };
+{ prt_light, prt_state, prt_tmd, prt_terrain, prt_depth };
 
 
 static void update_statusline_aux(int row, int col)

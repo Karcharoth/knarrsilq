@@ -243,6 +243,18 @@ void player_pickup_item(struct player *p, struct object *obj, bool menu)
 	/* Always know what's on the floor */
 	square_know_pile(cave, p->grid);
 
+	/* Delete ignored objects (which are never artifacts) */
+	current = square_object(cave, p->grid);
+	while (current) {
+		struct object *next = current->next;
+
+		if (ignore_item_ok(p, current)) {
+			if (current == obj) obj = NULL;
+			square_delete_object(cave, p->grid, current, true, true);
+		}
+		current = next;
+	}
+
 	/* Nothing else to pick up -- return */
 	if (!square_object(cave, p->grid)) {
 		mem_free(floor_list);

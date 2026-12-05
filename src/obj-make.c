@@ -24,6 +24,7 @@
 #include "init.h"
 #include "obj-chest.h"
 #include "obj-gear.h"
+#include "obj-ignore.h"
 #include "obj-knowledge.h"
 #include "obj-make.h"
 #include "obj-pile.h"
@@ -1568,13 +1569,13 @@ struct object *make_object(struct chunk *c, int lev, bool good, bool great,
 		new_obj->number = damroll(2, 40);
 	}
 
-	/* Damaged items get no magic */
-	if (drop && drop_is(drop, "damaged")) {
-		return new_obj;
+	/* Apply magic, except to damaged items */
+	if (!drop || !drop_is(drop, "damaged")) {
+		apply_magic(new_obj, lev, true, good, great);
 	}
 
-	/* Apply magic */
-	apply_magic(new_obj, lev, true, good, great);
+	/* Apply the autoinscription, if any */
+	apply_autoinscription(player, new_obj);
 
 	return new_obj;
 }

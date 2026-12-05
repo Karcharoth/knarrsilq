@@ -825,18 +825,29 @@ bool effect_handler_IDENTIFY(effect_handler_context_t *context)
 		msg("%s: %s (%c).", where, o_name, gear_to_label(player, obj));
 	} else {
 		const char *label = "";
+		enum squelch_result squelch = object_squelch_on_identify(obj);
 
-		/* Ignoring fails on an artifact or an item inscribed against it */
-		if (ignore_item_ok(player, obj)) {
+		/* Squelching fails on an artifact or an inscribed item */
+		if (squelch == SQUELCH_YES) {
 			label = "(Squelched)";
-		} else if (!player->unignoring && object_matches_ignore(obj)) {
+		} else if (squelch == SQUELCH_FAILED) {
 			label = "(Squelch Failed)";
 		}
 		if (object_is_carried(player, obj)) {
 			msg("In your pack: %s (%c).  %s", o_name,
 				gear_to_label(player, obj), label);
+			if (squelch == SQUELCH_YES) {
+				bool none_left = false;
+				struct object *gone = gear_object_for_use(player, obj,
+					obj->number, false, &none_left);
+
+				object_delete(cave, &gone);
+			}
 		} else {
 			msg("On the ground: %s.  %s", o_name, label);
+			if (squelch == SQUELCH_YES) {
+				square_delete_object(cave, obj->grid, obj, true, true);
+			}
 		}
 	}
 

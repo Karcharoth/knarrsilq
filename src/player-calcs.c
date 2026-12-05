@@ -1352,10 +1352,9 @@ void notice_stuff(struct player *p)
 	/* Notice stuff */
 	if (!p->upkeep->notice) return;
 
-	/* Deal with ignore stuff */
+	/* Ignored objects are left where they are */
 	if (p->upkeep->notice & PN_IGNORE) {
 		p->upkeep->notice &= ~(PN_IGNORE);
-		ignore_drop(p);
 	}
 
 	/* Combine the pack */

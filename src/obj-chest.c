@@ -646,15 +646,13 @@ bool do_cmd_open_chest(struct loc grid, struct object *obj)
 		/* Let the Chest drop items */
 		chest_death(grid, obj);
 
-		/* Ignore chest if autoignore calls for it */
-		player->upkeep->notice |= PN_IGNORE;
+		/* Squelch the chest if the option calls for it */
+		if (OPT(player, squelch_opened_chests)) {
+			square_delete_object(cave, grid, obj, true, true);
+			msg("Chest squelched after it was opened.");
+			return more;
+		}
 	}
-
-	/* Empty chests were always ignored in ignore_item_okay so we
-	 * might as well ignore it here
-	 */
-	if (obj->pval == 0)
-		obj->notice |= OBJ_NOTICE_IGNORE;
 
 	/* Redraw chest, to be on the safe side (it may have been ignored) */
 	square_light_spot(cave, grid);

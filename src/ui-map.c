@@ -241,6 +241,10 @@ void grid_data_as_text(struct grid_data *g, int *ap, wchar_t *cp, int *tap,
 		}
 		if (g->rage && (use_graphics == GRAPHICS_NONE
 				|| !(a & 0x80))) a = COLOUR_RED;
+	} else if (g->ignored_only && !g->hallucinate) {
+		/* Only ignored items: a violet floor symbol */
+		c = feat_x_char[g->lighting][FEAT_FLOOR];
+		if (use_graphics == GRAPHICS_NONE) a = COLOUR_VIOLET;
 	}
 
 	/* Handle monsters, the player and trap borders */

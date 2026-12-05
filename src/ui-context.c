@@ -73,7 +73,6 @@ enum context_menu_value_e {
 	MENU_VALUE_MESSAGES,
 	MENU_VALUE_OBJECTS,
 	MENU_VALUE_MONSTERS,
-	MENU_VALUE_TOGGLE_IGNORED,
 	MENU_VALUE_OPTIONS,
 	MENU_VALUE_HELP,
 };
@@ -108,13 +107,6 @@ static int context_menu_player_2(int mx, int my)
 	menu_dynamic_add_label(m, "Show Object List", ']', MENU_VALUE_OBJECTS,
 						   labels);
 
-	/* Ignore toggle has different keys, but we don't have a way to look them
-	 * up (see ui-game.c). */
-	menu_dynamic_add_label(m, "Toggle Ignored", 'K', MENU_VALUE_TOGGLE_IGNORED,
-						   labels);
-
-	ADD_LABEL("Ignore an item", CMD_IGNORE, MN_ROW_VALID);
-
 	cmdkey = (mode & KEYMAP_MODE_ANGBAND) ? '=' : 'O';
 	menu_dynamic_add_label(m, "Options", cmdkey, MENU_VALUE_OPTIONS, labels);
 	menu_dynamic_add_label(m, "Commands", '?', MENU_VALUE_HELP, labels);
@@ -143,17 +135,11 @@ static int context_menu_player_2(int mx, int my)
 		case MENU_VALUE_KNOWLEDGE:
 		case MENU_VALUE_MAP:
 		case MENU_VALUE_MESSAGES:
-		case MENU_VALUE_TOGGLE_IGNORED:
 		case MENU_VALUE_HELP:
 		case MENU_VALUE_MONSTERS:
 		case MENU_VALUE_OBJECTS:
 		case MENU_VALUE_OPTIONS:
 			allowed = true;
-			break;
-
-		case CMD_IGNORE:
-			cmdkey = cmd_lookup_key(selected, mode);
-			allowed = key_confirm_command(cmdkey);
 			break;
 
 		default:
@@ -180,14 +166,6 @@ static int context_menu_player_2(int mx, int my)
 			Term_keypress(KTRL('p'), 0);
 			break;
 
-		case CMD_IGNORE:
-			cmdkey = cmd_lookup_key(selected, mode);
-			Term_keypress(cmdkey, 0);
-			break;
-
-		case MENU_VALUE_TOGGLE_IGNORED:
-			Term_keypress('K', 0);
-			break;
 
 		case MENU_VALUE_HELP:
 			context_menu_command(mx, my);
@@ -704,9 +682,6 @@ int context_menu_object(struct object *obj)
 	if (obj_has_inscrip(obj))
 		ADD_LABEL("Uninscribe", CMD_UNINSCRIBE, MN_ROW_VALID);
 
-	ADD_LABEL( (object_is_ignored(obj) ? "Unignore" : "Ignore"), CMD_IGNORE,
-			   MN_ROW_VALID);
-
 	/* work out display region */
 	r.width = (int)menu_dynamic_longest_entry(m) + 3 + 2; /* +3 for tag,
 														   * 2 for pad */
@@ -760,7 +735,6 @@ int context_menu_object(struct object *obj)
 			textblock_free(tb);
 			return 2;
 
-		case CMD_IGNORE:
 		case CMD_WIELD:
 		case CMD_TAKEOFF:
 		case CMD_INSCRIBE:
@@ -789,13 +763,8 @@ int context_menu_object(struct object *obj)
 	if (!allowed)
 		return 1;
 
-	if (selected == CMD_IGNORE) {
-		/* ignore or unignore the item */
-		textui_cmd_ignore_menu(obj);
-	} else {
-		cmdq_push(selected);
-		cmd_set_arg_item(cmdq_peek(), "item", obj);
-	}
+	cmdq_push(selected);
+	cmd_set_arg_item(cmdq_peek(), "item", obj);
 
 	return 1;
 }

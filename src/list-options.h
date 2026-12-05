@@ -55,6 +55,8 @@ OP(show_flavors,          "Show flavors in object descriptions",
 INTERFACE, true)
 OP(know_monster_info,     "Know all monster info",
 INTERFACE, false)
+OP(squelch_opened_chests, "Squelch chests after opening",
+INTERFACE, false)
 OP(cheat_peek,            "Debug: Peek into object creation",
 CHEAT, false)
 OP(score_peek,            "Score: Peek into object creation",

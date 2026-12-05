@@ -199,10 +199,12 @@ void object_flavor_aware(struct player *p, struct object *obj)
 	/* Quit if no dungeon yet */
 	if (!cave) return;
 
-	/* Gain experience for identification, unless leaving the level */
+	/* Gain experience for identification, unless leaving the level, and
+	 * remove the autoinscription for the unknown kind */
 	if (!p->upkeep->generate_level) {
 		player_exp_gain(p, new_exp);
 		p->ident_exp += new_exp;
+		obliterate_autoinscription(p, obj->kind, false);
 	}
 
 	/* Some objects change tile on awareness, so update display for all

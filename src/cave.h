@@ -157,6 +157,7 @@ struct grid_data {
 	const struct artifact *first_art;	/* Artifact pointer for first item on the grid */
 	struct trap *trap;		/* Trap */
 	bool multiple_objects;	/* Is there more than one item there? */
+	bool ignored_only;		/* Are all the items there ignored? */
 
 	enum grid_light_level lighting; /* Light level */
 	bool in_view; 			/* Can the player can currently see the grid? */
