@@ -546,6 +546,8 @@ size_t object_desc(char *buf, size_t max, const struct object *obj,
 	if (mode & ODESC_COMBAT) {
 		if (tval_is_chest(obj))
 			end = obj_desc_chest(obj, buf, max, end);
+		else if ((obj->tval == TV_USELESS) && !obj->pval)
+			strnfcat(buf, max, &end, " (searched)");
 		else if (tval_is_light(obj))
 			end = obj_desc_light(obj, buf, max, end);
 

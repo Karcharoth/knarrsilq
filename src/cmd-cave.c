@@ -1494,6 +1494,9 @@ static void do_cmd_alter_aux(int dir)
 	} else if (o_chest_closed) {
 		/* Open chest */
 		more = do_cmd_open_chest(grid, o_chest_closed);
+	} else if (obj && (obj->tval == TV_USELESS)) {
+		/* Search skeleton */
+		search_skeleton(obj);
 	} else if (square_isopendoor(cave, grid)) {
 		/* Close door */
 		more = do_cmd_close_aux(grid);

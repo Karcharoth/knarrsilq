@@ -11,6 +11,9 @@
 #    This is shown to the user when the trap is triggered.
 # msg-save: save message
 #    This is shown to the user if the trap triggers but the player avoids it.
+# msg-bad: message when the trap takes hold
+# msg-resist: message when a leading TIMED_INC_CHECK effect is resisted
+#    (the rest of the trap's effects are then skipped)
 # msg-death: death message
 #    This is shown to the user if the trap kills the character.
 
@@ -22,17 +25,21 @@
 name:locked
 
 name:gas trap
-effect:TIMED_INC:CONFUSED
+effect:TIMED_INC_CHECK:CONFUSED
+effect:TIMED_INC_NO_RES:CONFUSED
 dice:4d4
 msg:A noxious vapour escapes from the chest!
+msg-resist:You resist the effects.
 
 name:gas trap
+effect:TIMED_INC_CHECK:STUN
 effect:DAMAGE
 dice:3d4
-effect:TIMED_INC:STUN
+effect:TIMED_INC_NO_RES:STUN
 dice:30d4
 msg:Acrid smoke pours from the chest!
 msg-bad:It fills your lungs and your mind reels.
+msg-resist:You resist the effects.
 msg-death:a trapped chest
 
 name:gas trap
@@ -41,16 +48,20 @@ dice:10d4
 msg:A noxious vapour escapes from the chest!
 
 name:poison needle
-effect:TIMED_INC:IMAGE
+effect:TIMED_INC_CHECK:IMAGE
+effect:TIMED_INC_NO_RES:IMAGE
 dice:80d4
 msg:A small needle has pricked you!
 msg-save:A small needle just misses you.
+msg-resist:You resist the effects!
 
 name:poison needle
+effect:TIMED_INC_CHECK:ENTRANCED
 effect:TIMED_SET:ENTRANCED
 dice:10d4
 msg:A small needle has pricked you!
 msg-save:A small needle just misses you.
+msg-resist:You resist the effects!
 
 name:poison needle
 effect:DRAIN_STAT:STR

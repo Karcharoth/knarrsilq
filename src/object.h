@@ -82,6 +82,7 @@ struct chest_trap {
 	char *msg;
 	char *msg_save;
 	char *msg_bad;
+	char *msg_resist;
 	char *msg_death;
 };
 

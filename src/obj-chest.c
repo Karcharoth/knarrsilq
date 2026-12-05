@@ -25,6 +25,7 @@
 #include "init.h"
 #include "mon-lore.h"
 #include "obj-chest.h"
+#include "obj-gear.h"
 #include "obj-ignore.h"
 #include "obj-knowledge.h"
 #include "obj-make.h"
@@ -32,6 +33,7 @@
 #include "obj-tval.h"
 #include "obj-util.h"
 #include "player-calcs.h"
+#include "player-quest.h"
 #include "player-timed.h"
 #include "player-util.h"
 
@@ -193,6 +195,15 @@ static enum parser_error parse_chest_trap_msg_bad(struct parser *p) {
     return PARSE_ERROR_NONE;
 }
 
+static enum parser_error parse_chest_trap_msg_resist(struct parser *p) {
+    struct chest_trap *t = parser_priv(p);
+
+	if (!t)
+		return PARSE_ERROR_MISSING_RECORD_HEADER;
+    t->msg_resist = string_append(t->msg_resist, parser_getstr(p, "text"));
+    return PARSE_ERROR_NONE;
+}
+
 static enum parser_error parse_chest_trap_msg_death(struct parser *p) {
     struct chest_trap *t = parser_priv(p);
 
@@ -211,6 +222,7 @@ struct parser *init_parse_chest_trap(void) {
 	parser_reg(p, "msg str text", parse_chest_trap_msg);
 	parser_reg(p, "msg-save str text", parse_chest_trap_msg_save);
 	parser_reg(p, "msg-bad str text", parse_chest_trap_msg_bad);
+	parser_reg(p, "msg-resist str text", parse_chest_trap_msg_resist);
 	parser_reg(p, "msg-death str text", parse_chest_trap_msg_death);
     return p;
 }
@@ -233,6 +245,7 @@ static void cleanup_chest_trap(void)
 		string_free(trap->msg);
 		string_free(trap->msg_save);
 		string_free(trap->msg_bad);
+		string_free(trap->msg_resist);
 		string_free(trap->msg_death);
 		free_effect(trap->effect);
 		trap = trap->next;
@@ -261,11 +274,12 @@ const char *chest_trap_name(const struct object *obj)
 
 	/* Non-zero value means there either were or are still traps */
 	if (trap_value < 0) {
-		return (trap_value == -1) ? "unlocked" : "disarmed";
+		return chest_trap_list[-trap_value] ? "disarmed" : "unlocked";
 	} else if (trap_value > 0) {
 		struct chest_trap *trap = chest_traps, *found = NULL;
+		uint8_t flags = chest_trap_list[trap_value];
 		while (trap) {
-			if (trap_value & trap->flag) {
+			if (trap->flag && (flags & trap->flag)) {
 				if (found) {
 					return "multiple traps";
 				}
@@ -276,6 +290,9 @@ const char *chest_trap_name(const struct object *obj)
 		if (found) {
 			return found->name;
 		}
+
+		/* No traps: the "locked" record */
+		return chest_traps->name;
 	}
 
 	return "empty";
@@ -294,7 +311,7 @@ bool is_trapped_chest(const struct object *obj)
 		return false;
 
 	/* Some chests simply don't have traps */
-	return (obj->pval == 1) ? false : true;
+	return chest_trap_list[obj->pval] != 0;
 }
 
 
@@ -425,6 +442,7 @@ static void chest_death(struct loc grid, struct object *chest)
 {
 	int number = 1, level;
 	struct drop *theme;
+	bool generated_an_item = false;
 
 	/* Zero pval means empty chest */
 	if (!chest->pval)
@@ -442,10 +460,12 @@ static void chest_death(struct loc grid, struct object *chest)
 	/* Drop some objects (non-chests) */
 	level = ABS(chest->pval);
 	theme = choose_chest_contents();
+	set_local_loot_generation(true);
 	while (number > 0) {
 		int quality = randint1(level);
-		struct object *treasure;
+		struct object *treasure = NULL;
 		bool good = false, great = false;
+		int tries = 0;
 
 		/* Determine quality */
 		if (strstr(chest->kind->name, "steel")) {
@@ -468,23 +488,30 @@ static void chest_death(struct loc grid, struct object *chest)
 			}
 		}
 
-		/* Sil sets a limit on number of tries; hoping that's not needed NRM */
-		treasure = make_object(cave, level, good, great, theme);
+		/* Make the object, giving up after 100 tries; chests can't hold chests */
+		while (!treasure && (tries++ < 100)) {
+			treasure = make_object(cave, level, good, great, theme);
+			if (treasure && tval_is_chest(treasure)) {
+				object_delete(cave, &treasure);
+			}
+		}
+		number--;
 		if (!treasure)
 			continue;
-		if (tval_is_chest(treasure)) {
-			object_delete(cave, &treasure);
-			continue;
-		}
 
 		treasure->origin = ORIGIN_CHEST;
 		treasure->origin_depth = chest->origin_depth;
 		drop_near(cave, &treasure, 0, grid, true, false);
-		number--;
+		generated_an_item = true;
 	}
+	set_local_loot_generation(false);
 
-	/* Chest is now empty */
+	/* Chest is now empty, and known */
 	chest->pval = 0;
+	object_know(chest);
+	if (!generated_an_item) {
+		msg("The chest is empty.");
+	}
 }
 
 
@@ -493,24 +520,29 @@ static void chest_death(struct loc grid, struct object *chest)
  */
 static void chest_trap(struct object *obj)
 {
+	/* Needles go off before gases */
+	static const uint8_t trap_order[] = {
+		CHEST_NEEDLE_HALLU, CHEST_NEEDLE_ENTRANCE, CHEST_NEEDLE_LOSE_STR,
+		CHEST_GAS_CONF, CHEST_GAS_STUN, CHEST_GAS_POISON
+	};
 	uint8_t flags; 
 	struct chest_trap *trap;
 	bool ident = false;
-	int old[TMD_MAX];
+	size_t i;
 
 	/* Ignore disarmed chests */
 	if (obj->pval <= 0) return;
-
-	/* Record current timed effect status */
-	memcpy(old, player->timed, TMD_MAX);
 
 	/* Get the flags */
 	assert(obj->pval < (int) N_ELEMENTS(chest_trap_list));
 	flags = chest_trap_list[obj->pval];
 
 	/* Apply trap effects */
-	for (trap = chest_traps; trap; trap = trap->next) {
-		if (flags & trap->flag) {
+	for (i = 0; i < N_ELEMENTS(trap_order); i++) {
+		for (trap = chest_traps; trap; trap = trap->next) {
+			if (trap->flag == trap_order[i]) break;
+		}
+		if (trap && (flags & trap->flag)) {
 			bool save = false;
 			if (trap->msg_save) {
 				int difficulty = player->state.stat_use[STAT_DEX] * 2;
@@ -526,14 +558,26 @@ static void chest_trap(struct object *obj)
 					msg(trap->msg);
 				}
 				if (trap->effect) {
-					effect_do(trap->effect, source_chest_trap(trap), obj,
-							  &ident, false, DIR_NONE, NULL);
-					/* Bit of a hack */
-					if (trap->msg_bad) {
-						if (player_timed_inc_happened(player, old, TMD_MAX)) {
+					struct effect *effect = trap->effect;
+					bool resisted = false;
+
+					/* A leading check decides whether the trap takes hold */
+					if (effect->index == EF_TIMED_INC_CHECK) {
+						resisted = !player_inc_check(player, effect->subtype,
+							false);
+						effect = effect->next;
+					}
+					if (resisted) {
+						if (trap->msg_resist) {
+							msg(trap->msg_resist);
+						}
+					} else {
+						if (trap->msg_bad) {
 							msg(trap->msg_bad);
-						} else {
-							msg("You resist the effects.");
+						}
+						if (effect) {
+							effect_do(effect, source_chest_trap(trap), obj,
+								&ident, false, DIR_NONE, NULL);
 						}
 					}
 				}
@@ -559,21 +603,6 @@ bool do_cmd_open_chest(struct loc grid, struct object *obj)
 	bool flag = true;
 	bool more = false;
 
-	/* Cause problems opening presents before Christmas day */
-	if (strstr(obj->kind->name, "present")) {
-		time_t c = time((time_t *)0);
-		struct tm *tp = localtime(&c);
-		
-		if ((tp->tm_mon == 11) && (tp->tm_mday >= 20) && (tp->tm_mday < 25)) {
-			if (get_check("Are you sure you wish to open your present before Christmas? ")) {
-				msg("You have a very bad feeling about this.");
-				player->cursed = true;
-			} else {
-				return false;
-			}
-		}
-	}
-
 	/* Attempt to unlock it */
 	if (obj->pval > 0) {
 		/* Get the score in favour (=perception) */
@@ -590,7 +619,10 @@ bool do_cmd_open_chest(struct loc grid, struct object *obj)
 
 		/* Penalize some conditions */
 		if (player->timed[TMD_BLIND] || no_light(player) ||
-			player->timed[TMD_CONFUSED] || player->timed[TMD_IMAGE]) {
+			player->timed[TMD_IMAGE]) {
+			difficulty += 5;
+		}
+		if (player->timed[TMD_CONFUSED]) {
 			difficulty += 5;
 		}
 
@@ -651,7 +683,10 @@ bool do_cmd_disarm_chest(struct object *obj)
 
 	/* Penalize some conditions */
 	if (player->timed[TMD_BLIND] || no_light(player) ||
-		player->timed[TMD_CONFUSED] || player->timed[TMD_IMAGE]) {
+		player->timed[TMD_IMAGE]) {
+		difficulty += 5;
+	}
+	if (player->timed[TMD_CONFUSED]) {
 		difficulty += 5;
 	}
 
@@ -660,7 +695,7 @@ bool do_cmd_disarm_chest(struct object *obj)
 
 	/* Must find the trap first. */
 	if (!object_is_known(obj) || ignore_item_ok(player, obj)) {
-		msg("I don't see any traps.");
+		msg("You don't see any traps.");
 	} else if (!is_trapped_chest(obj)) {
 		/* Already disarmed/unlocked or no traps */
 		msg("The chest is not trapped.");
@@ -681,4 +716,118 @@ bool do_cmd_disarm_chest(struct object *obj)
 
 	/* Result */
 	return more;
+}
+
+
+/**
+ * ------------------------------------------------------------------------
+ * Skeletons
+ * ------------------------------------------------------------------------ */
+/**
+ * Make a poor object for a skeleton: an arrow, a used torch, a cloak, some
+ * meat or a damaged item
+ */
+static struct object *make_poor_quality_object(void)
+{
+	struct object *obj = NULL;
+	struct object_kind *kind = NULL;
+	int roll = randint1(5);
+
+	if (roll == 1) {
+		kind = lookup_kind(TV_ARROW, lookup_sval(TV_ARROW, "Arrow"));
+	} else if (roll == 2) {
+		kind = lookup_kind(TV_LIGHT, lookup_sval(TV_LIGHT, "Wooden Torch"));
+	} else if (roll == 3) {
+		kind = lookup_kind(TV_CLOAK, lookup_sval(TV_CLOAK, "Cloak"));
+	} else if (roll == 4) {
+		kind = lookup_kind(TV_FOOD, lookup_sval(TV_FOOD,
+			"Strip of Dried Meat"));
+	}
+
+	if (kind) {
+		obj = object_new();
+		object_prep(obj, kind, player->depth, RANDOMISE);
+		if (roll == 2) {
+			obj->timeout = rand_range(400, 800);
+		}
+	} else {
+		obj = make_object(cave, player->depth, false, false,
+			lookup_drop("damaged"));
+	}
+
+	if (obj) {
+		object_know(obj);
+	}
+	return obj;
+}
+
+/**
+ * Search a skeleton for anything useful
+ */
+void search_skeleton(struct object *skeleton)
+{
+	struct object *find = NULL;
+	int roll = 0;
+
+	/* Searched already */
+	if (!skeleton->pval) return;
+
+	/* Elves carried better things than men, and orcs only rubbish */
+	if (skeleton->sval == lookup_sval(TV_USELESS, "Elf Skeleton")) {
+		roll = randint1(10);
+	} else if (skeleton->sval == lookup_sval(TV_USELESS, "Human Skeleton")) {
+		roll = randint1(10) + 5;
+	} else if (skeleton->sval == lookup_sval(TV_USELESS, "Orc Skeleton")) {
+		roll = 10;
+	}
+
+	set_local_loot_generation(true);
+	if ((roll >= 1) && (roll <= 4)) {
+		find = object_new();
+		object_prep(find, lookup_kind(TV_LIGHT,
+			lookup_sval(TV_LIGHT, "Mallorn Torch")), player->depth,
+			RANDOMISE);
+		find->timeout = rand_range(20, 50);
+	} else if (roll == 5) {
+		find = make_object(cave, player->depth, false, false,
+			lookup_drop("bow"));
+	} else if (roll == 6) {
+		find = make_object(cave, player->depth, false, false,
+			lookup_drop("cloak"));
+	} else if (roll == 7) {
+		find = make_object(cave, player->depth, false, false,
+			lookup_drop("boots"));
+	} else if (roll == 8) {
+		find = make_object(cave, player->depth, false, false,
+			lookup_drop("weapon"));
+	} else if (roll == 9) {
+		find = make_object(cave, player->depth, false, false,
+			lookup_drop("gloves"));
+	} else {
+		find = make_poor_quality_object();
+	}
+	set_local_loot_generation(false);
+
+	skeleton->pval = 0;
+
+	if (!find) {
+		msg("You failed to find anything among the bones.");
+		return;
+	}
+
+	msg("You find something among the bones!");
+	if (tval_is_ammo(find)) {
+		find->number = randint1(4) + 2;
+		msg("You gather up %d arrows.", find->number);
+	} else {
+		find->number = 1;
+	}
+	find->origin = ORIGIN_SKELETON;
+	find->origin_depth = convert_depth_to_origin(player->depth);
+
+	/* Carry it; a full pack overflows as usual */
+	inven_carry(player, find, true, true);
+
+	/* Break the truce if creatures see */
+	break_truce(player, false);
 }

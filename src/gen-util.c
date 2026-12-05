@@ -403,14 +403,17 @@ void place_item_near_player(struct chunk *c, struct player *p, int tval,
 void place_object(struct chunk *c, struct loc grid, int level, bool good,
 		bool great, uint8_t origin, struct drop *drop)
 {
-	struct object *new_obj;
+	struct object *new_obj = NULL;
 	bool dummy = true;
+	int tries = 0;
 
 	if (!square_in_bounds(c, grid)) return;
 	if (!square_canputitem(c, grid)) return;
 
-	/* Make an appropriate object */
-	new_obj = make_object(c, level, good, great, drop);
+	/* Make an appropriate object, trying until one is made */
+	while (!new_obj && (tries++ < 10000)) {
+		new_obj = make_object(c, level, good, great, drop);
+	}
 	if (!new_obj) return;
 	new_obj->origin = origin;
 	new_obj->origin_depth = convert_depth_to_origin(c->depth);

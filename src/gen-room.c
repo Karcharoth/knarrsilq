@@ -534,6 +534,9 @@ bool build_vault(struct chunk *c, struct loc centre, struct vault *v, bool flip)
 						/* Prepare the item */
 						object_prep(obj, kind, c->depth, RANDOMISE);
 
+						/* Not yet searched */
+						obj->pval = 1;
+
 						/* Drop it in the dungeon */
 						drop_near(c, &obj, 0, grid, false, false);
 					}
