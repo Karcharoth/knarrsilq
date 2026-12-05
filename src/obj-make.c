@@ -908,30 +908,29 @@ static bool kind_is_named(const struct object_kind *kind, int tval,
 static void apply_magic_jewellery(struct object *obj, int level)
 {
 	const struct object_kind *kind = obj->kind;
+	int d10 = randint1(10);
 
 	if (kind_is_named(kind, TV_RING, "Strength")) {
 		obj->modifiers[OBJ_MOD_STR] = (level + randint1(15)) / 20;
 	} else if (kind_is_named(kind, TV_RING, "Dexterity")) {
 		obj->modifiers[OBJ_MOD_DEX] = (level + randint1(15)) / 20;
 	} else if (kind_is_named(kind, TV_RING, "Accuracy")) {
-		obj->att = MAX((level + randint1(10)) / 9, 1);
+		obj->att = MAX((level + d10) / 9, 1);
 	} else if (kind_is_named(kind, TV_RING, "Protection")) {
 		obj->pd = 1;
-		obj->ps = (level + randint1(10)) / 14 + 1;
+		obj->ps = (level + d10) / 14 + 1;
 	} else if (kind_is_named(kind, TV_RING, "Evasion")) {
-		obj->evn = MAX((level + randint1(10)) / 9, 1);
+		obj->evn = MAX((level + d10) / 9, 1);
 	} else if (kind_is_named(kind, TV_RING, "Secrets")) {
-		obj->modifiers[OBJ_MOD_PERCEPTION] =
-			MAX((level + randint1(10)) / 9, 1);
+		obj->modifiers[OBJ_MOD_PERCEPTION] = MAX((level + d10) / 9, 1);
 	} else if (kind_is_named(kind, TV_RING, "Ered Luin")) {
-		obj->modifiers[OBJ_MOD_WILL] = (level + randint1(10)) / 20 + 1;
+		obj->modifiers[OBJ_MOD_WILL] = (level + d10) / 20 + 1;
 	} else if (kind_is_named(kind, TV_AMULET, "Constitution")) {
 		obj->modifiers[OBJ_MOD_CON] = (level + randint1(15)) / 20;
 	} else if (kind_is_named(kind, TV_AMULET, "Grace")) {
 		obj->modifiers[OBJ_MOD_GRA] = (level + randint1(15)) / 20;
 	} else if (kind_is_named(kind, TV_AMULET, "the Vigilant Eye")) {
-		obj->modifiers[OBJ_MOD_PERCEPTION] =
-			(level + randint1(10)) / 10 + 1;
+		obj->modifiers[OBJ_MOD_PERCEPTION] = (level + d10) / 10 + 1;
 	}
 }
 
