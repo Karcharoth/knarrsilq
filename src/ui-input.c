@@ -1692,13 +1692,42 @@ static bool textui_get_aim_dir(int *dp, int range)
 }
 
 /**
- * Show a block of text from the game on its own screen
+ * Show a block of text from the game on its own screen, a page at a time
  */
 static void textui_view_textblock(textblock *tb, const char *header)
 {
-	region area = { 0, 0, 0, 0 };
+	const wchar_t *text = textblock_text(tb);
+	const int *attrs = textblock_attrs(tb);
+	size_t *line_starts = NULL, *line_lengths = NULL;
+	size_t n_lines = textblock_calculate_lines(tb, &line_starts,
+		&line_lengths, 78);
+	size_t j, i;
+	int k = 2;
 
-	textui_textblock_show(tb, area, header);
+	screen_save();
+	Term_clear();
+	c_put_str(COLOUR_L_WHITE, header, 0, 1);
+	for (j = 0; j < n_lines; j++) {
+		for (i = 0; i < line_lengths[j]; i++) {
+			Term_putch(1 + i, k, attrs[line_starts[j] + i],
+				text[line_starts[j] + i]);
+		}
+		k++;
+
+		/* Page wrap */
+		if ((k == 21) && (j + 1 < n_lines)) {
+			c_put_str(COLOUR_L_WHITE, "(press any key)", k + 1, 1);
+			(void) inkey();
+			Term_clear();
+			c_put_str(COLOUR_L_WHITE, header, 0, 1);
+			k = 2;
+		}
+	}
+	c_put_str(COLOUR_L_WHITE, "(press any key)", k + 1, 1);
+	(void) inkey();
+	screen_load();
+	mem_free(line_starts);
+	mem_free(line_lengths);
 }
 
 /**

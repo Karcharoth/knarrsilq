@@ -472,7 +472,6 @@ void kind_ignore_when_unaware(struct object_kind *kind)
  */
 bool object_is_ignored(const struct object *obj)
 {
-	uint8_t type;
 
 	/* Objects that aren't yet known can't be ignored */
 	if (!object_is_known(obj) && !(obj->notice & OBJ_NOTICE_SENSE))
@@ -485,6 +484,21 @@ bool object_is_ignored(const struct object *obj)
 	/* Don't ignore artifacts unless marked to be ignored */
 	if (obj->artifact ||
 		check_for_inscrip(obj, "!k") || check_for_inscrip(obj, "!*"))
+		return false;
+
+	return object_matches_ignore(obj);
+}
+
+/**
+ * Determines if the ignore settings would ignore an object, leaving aside
+ * the exemption of artifacts and of items inscribed not to be ignored.
+ */
+bool object_matches_ignore(const struct object *obj)
+{
+	uint8_t type;
+
+	/* Objects that aren't yet known can't be ignored */
+	if (!object_is_known(obj) && !(obj->notice & OBJ_NOTICE_SENSE))
 		return false;
 
 	/* Do ignoring by kind */

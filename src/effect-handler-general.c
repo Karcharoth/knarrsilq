@@ -823,18 +823,21 @@ bool effect_handler_IDENTIFY(effect_handler_context_t *context)
 			equipped_item_slot(player->body, obj)), sizeof(where));
 		my_strcap(where);
 		msg("%s: %s (%c).", where, o_name, gear_to_label(player, obj));
-	} else if (object_is_carried(player, obj)) {
-		if (ignore_item_ok(player, obj)) {
-			msg("In your pack: %s (%c).  %s", o_name,
-				gear_to_label(player, obj), "(Squelched)");
-		} else {
-			msg("In your pack: %s (%c).", o_name,
-				gear_to_label(player, obj));
-		}
-	} else if (ignore_item_ok(player, obj)) {
-		msg("On the ground: %s.  %s", o_name, "(Squelched)");
 	} else {
-		msg("On the ground: %s.", o_name);
+		const char *label = "";
+
+		/* Ignoring fails on an artifact or an item inscribed against it */
+		if (ignore_item_ok(player, obj)) {
+			label = "(Squelched)";
+		} else if (!player->unignoring && object_matches_ignore(obj)) {
+			label = "(Squelch Failed)";
+		}
+		if (object_is_carried(player, obj)) {
+			msg("In your pack: %s (%c).  %s", o_name,
+				gear_to_label(player, obj), label);
+		} else {
+			msg("On the ground: %s.  %s", o_name, label);
+		}
 	}
 
 	return true;

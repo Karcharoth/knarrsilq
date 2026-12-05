@@ -171,12 +171,6 @@ void do_cmd_takeoff(struct command *cmd)
 
 	from_arm = (equipped_item_by_slot_name(player, "arm") == obj);
 	inven_takeoff(obj);
-	combine_pack(player);
-	pack_overflow(obj);
-	player->upkeep->energy_use = z_info->move_energy;
-
-	/* Store the action type */
-	player->previous_action[0] = ACTION_MISC;
 
 	/* A hand-and-a-half weapon is wielded more effectively now */
 	weapon = equipped_item_by_slot_name(player, "weapon");
@@ -187,6 +181,13 @@ void do_cmd_takeoff(struct command *cmd)
 		object_desc(o_name, sizeof(o_name), weapon, ODESC_BASE, player);
 		msg("You can now wield your %s more effectively.", o_name);
 	}
+
+	combine_pack(player);
+	pack_overflow(obj);
+	player->upkeep->energy_use = z_info->move_energy;
+
+	/* Store the action type */
+	player->previous_action[0] = ACTION_MISC;
 }
 
 
@@ -699,7 +700,7 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 			 * is used for messaging.
 			 */
 			if (!deduct_before) {
-				assert(!from_floor);
+				assert(!from_floor || use == USE_VOICE);
 				if (use == USE_CHARGE) {
 					obj->pval -= staff_charge_cost(player);
 					obj->used++;
@@ -753,8 +754,8 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 
 				if (note) my_strcpy(tmp, note, sizeof(tmp));
 				if (get_string("Autoinscription: ", tmp, sizeof(tmp))) {
-					add_autoinscription(work_obj->kind->kidx, tmp,
-						false);
+					add_autoinscription(work_obj->kind->kidx,
+						tmp[0] ? tmp : NULL, false);
 					autoinscribe_ground(player);
 					autoinscribe_pack(player);
 				}
