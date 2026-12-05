@@ -50,57 +50,37 @@ struct blow_info {
 
 /**
  * ------------------------------------------------------------------------
- * Data tables
- * ------------------------------------------------------------------------ */
-
-static const struct origin_type {
-	int type;
-	int args;
-	const char *desc;
-} origins[] = {
-	#define ORIGIN(a, b, c) { ORIGIN_##a, b, c },
-	#include "list-origins.h"
-	#undef ORIGIN
-};
-
-
-/**
- * ------------------------------------------------------------------------
  * List-writing utility code
  * ------------------------------------------------------------------------ */
 
 /**
- * Given an array of strings, as so:
- *  { "intelligence", "fish", "lens", "prime", "number" },
- *
- * ... output a list like "intelligence, fish, lens, prime, number.\n".
+ * Output a list as "a", "a and b" or "a, b, and c".
  */
 static void info_out_list(textblock *tb, const char *list[], size_t count)
 {
 	size_t i;
 
 	for (i = 0; i < count; i++) {
+		if (i != 0) {
+			textblock_append(tb, ((i == 1) && (i == count - 1)) ? " " : ", ");
+			if (i == count - 1)
+				textblock_append(tb, "and ");
+		}
 		textblock_append(tb, "%s", list[i]);
-		if (i != (count - 1)) textblock_append(tb, ", ");
 	}
-
-	textblock_append(tb, ".\n");
 }
 
-
 /**
- * Fills recepticle with all the elements that correspond to the given `list`.
+ * Output a sentence of an intro and a list, if the list is not empty.
  */
-static size_t element_info_collect(const bool list[], const char *recepticle[])
+static bool info_out_desc_list(textblock *tb, const char *intro,
+		const char *list[], size_t count)
 {
-	int i, count = 0;
-
-	for (i = 0; i < ELEM_MAX; i++) {
-		if (list[i])
-			recepticle[count++] = projections[i].name;
-	}
-
-	return count;
+	if (!count) return false;
+	textblock_append(tb, "%s", intro);
+	info_out_list(tb, list, count);
+	textblock_append(tb, ".  ");
+	return true;
 }
 
 
@@ -109,166 +89,223 @@ static size_t element_info_collect(const bool list[], const char *recepticle[])
  * Code that makes use of the data tables to describe aspects of an 
  * object's information
  * ------------------------------------------------------------------------ */
+static const char *stat_words[STAT_MAX] = {
+	"strength", "dexterity", "constitution", "grace"
+};
+
 /**
- * Describe stat modifications.
+ * Describe stat modifications: the raised stats, then the lowered ones, one
+ * sentence for each size of change.
  */
-static bool describe_stats(textblock *tb, const struct object *obj,
-						   oinfo_detail_t mode)
+static bool describe_stats(textblock *tb, const struct object *obj)
 {
-	size_t count = 0, i;
-	bool detail = false;
+	const char *descs[STAT_MAX];
+	bool done[STAT_MAX] = { false, false, false, false };
+	bool printed = false;
+	int sign, i, j;
 
-	/* Don't give exact plusses for faked ego items as each real one will
-	 * be different */
-	bool suppress_details = mode & (OINFO_EGO | OINFO_FAKE) ? true : false;
+	for (sign = 1; sign >= -1; sign -= 2) {
+		for (i = 0; i < STAT_MAX; i++) {
+			int val = obj->modifiers[OBJ_MOD_MIN_STAT + i];
+			int count = 0;
 
-	/* Fact of but not size of mods is known for egos and flavoured items
-	 * the player is aware of */
-	bool known_effect = false;
-	if (tval_can_have_flavor_k(obj->kind) && object_flavor_is_aware(obj)) {
-		known_effect = true;
-	}
+			if (done[i] || (val * sign <= 0)) continue;
 
-	/* Detail only for known objects */
-	if (object_is_known(obj)) {
-		detail = true;
-	}
+			/* Collect the stats changed by the same amount */
+			for (j = i; j < STAT_MAX; j++) {
+				if (obj->modifiers[OBJ_MOD_MIN_STAT + j] != val) continue;
+				descs[count++] = stat_words[j];
+				done[j] = true;
+			}
 
-	/* See what we've got */
-	for (i = 0; i < OBJ_MOD_MAX; i++) {
-		if (obj->modifiers[i]) {
-			count++;
+			if (count == STAT_MAX) {
+				textblock_append(tb, "It %s all your stats",
+					(val > 0) ? "increases" : "decreases");
+			} else {
+				textblock_append(tb, "It %s your ",
+					(val > 0) ? "increases" : "decreases");
+				info_out_list(tb, descs, count);
+			}
+			textblock_append(tb, " by %d.  ", ABS(val));
+			printed = true;
 		}
 	}
 
-	if (!count)
-		return false;
+	return printed;
+}
 
-	for (i = 0; i < OBJ_MOD_MAX; i++) {
-		const char *desc = lookup_obj_property(OBJ_PROPERTY_MOD, i)->name;
-		int val = obj->modifiers[i];
-		if (!val) continue;
+/**
+ * Describe skill, tunnelling and damage sides modifications.
+ */
+static bool describe_secondary(textblock *tb, const struct object *obj)
+{
+	static const struct {
+		int mod;
+		const char *name;
+	} secondary[] = {
+		{ OBJ_MOD_MELEE, "melee" },
+		{ OBJ_MOD_ARCHERY, "archery" },
+		{ OBJ_MOD_STEALTH, "stealth" },
+		{ OBJ_MOD_PERCEPTION, "perception" },
+		{ OBJ_MOD_WILL, "will" },
+		{ OBJ_MOD_SMITHING, "smithing" },
+		{ OBJ_MOD_SONG, "song" },
+		{ OBJ_MOD_TUNNEL, "tunneling" },
+		{ OBJ_MOD_DAMAGE_SIDES, "damage sides" },
+	};
+	const char *descs[N_ELEMENTS(secondary)];
+	bool done[N_ELEMENTS(secondary)] = { false };
+	bool printed = false;
+	size_t i, j;
 
-		/* Actual object */
-		if (detail && !suppress_details) {
-			int attr = (val > 0) ? COLOUR_L_GREEN : COLOUR_RED;
-			textblock_append_c(tb, attr, "%+i %s.\n", val, desc);
-		} else if (known_effect) {
-			/* Ego type or jewellery description */
-			textblock_append(tb, "Affects your %s\n", desc);
+	for (i = 0; i < N_ELEMENTS(secondary); i++) {
+		int val = obj->modifiers[secondary[i].mod];
+		size_t count = 0;
+
+		if (done[i] || !val) continue;
+
+		/* Collect the skills changed by the same amount */
+		for (j = i; j < N_ELEMENTS(secondary); j++) {
+			if (obj->modifiers[secondary[j].mod] != val) continue;
+			descs[count++] = secondary[j].name;
+			done[j] = true;
 		}
+
+		textblock_append(tb, "It %s your ", (val > 0) ? "improves" : "worsens");
+		info_out_list(tb, descs, count);
+		textblock_append(tb, " by %d.  ", ABS(val));
+		printed = true;
 	}
 
-	return true;
-}
-
-
-/**
- * Describe immunities, resistances and vulnerabilities granted by an object.
- */
-static bool describe_elements(textblock *tb,
-							  const struct element_info el_info[])
-{
-	const char *r_descs[ELEM_MAX];
-	const char *v_descs[ELEM_MAX];
-	size_t i, count;
-
-	bool list[ELEM_MAX], prev = false;
-
-	/* Resistances */
-	for (i = 0; i < ELEM_MAX; i++)
-		list[i] = (el_info[i].res_level == 1);
-	count = element_info_collect(list, r_descs);
-	if (count) {
-		textblock_append(tb, "Provides resistance to ");
-		info_out_list(tb, r_descs, count);
-		prev = true;
-	}
-
-	/* Vulnerabilities */
-	for (i = 0; i < ELEM_MAX; i++)
-		list[i] = (el_info[i].res_level == -1);
-	count = element_info_collect(list, v_descs);
-	if (count) {
-		textblock_append(tb, "Makes you vulnerable to ");
-		info_out_list(tb, v_descs, count);
-		prev = true;
-	}
-
-	return prev;
-}
-
-
-/**
- * Describe protections granted by an object.
- */
-static bool describe_protects(textblock *tb, const bitflag flags[OF_SIZE])
-{
-	const char *p_descs[OF_MAX];
-	int i, count = 0;
-
-	/* Protections */
-	for (i = 1; i < OF_MAX; i++) {
-		struct obj_property *prop = lookup_obj_property(OBJ_PROPERTY_FLAG, i);
-		if (!prop || (prop->subtype != OFT_PROT)) continue;
-		if (of_has(flags, prop->index)) {
-			p_descs[count++] = prop->desc;
-		}
-	}
-
-	if (!count)
-		return false;
-
-	textblock_append(tb, "Provides protection from ");
-	info_out_list(tb, p_descs, count);
-
-	return  true;
+	return printed;
 }
 
 /**
- * Describe elements an object ignores.
+ * Describe slays.
  */
-static bool describe_ignores(textblock *tb, const struct element_info el_info[])
+static bool describe_slays(textblock *tb, const struct object *obj)
 {
-	const char *descs[ELEM_MAX];
-	size_t i, count;
-	bool list[ELEM_MAX];
-
-	for (i = 0; i < ELEM_MAX; i++)
-		list[i] = (el_info[i].flags & EL_INFO_IGNORE);
-	count = element_info_collect(list, descs);
-
-	if (!count)
-		return false;
-
-	textblock_append(tb, "Cannot be harmed by ");
-	info_out_list(tb, descs, count);
-
-	return true;
-}
-
-/**
- * Describe elements that damage or destroy an object.
- */
-static bool describe_hates(textblock *tb, const struct element_info el_info[])
-{
-	const char *descs[ELEM_MAX];
+	static const char *order[] = {
+		"wolves", "orcs", "trolls", "spiders", "dragons", "raukar", "undead",
+		"men", "elves"
+	};
+	const char *descs[N_ELEMENTS(order)];
 	size_t i, count = 0;
-	bool list[ELEM_MAX];
+	int j;
 
-	for (i = 0; i < ELEM_MAX; i++)
-		list[i] = (el_info[i].flags & EL_INFO_HATES);
-	count = element_info_collect(list, descs);
+	if (!obj->slays) return false;
 
-	if (!count)
-		return false;
+	for (i = 0; i < N_ELEMENTS(order); i++) {
+		for (j = 1; j < z_info->slay_max; j++) {
+			if (obj->slays[j] && streq(slays[j].name, order[i])) {
+				descs[count++] = order[i];
+				break;
+			}
+		}
+	}
 
-	textblock_append(tb, "Can be destroyed by ");
-	info_out_list(tb, descs, count);
-
-	return true;
+	return info_out_desc_list(tb, (obj->number == 1) ? "It slays " :
+		"They slay ", descs, count);
 }
 
+/**
+ * Describe brands.
+ */
+static bool describe_brands(textblock *tb, const struct object *obj)
+{
+	const char *descs[16];
+	size_t count = 0;
+	int i;
+
+	if (!obj->brands) return false;
+
+	for (i = 1; i < z_info->brand_max; i++) {
+		if (obj->brands[i] && (count < N_ELEMENTS(descs)))
+			descs[count++] = brands[i].name;
+	}
+
+	return info_out_desc_list(tb, (obj->number == 1) ?
+		"It is branded with " : "They are branded with ", descs, count);
+}
+
+/**
+ * Describe weapon attributes.
+ */
+static bool describe_weapon_attributes(textblock *tb,
+		const struct object *obj, const bitflag flags[OF_SIZE])
+{
+	bool printed = false;
+
+	if (of_has(flags, OF_SHARPNESS)) {
+		if (obj->number == 1)
+			textblock_append(tb, "It cuts easily through armour.  ");
+		else
+			textblock_append(tb, "They cut easily through armour.  ");
+		printed = true;
+	}
+	if (of_has(flags, OF_SHARPNESS2)) {
+		textblock_append(tb, "It cuts very easily through armour.  ");
+		printed = true;
+	}
+	if (of_has(flags, OF_VAMPIRIC)) {
+		textblock_append(tb, "It drains life from your enemies.  ");
+		printed = true;
+	}
+	if (of_has(flags, OF_ACCURATE)) {
+		if (tval_is_launcher(obj))
+			textblock_append(tb, "It fires arrows with unerring precision "
+				"(misses are rerolled).  ");
+		else
+			textblock_append(tb, "It is unusually well balanced (misses are "
+				"rerolled).  ");
+		printed = true;
+	}
+	if (of_has(flags, OF_CUMBERSOME)) {
+		textblock_append(tb, "It is cumbersome (it does not score critical "
+			"hits).  ");
+		printed = true;
+	}
+
+	return printed;
+}
+
+/**
+ * Describe resistances, protections included.
+ */
+static bool describe_resists(textblock *tb, const struct object *obj,
+		const bitflag flags[OF_SIZE])
+{
+	const char *descs[10];
+	size_t count = 0;
+
+	if (obj->el_info[ELEM_COLD].res_level > 0) descs[count++] = "cold";
+	if (obj->el_info[ELEM_FIRE].res_level > 0) descs[count++] = "fire";
+	if (obj->el_info[ELEM_POIS].res_level > 0) descs[count++] = "poison";
+	if (of_has(flags, OF_PROT_BLEED)) descs[count++] = "bleeding";
+	if (of_has(flags, OF_PROT_FEAR)) descs[count++] = "fear";
+	if (of_has(flags, OF_PROT_BLIND)) descs[count++] = "blindness";
+	if (of_has(flags, OF_PROT_CONF)) descs[count++] = "confusion";
+	if (of_has(flags, OF_PROT_STUN)) descs[count++] = "stunning";
+	if (of_has(flags, OF_PROT_HALLU)) descs[count++] = "hallucination";
+
+	return info_out_desc_list(tb, "It provides resistance to ", descs, count);
+}
+
+/**
+ * Describe vulnerabilities.
+ */
+static bool describe_vulnerabilities(textblock *tb, const struct object *obj)
+{
+	const char *descs[3];
+	size_t count = 0;
+
+	if (obj->el_info[ELEM_COLD].res_level < 0) descs[count++] = "cold";
+	if (obj->el_info[ELEM_FIRE].res_level < 0) descs[count++] = "fire";
+	if (obj->el_info[ELEM_POIS].res_level < 0) descs[count++] = "poison";
+
+	return info_out_desc_list(tb, "It makes you more vulnerable to ", descs,
+		count);
+}
 
 /**
  * Describe stat sustains.
@@ -279,96 +316,163 @@ static bool describe_sustains(textblock *tb, const bitflag flags[OF_SIZE])
 	int i, count = 0;
 
 	for (i = 0; i < STAT_MAX; i++) {
-		struct obj_property *prop = lookup_obj_property(OBJ_PROPERTY_STAT, i);
-		if (of_has(flags, sustain_flag(prop->index)))
-			descs[count++] = prop->name;
+		if (of_has(flags, sustain_flag(i)))
+			descs[count++] = stat_words[i];
 	}
 
-	if (!count)
-		return false;
-
-	textblock_append(tb, "Sustains ");
-	info_out_list(tb, descs, count);
-
-	return true;
+	if (count == STAT_MAX) {
+		textblock_append(tb, "It sustains all your stats.  ");
+		return true;
+	}
+	return info_out_desc_list(tb, "It sustains your ", descs, count);
 }
-
 
 /**
- * Describe miscellaneous powers.
+ * Describe miscellaneous powers, then granted powers, penalties and curses.
  */
-static bool describe_misc_magic(textblock *tb, const bitflag flags[OF_SIZE])
+static bool describe_misc_magic(textblock *tb, const struct object *obj,
+		const bitflag flags[OF_SIZE], bool known)
 {
-	int i;
+	const char *good[10], *bad[8];
+	char throw_desc[60];
+	size_t gc = 0, bc = 0;
 	bool printed = false;
 
-	for (i = 1; i < OF_MAX; i++) {
-		struct obj_property *prop = lookup_obj_property(OBJ_PROPERTY_FLAG, i);
-		if (!prop || ((prop->subtype != OFT_MISC) &&
-					  (prop->subtype != OFT_MELEE) &&
-					  (prop->subtype != OFT_BAD))) continue;
-		if (of_has(flags, prop->index) && prop->desc &&
-				!contains_only_spaces(prop->desc)) {
-			textblock_append(tb, "%s.  ", prop->desc);
-			printed = true;
-		}
+	if (of_has(flags, OF_THROWING)) {
+		strnfmt(throw_desc, sizeof(throw_desc),
+			"can be thrown effectively (%d squares)", throwing_range(obj));
+		good[gc++] = throw_desc;
+	}
+	if ((tval_is_light(obj) && obj->artifact) ||
+			(!tval_is_light(obj) && of_has(flags, OF_LIGHT)))
+		good[gc++] = "lights the dungeon around you";
+	if (of_has(flags, OF_LIGHT) && tval_is_light(obj))
+		good[gc++] = "burns brightly, increasing your light radius by an "
+			"additional square";
+	if (of_has(flags, OF_SLOW_DIGEST))
+		good[gc++] = "reduces your need for food";
+	if (of_has(flags, OF_RADIANCE) && tval_is_launcher(obj))
+		good[gc++] = "fires shining arrows";
+	if (of_has(flags, OF_RADIANCE) && (obj->tval == TV_BOOTS))
+		good[gc++] = "lights your path behind you";
+	if (of_has(flags, OF_REGEN))
+		good[gc++] = "speeds your regeneration (which increases your hunger "
+			"while active)";
+	if (of_has(flags, OF_CHEAT_DEATH))
+		good[gc++] = "preserves you from death once";
+	if (of_has(flags, OF_STAND_FAST))
+		good[gc++] = "lets you stand fast against your foes";
+	if (of_has(flags, OF_AVOID_TRAPS))
+		good[gc++] = "lets you step on traps without triggering them";
+	if (of_has(flags, OF_MEDIC))
+		good[gc++] = "increases the health you get from healing items";
+	printed = info_out_desc_list(tb, "It ", good, gc);
+
+	/* Granted powers */
+	gc = 0;
+	if (of_has(flags, OF_SPEED))
+		good[gc++] = "great speed";
+	if (of_has(flags, OF_FREE_ACT))
+		good[gc++] = "freedom of movement";
+	if (of_has(flags, OF_SEE_INVIS))
+		good[gc++] = "the ability to see invisible creatures";
+
+	/* Penalties */
+	if (of_has(flags, OF_DANGER))
+		bad[bc++] = "makes you encounter more dangerous creatures (even when "
+			"not worn)";
+	if (of_has(flags, OF_COWARDICE))
+		bad[bc++] = "causes you to panic in combat";
+	if (of_has(flags, OF_HUNGER))
+		bad[bc++] = "increases your hunger";
+	if (of_has(flags, OF_DARKNESS))
+		bad[bc++] = "creates an unnatural darkness";
+	if (of_has(flags, OF_AGGRAVATE))
+		bad[bc++] = "enrages nearby creatures";
+	if (of_has(flags, OF_HAUNTED))
+		bad[bc++] = "draws wraiths to your level";
+	if (of_has(flags, OF_TRAITOR))
+		bad[bc++] = "may betray you when you need it most";
+	if (object_is_cursed(obj) && known)
+		bad[bc++] = "is cursed";
+
+	if (gc) {
+		textblock_append(tb, "It grants you ");
+		info_out_list(tb, good, gc);
+		if (!bc)
+			textblock_append(tb, ".  ");
+	}
+	if (bc) {
+		textblock_append(tb, gc ? ", but it also " : "It ");
+		info_out_list(tb, bad, bc);
+		textblock_append(tb, ".  ");
 	}
 
-	if (printed)
-		textblock_append(tb, "\n");
-
-	return printed;
+	return printed || gc || bc;
 }
 
+/**
+ * Describe immunity to the elements.
+ */
+static bool describe_ignores(textblock *tb, const struct object *obj)
+{
+	if ((obj->el_info[ELEM_ACID].flags & EL_INFO_IGNORE) &&
+			(obj->el_info[ELEM_FIRE].flags & EL_INFO_IGNORE) &&
+			(obj->el_info[ELEM_COLD].flags & EL_INFO_IGNORE)) {
+		textblock_append(tb, "It cannot be harmed by the elements.  ");
+		return true;
+	}
+
+	return false;
+}
 
 /**
  * Describe abilities granted by an object.
  */
-static bool describe_abilities(textblock *tb, const struct object *obj,
-		oinfo_detail_t mode)
+static bool describe_abilities(textblock *tb, const struct object *obj)
 {
 	const char *name[8];
 	int ac = 0;
 	struct ability *ability;
-	bool known, known_kind, known_ego;
 
-	/*
-	 * Count its abilities.  If the object isn't known and we're not
-	 * spoiling nor smithing, only include abilities from parts the
-	 * kind or ego) that are known.
-	 */
-	known = object_is_known(obj) || (mode & OINFO_SPOIL)
-		|| (mode & OINFO_SMITH);
-	known_kind = obj->kind && obj->kind->aware;
-	known_ego = obj->ego && obj->ego->aware;
 	for (ability = obj->abilities; ability; ability = ability->next) {
-		if (!known
-				&& (!known_kind || !locate_ability(obj->kind->abilities, ability))
-				&& (!known_ego || !locate_ability(obj->ego->abilities, ability))) {
-			continue;
-		}
 		assert(ac < (int)N_ELEMENTS(name));
 		name[ac++] = ability->name;
 	}
 
-	/* Describe */
-	if (ac) {
-		/* Output intro */
-		if (ac == 1) {
-			textblock_append(tb, "It grants you the ability: ");
-		} else {
-			textblock_append(tb, "It grants you the abilities: ");
-		}
+	return info_out_desc_list(tb, (ac == 1) ? "It grants you the ability: " :
+		"It grants you the abilities: ", name, ac);
+}
 
-		/* Output list */
-		info_out_list(tb, name, ac);
+/**
+ * Describe how a weapon is wielded.
+ */
+static bool describe_handedness(textblock *tb, const struct object *obj,
+		const bitflag flags[OF_SIZE])
+{
+	if ((obj->tval != TV_DIGGING) && (obj->tval != TV_HAFTED) &&
+			(obj->tval != TV_POLEARM) && (obj->tval != TV_SWORD))
+		return false;
 
-		/* It granted abilities */
-		return true;
-	}
+	if (of_has(flags, OF_HAND_AND_A_HALF))
+		textblock_append(tb, "It does extra damage when wielded with both "
+			"hands.  ");
+	else if (of_has(flags, OF_TWO_HANDED))
+		textblock_append(tb, "It requires both hands to wield it properly.  ");
+	else
+		return false;
 
-	/* No abilities granted */
-	return false;
+	return true;
+}
+
+/**
+ * Describe whether an object counts as a polearm.
+ */
+static bool describe_polearm(textblock *tb, const bitflag flags[OF_SIZE])
+{
+	if (!of_has(flags, OF_POLEARM)) return false;
+	textblock_append(tb, "It counts as a type of polearm.  ");
+	return true;
 }
 
 /**
@@ -379,7 +483,6 @@ static bool describe_archery(textblock *tb, const struct object *obj)
 	if (tval_is_launcher(obj)) {
 		textblock_append(tb, "It can shoot arrows %d squares (with "
 			"your current strength).", archery_range(obj));
-		textblock_append(tb, "\n");
 		return true;
 	}
 	if (tval_is_ammo(obj)) {
@@ -401,336 +504,11 @@ static bool describe_archery(textblock *tb, const struct object *obj)
 				textblock_append(tb, "They can be shot by a bow.");
 			}
 		}
-		textblock_append(tb, "\n");
 		return true;
 	}
 	
 	/* Not archery related */
 	return false;
-}
-
-/**
- * Describe attributes of throwing weapons.
- */
-static bool describe_throwing(textblock *tb, const struct object *obj)
-{
-	if (obj_is_throwing(obj)) {
-		textblock_append(tb, "It can be thrown effectively (%d "
-			"squares with your current strength).",
-			throwing_range(obj));
-		textblock_append(tb, "\n");
-		return true;
-	}
-
-	return false;
-}
-
-/**
- * Describe slays and brands on weapons
- */
-static bool describe_slays(textblock *tb, const struct object *obj,
-		oinfo_detail_t mode)
-{
-	int i, count = 0;
-	const bool *s = obj->slays;
-	bool known, known_kind, known_ego;
-
-	if (!s) return false;
-
-	/*
-	 * If the object isn't known and we're not spoiling nor smithing, only
-	 * include slays from parts (the kind or ego) that are known.
-	 */
-	known = object_is_known(obj) || (mode & OINFO_SPOIL)
-		|| (mode & OINFO_SMITH);
-	known_kind = obj->kind && obj->kind->aware && obj->kind->slays;
-	known_ego = obj->ego && obj->ego->aware && obj->ego->slays;
-	for (i = 1; i < z_info->slay_max; i++) {
-		if (s[i] && (known || (known_kind && obj->kind->slays[i])
-				|| (known_ego && obj->ego->slays[i]))) {
-			count++;
-		}
-	}
-	if (!count) return false;
-
-	if (tval_is_weapon(obj) || tval_is_fuel(obj))
-		textblock_append(tb, "Slays ");
-	else
-		textblock_append(tb, "It causes your melee attacks to slay ");
-
-	assert(count >= 1);
-	for (i = 1; i < z_info->slay_max; i++) {
-		if (!s[i] || (!known && (!known_kind || !obj->kind->slays[i])
-				&& (!known_ego || !obj->ego->slays[i]))) {
-			continue;
-		}
-
-		textblock_append(tb, "%s", slays[i].name);
-		if (count > 1)
-			textblock_append(tb, ", ");
-		else
-			textblock_append(tb, ".\n");
-		count--;
-	}
-
-	return true;
-}
-
-/**
- * Describe slays and brands on weapons
- */
-static bool describe_brands(textblock *tb, const struct object *obj,
-		oinfo_detail_t mode)
-{
-	int i, count = 0;
-	bool *b = obj->brands;
-	bool known, known_kind, known_ego;
-
-	if (!b) return false;
-
-	/*
-	 * If the object isn't known and we're not spoiling nor smithing, only
-	 * include brands from parts (the kind or ego) that are known.
-	 */
-	known = object_is_known(obj) || (mode & OINFO_SPOIL)
-		|| (mode & OINFO_SMITH);
-	known_kind = obj->kind && obj->kind->aware && obj->kind->slays;
-	known_ego = obj->ego && obj->ego->aware && obj->ego->slays;
-	for (i = 1; i < z_info->brand_max; i++) {
-		if (b[i] && (known || (known_kind && obj->kind->brands[i])
-				|| (known_ego && obj->ego->brands[i]))) {
-			count++;
-		}
-	}
-	if (!count) return false;
-
-	if (tval_is_weapon(obj) || tval_is_fuel(obj))
-		textblock_append(tb, "Branded with ");
-	else
-		textblock_append(tb, "It brands your melee attacks with ");
-
-	assert(count >= 1);
-	for (i = 1; i < z_info->brand_max; i++) {
-		if (!b[i] || (!known && (!known_kind || !obj->kind->brands[i])
-				&& (!known_ego || !obj->ego->brands[i]))) {
-			continue;
-		}
-
-		textblock_append(tb, "%s", brands[i].name);
-		if (count > 1)
-			textblock_append(tb, ", ");
-		else
-			textblock_append(tb, ".\n");
-		count--;
-	}
-
-	return true;
-}
-
-/**
- * Get the object flags the player should know about for the given object/
- * viewing mode combination.
- */
-static void get_known_flags(const struct object *obj, const oinfo_detail_t mode,
-							bitflag flags[OF_SIZE])
-{
-	/* Grab the object flags */
-	if ((mode & OINFO_EGO) || (mode & OINFO_SPOIL)
-			|| (mode & OINFO_SMITH)) {
-		object_flags(obj, flags);
-	} else {
-		object_flags_known(obj, flags);
-	}
-	/* Don't include base flags when terse */
-	if (mode & OINFO_TERSE) {
-		of_diff(flags, obj->kind->base->flags);
-	}
-}
-
-/**
- * Get the object element info the player should know about for the given
- * object/viewing mode combination.
- */
-static void get_known_elements(const struct object *obj,
-							   const oinfo_detail_t mode,
-							   struct element_info el_info[])
-{
-	size_t i;
-
-	/* Grab the element info */
-	for (i = 0; i < ELEM_MAX; i++) {
-		/* Report fake egos or known element info */
-		if (object_is_known(obj) || (mode & OINFO_SPOIL)
-				|| (mode & OINFO_SMITH))
-			el_info[i].res_level = obj->el_info[i].res_level;
-		else
-			el_info[i].res_level = 0;
-		el_info[i].flags = obj->el_info[i].flags;
-
-		/* Ignoring an element: */
-		if (obj->el_info[i].flags & EL_INFO_IGNORE) {
-			/* If the object is usually destroyed, mention the ignoring; */
-			if (obj->el_info[i].flags & EL_INFO_HATES)
-				el_info[i].flags &= ~(EL_INFO_HATES);
-			/* Otherwise, don't say anything */
-			else
-				el_info[i].flags &= ~(EL_INFO_IGNORE);
-		}
-
-		/* Don't include hates flag when terse */
-		if (mode & OINFO_TERSE)
-			el_info[i].flags &= ~(EL_INFO_HATES);
-	}
-}
-
-/**
- * Gives the known light-sourcey characteristics of the given object.
- *
- * Fills in the intensity of the light in `intensity`, whether it uses fuel and
- * how many turns light it can refuel in similar items.
- *
- * Return false if the object is not known to be a light source (which 
- * includes it not actually being a light source).
- */
-static bool obj_known_light(const struct object *obj, oinfo_detail_t mode,
-		const bitflag flags[OF_SIZE], int *intensity, bool *uses_fuel,
-		int *refuel_turns)
-{
-	bool no_fuel;
-	bool is_light = tval_is_light(obj);
-
-	if (!is_light)
-		return false;
-
-	/*
-	 * Work out intensity; smithing can use pval for the special bonus so
-	 * look at the kind's pval for the radius in that case
-	 */
-	*intensity = (mode & OINFO_SMITH) ? obj->kind->pval : obj->pval;
-	if (of_has(flags, OF_LIGHT)) {
-		++*intensity;
-	}
-
-	/* Prevent unidentified objects (especially artifact lights) from showing
-	 * bad intensity and refueling info. */
-	if (*intensity == 0)
-		return false;
-
-	no_fuel = of_has(flags, OF_NO_FUEL) ? true : false;
-
-	if (no_fuel || obj->artifact) {
-		*uses_fuel = false;
-	} else {
-		*uses_fuel = true;
-	}
-
-	if (is_light && of_has(flags, OF_TAKES_FUEL)) {
-		*refuel_turns = z_info->fuel_lamp;
-	} else {
-		*refuel_turns = 0;
-	}
-
-	return true;
-}
-
-/**
- * Describe things that look like lights.
- */
-static bool describe_light(textblock *tb, const struct object *obj,
-		oinfo_detail_t mode, const bitflag flags[OF_SIZE])
-{
-	int intensity = 0;
-	bool uses_fuel = false;
-	int refuel_turns = 0;
-	bool terse = mode & OINFO_TERSE ? true : false;
-
-	if (!obj_known_light(obj, mode, flags, &intensity, &uses_fuel, &refuel_turns))
-		return false;
-
-	if (tval_is_light(obj)) {
-		textblock_append(tb, "Intensity ");
-		textblock_append_c(tb, COLOUR_L_GREEN, "%d", intensity);
-		textblock_append(tb, " light.");
-
-		if (!obj->artifact && !uses_fuel)
-			textblock_append(tb, "  No fuel required.");
-
-		if (!terse) {
-			if (refuel_turns)
-				textblock_append(tb, "  Refills other lanterns up to %d turns of fuel.", refuel_turns);
-		}
-		textblock_append(tb, "\n");
-	}
-
-	return true;
-}
-
-
-/**
- * Describe an item's origin
- */
-static bool describe_origin(textblock *tb, const struct object *obj, bool terse)
-{
-	char loot_spot[80];
-	char name[80];
-	int origin;
-	const char *dropper = NULL;
-	const char *article;
-	bool unique = false;
-	bool comma = false;
-
-	/* Only give this info in chardumps if wieldable */
-	if (terse && !obj_can_wear(obj))
-		return false;
-
-	/* Set the origin */
-	origin = obj->origin;
-
-	/* Name the place of origin */
-	if (obj->origin_depth)
-		strnfmt(loot_spot, sizeof(loot_spot), "at %d feet",
-		        obj->origin_depth * 50);
-	else
-		my_strcpy(loot_spot, "on the surface", sizeof(loot_spot));
-
-	/* Name the monster of origin */
-	if (obj->origin_race) {
-		dropper = obj->origin_race->name;
-		if (rf_has(obj->origin_race->flags, RF_UNIQUE)) {
-			unique = true;
-		}
-		if (rf_has(obj->origin_race->flags, RF_NAME_COMMA)) {
-			comma = true;
-		}
-	} else {
-		dropper = "monster lost to history";
-	}
-	article = is_a_vowel(dropper[0]) ? "an " : "a ";
-	if (unique)
-		my_strcpy(name, dropper, sizeof(name));
-	else {
-		my_strcpy(name, article, sizeof(name));
-		my_strcat(name, dropper, sizeof(name));
-	}
-	if (comma) {
-		my_strcat(name, ",", sizeof(name));
-	}
-
-	/* Print an appropriate description */
-	switch (origins[origin].args)
-	{
-		case -1: return false;
-		case 0: textblock_append(tb, "%s", origins[origin].desc); break;
-		case 1: textblock_append(tb, origins[origin].desc, loot_spot);
-				break;
-		case 2:
-			textblock_append(tb, origins[origin].desc, name, loot_spot);
-			break;
-	}
-
-	textblock_append(tb, "\n\n");
-
-	return true;
 }
 
 /**
@@ -741,13 +519,18 @@ static bool describe_origin(textblock *tb, const struct object *obj, bool terse)
  * \param ego is whether we're describing an ego template (as opposed to a
  * real object)
  * \param smith is whether we're describing an object for smithing
+ * \param known is whether the object counts as known
+ * \return whether any text was printed
  */
-static void describe_flavor_text(textblock *tb, const struct object *obj,
-								 bool ego, bool smith)
+static bool describe_flavor_text(textblock *tb, const struct object *obj,
+								 bool ego, bool smith, bool known)
 {
+	bool did_desc = false;
+
 	/* Display the known artifact or object description */
-	if (obj->artifact && obj->artifact->text) {
+	if (obj->artifact && known && obj->artifact->text) {
 		textblock_append(tb, "%s\n\n", obj->artifact->text);
+		did_desc = true;
 	} else if (obj->kind->tval == TV_NOTE
 			&& streq(obj->kind->name, "tutorial note")) {
 		/*
@@ -759,22 +542,24 @@ static void describe_flavor_text(textblock *tb, const struct object *obj,
 
 		textblock_append_textblock(tb, note_tb);
 		textblock_free(note_tb);
-	} else if (object_flavor_is_aware(obj) || ego || smith) {
-		bool did_desc = false;
-
+		did_desc = true;
+	} else if (object_flavor_is_aware(obj) || known || ego || smith) {
 		if (!ego && obj->kind->text) {
 			textblock_append(tb, "%s", obj->kind->text);
 			did_desc = true;
 		}
 
 		/* Display an additional ego-item description */
-		if ((ego || (obj->ego != NULL)) && obj->ego->text) {
+		if ((ego || ((obj->ego != NULL) && known)) && obj->ego->text) {
 			if (did_desc) textblock_append(tb, "  ");
 			textblock_append(tb, "%s\n\n", obj->ego->text);
+			did_desc = true;
 		} else if (did_desc) {
 			textblock_append(tb, "\n\n");
 		}
 	}
+
+	return did_desc;
 }
 
 /**
@@ -786,14 +571,13 @@ static void describe_flavor_text(textblock *tb, const struct object *obj,
  */
 static textblock *object_info_out(const struct object *obj, int mode)
 {
-	bitflag flags[OF_SIZE];
-	struct element_info el_info[ELEM_MAX];
-	bool something = false;
+	bitflag flags[OF_SIZE], full_flags[OF_SIZE];
+	bool something = false, has_desc = false;
 
 	bool terse = mode & OINFO_TERSE ? true : false;
-	bool subjective = mode & OINFO_SUBJ ? true : false;
 	bool ego = mode & OINFO_EGO ? true : false;
 	bool smith = mode & OINFO_SMITH ? true : false;
+	bool known;
 	textblock *tb = textblock_new();
 
 	assert(obj);
@@ -803,39 +587,47 @@ static textblock *object_info_out(const struct object *obj, int mode)
 		textblock_append(tb, "\n\nYou do not know what this is.\n");
 		return tb;
 	}
+	known = object_is_known(obj) || ego || smith || (mode & OINFO_SPOIL);
 
-	/* Grab the object flags */
-	get_known_flags(obj, mode, flags);
+	/* Properties are described only when known; how the object is
+	 * wielded is always described */
+	object_flags(obj, full_flags);
+	if (known)
+		of_copy(flags, full_flags);
+	else
+		of_wipe(flags);
 
-	/* Grab the element info */
-	get_known_elements(obj, mode, el_info);
+	if (!terse) has_desc = describe_flavor_text(tb, obj, ego, smith, known);
 
-	if (subjective) describe_origin(tb, obj, terse);
-	if (!terse) describe_flavor_text(tb, obj, ego, smith);
-
-	if (!object_is_known(obj)) {
-		textblock_append(tb, "You do not know the full extent of this item's powers.\n");
-		something = true;
+	if (known) {
+		if (describe_stats(tb, obj)) something = true;
+		if (describe_secondary(tb, obj)) something = true;
+		if (describe_slays(tb, obj)) something = true;
+		if (describe_brands(tb, obj)) something = true;
+		if (describe_weapon_attributes(tb, obj, flags)) something = true;
+		if (describe_resists(tb, obj, flags)) something = true;
+		if (describe_vulnerabilities(tb, obj)) something = true;
+		if (describe_sustains(tb, flags)) something = true;
 	}
-
-	if (describe_stats(tb, obj, mode)) something = true;
-	if (describe_slays(tb, obj, mode)) something = true;
-	if (describe_brands(tb, obj, mode)) something = true;
-	if (describe_elements(tb, el_info)) something = true;
-	if (describe_protects(tb, flags)) something = true;
-	if (describe_sustains(tb, flags)) something = true;
-	if (describe_misc_magic(tb, flags)) something = true;
-	if (describe_abilities(tb, obj, mode)) something = true;
+	if (describe_misc_magic(tb, obj, flags, known)) something = true;
+	if (known) {
+		if (describe_ignores(tb, obj)) something = true;
+		if (describe_abilities(tb, obj)) something = true;
+	}
+	if (describe_handedness(tb, obj, full_flags)) something = true;
+	if (describe_polearm(tb, full_flags)) something = true;
 	if (describe_archery(tb, obj)) something = true;
-	if (describe_throwing(tb, obj)) something = true;
-	if (describe_light(tb, obj, mode, flags)) something = true;
-	if (describe_ignores(tb, el_info)) something = true;
-	if (describe_hates(tb, el_info)) something = true;
 	if (something) textblock_append(tb, "\n");
 
-	/* Don't append anything in terse (for chararacter dump) */
-	if (!something && !terse && !smith && !object_effect(obj))
-		textblock_append(tb, "\n\nThis item does not seem to possess any special abilities.");
+	/* The closing line is only for the description screen */
+	if (!terse && !smith) {
+		if (!known) {
+			textblock_append(tb, "\nThis item has not been identified.");
+		} else if (!has_desc && !something) {
+			textblock_append(tb, "\nThis item does not seem to possess any "
+				"special abilities.");
+		}
+	}
 
 	return tb;
 }

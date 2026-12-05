@@ -725,8 +725,11 @@ int context_menu_object(struct object *obj)
 	object_desc(header, sizeof(header), obj, ODESC_PREFIX | ODESC_FULL,
 		player);
 
+	my_strcap(header);
 	textui_textblock_place(tb, area, format("%s", header));
 	textblock_free(tb);
+	object_desc(header, sizeof(header), obj, ODESC_PREFIX | ODESC_FULL,
+		player);
 
 	menu_layout(m, &r);
 	region_erase_bordered(&r);
@@ -751,7 +754,7 @@ int context_menu_object(struct object *obj)
 			/* Display info */
 			tb = object_info(obj, OINFO_NONE);
 			object_desc(header, sizeof(header), obj,
-				ODESC_PREFIX | ODESC_FULL, player);
+				ODESC_PREFIX | ODESC_FULL | ODESC_CAPITAL, player);
 
 			textui_textblock_show(tb, area, format("%s", header));
 			textblock_free(tb);
