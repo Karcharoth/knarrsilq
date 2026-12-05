@@ -1005,7 +1005,7 @@ static bool artefact_action(struct menu *m, const ui_event *event, int oid)
 		if (oid < SMITH_CAT_MAX) {
 			menu_iter menu_f = { NULL, NULL, prop_display, prop_action, NULL };
 			menu_init(&menu, MN_SKIN_SCROLL, &menu_f);
-			smith_art_properties = mem_zalloc((z_info->property_max + 1)
+			smith_art_properties = mem_zalloc(z_info->property_max
 				* sizeof(struct property_info));
 			count = get_smith_properties(oid);
 			if (!count) {
@@ -1099,7 +1099,7 @@ static void artefact_menu(const char *name, int row)
 	smithing_art_cat_counts = mem_alloc((SMITH_CAT_MAX + SKILL_MAX + 1)
 		* sizeof(smithing_art_cat_counts));
 	for (i = 0; i < SMITH_CAT_MAX; ++i) {
-		smith_art_properties = mem_zalloc((z_info->property_max + 1)
+		smith_art_properties = mem_zalloc(z_info->property_max
 			* sizeof(*smith_art_properties));
 		smithing_art_cat_counts[i] = get_smith_properties(i);
 		mem_free(smith_art_properties);
