@@ -701,6 +701,18 @@ int mon_create_drop_count(const struct monster_race *race, bool maximize)
 }
 
 /**
+ * Drop one of a monster's favoured objects
+ */
+static void mon_drop_favoured(struct chunk *c, struct monster *mon,
+		struct object *obj, struct loc grid, bool known_origin)
+{
+	obj->origin = known_origin ? mon->origin : ORIGIN_DROP_UNKNOWN;
+	obj->origin_depth = convert_depth_to_origin(c->depth);
+	obj->origin_race = mon->race;
+	drop_near(c, &obj, 0, grid, true, false);
+}
+
+/**
  * Creates a specific monster's drop, including any drops specified
  * in the monster.txt file.
  *
@@ -754,12 +766,17 @@ static int mon_create_drop(struct chunk *c, struct monster *mon,
 						(art != lookup_artifact_name("of Morgoth"))) {
 					continue;
 				}
+
+				/* Never make a chosen artefact twice */
+				if (is_artifact_created(art)) continue;
+
 				kind = lookup_kind(art->tval, art->sval);
 				obj = mem_zalloc(sizeof(*obj));
 				object_prep(obj, kind, 100, RANDOMISE);
 				obj->artifact = art;
 				copy_artifact_data(obj, obj->artifact);
 				mark_artifact_created(art, true);
+				artifact_notice_curses(obj);
 				pseudo_id(obj);
 
 				/* Morgoth's hammer and crown are dropped identified */
@@ -777,16 +794,52 @@ static int mon_create_drop(struct chunk *c, struct monster *mon,
 			obj->origin = visible || stats ? mon->origin : ORIGIN_DROP_UNKNOWN;
 			obj->origin_depth = convert_depth_to_origin(c->depth);
 			obj->origin_race = mon->race;
-			number--;
+			if (!obj->artifact) number--;
 			count++;
 
 			drop_near(c, &obj, 0, grid, true, false);
 		}
 	}
 
+	/* Favoured drop: arrows from archers */
+	if ((number > 0) && (rsf_has(mon->race->spell_flags, RSF_ARROW1)
+			|| rsf_has(mon->race->spell_flags, RSF_ARROW2))
+		&& percent_chance(mon->race->freq_ranged / 2)) {
+		obj = object_new();
+		object_prep(obj, lookup_kind(TV_ARROW,
+			lookup_sval(TV_ARROW, "Arrow")), level, RANDOMISE);
+		obj->number = damroll(2, 8);
+		object_know(obj);
+		mon_drop_favoured(c, mon, obj, grid, visible || stats);
+		number--;
+		count++;
+	}
+
+	/* Favoured drop: torches (or herbs at Easter) from easterlings */
+	if ((number > 0) && (mon->race->d_char == L'@')
+		&& (mon->race->light == 1) && (easter_time() || one_in_(3))) {
+		obj = object_new();
+		if (easter_time()) {
+			static const char *herbs[] = { "Rage", "Sustenance", "Terror",
+				"Healing", "Restoration", "Emptiness", "Visions",
+				"Entrancement", "Weakness" };
+			const char *herb = herbs[randint0(N_ELEMENTS(herbs))];
+
+			object_prep(obj, lookup_kind(TV_HERB,
+				lookup_sval(TV_HERB, herb)), level, RANDOMISE);
+		} else {
+			object_prep(obj, lookup_kind(TV_LIGHT,
+				lookup_sval(TV_LIGHT, "Wooden Torch")), level, RANDOMISE);
+			obj->timeout = rand_range(500, 3000);
+		}
+		mon_drop_favoured(c, mon, obj, grid, visible || stats);
+		number--;
+		count++;
+	}
+
 	/* Make and drop some objects */
 	for (j = 0; j < number; j++) {
-		obj = make_object(c, level, good, great, lookup_drop("not useless"));
+		obj = make_object(c, level, good, great, lookup_drop("not damaged"));
 
 		if (!obj) continue;
 

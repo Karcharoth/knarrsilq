@@ -60,7 +60,7 @@ item:potion:Quickness
 item:potion:Miruvor
 item:potion:Healing
 
-name:not useless
+name:not damaged
 not-base:skeleton
 
 name:potion
@@ -68,7 +68,6 @@ chest:1
 item:potion:Quickness
 item:potion:Miruvor
 item:potion:Healing
-#TODO level constraint
 item:herb:Restoration
 
 name:staff
@@ -101,7 +100,6 @@ base:boots
 name:bow
 chest:1
 base:bow
-base:arrow
 
 name:cloak
 chest:1
@@ -127,13 +125,22 @@ base:crown
 name:jewellery
 chest:1
 base:crown
-item:ring:Serpentine Ring
-item:ring:Filigree Ring
+item:ring:Strength
+item:ring:Dexterity
+item:ring:Evasion
+item:ring:Protection
+item:ring:Ered Luin
+item:ring:Accuracy
+item:amulet:Last Chances
+item:amulet:Constitution
+item:amulet:Grace
 item:amulet:the Blessed Realm
-item:amulet:Pendant
-item:amulet:Pearl
-item:amulet:Jewel
-item:amulet:Necklace
+item:amulet:the Vigilant Eye
 
 name:chest
 base:chest
+
+name:damaged
+item:helm:Rusty Helm
+item:boots:Pair of Shabby Boots
+item:shield:Broken Shield

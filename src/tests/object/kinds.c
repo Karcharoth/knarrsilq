@@ -119,7 +119,8 @@ static int test_weapon_armour_data(void *state) {
 	k = kind_of(TV_HELM, "Rusty Helm");
 	require(k);
 	eq(of_has(k->flags, OF_DAMAGED), true);
-	eq(k->alloc[0].chance, 0);
+	eq(k->alloc[0].chance, 1);
+	eq(k->alloc[0].locale, 1);
 	ok;
 }
 

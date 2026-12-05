@@ -998,6 +998,7 @@ weight:50
 cost:15
 attack:0:0d0
 defence:-1:1d1
+alloc:1:1
 flags:DAMAGED | NO_SMITHING
 
 
@@ -1010,6 +1011,7 @@ weight:20
 cost:7
 attack:0:0d0
 defence:-1:1d1
+alloc:1:1
 flags:DAMAGED | NO_SMITHING
 
 
@@ -1022,6 +1024,7 @@ weight:50
 cost:50
 attack:-1:0d0
 defence:0:1d2
+alloc:1:1
 flags:DAMAGED | NO_SMITHING
 
 

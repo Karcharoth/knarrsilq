@@ -35,6 +35,8 @@
 
 void ego_apply_magic(struct object *obj, bool smithing);
 void copy_artifact_data(struct object *obj, const struct artifact *art);
+void set_local_loot_generation(bool on);
+void artifact_notice_curses(struct object *obj);
 bool make_fake_artifact(struct object *obj, const struct artifact *artifact);
 void object_prep(struct object *obj, struct object_kind *kind, int lev,
 				 aspect rand_aspect);

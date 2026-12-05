@@ -497,14 +497,14 @@ bool build_vault(struct chunk *c, struct loc centre, struct vault *v, bool flip)
 				/* An object from 1-4 levels deeper */
 				case '*': {
 					place_object(c, grid, c->depth + randint1(4), false, false,
-								 ORIGIN_VAULT, lookup_drop("not useless"));
+								 ORIGIN_VAULT, lookup_drop("not damaged"));
 					break;
 				}
 
 				/* A good object from 1-4 levels deeper */
 				case '&': {
 					place_object(c, grid, c->depth + randint1(4), true, false,
-								 ORIGIN_VAULT, lookup_drop("not useless"));
+								 ORIGIN_VAULT, lookup_drop("not damaged"));
 					break;
 				}
 

@@ -581,7 +581,6 @@ flags:FRIENDS | BASH_DOOR | DROP_33
 ranged-freq:75
 spell-power:6
 spells:ARROW1
-drop:arrow:Arrow:37:2d8
 desc:He is one of Morgoth's grim mockeries of the firstborn.
 desc: He carries a crude sword and bow.
 
@@ -850,7 +849,6 @@ flags:DROP_1D2 | DROP_GOOD
 ranged-freq:15
 spell-power:9
 spells:ARROW2
-drop:arrow:Arrow:7:2d8
 drop-artifact:of Boldog
 desc:A great captain of the orcs, who led many raids into the
 desc: lands of the elves.
@@ -898,7 +896,6 @@ blow:HIT:HURT:7:2d8
 flags:MAN | MALE | DROP_33 | OPEN_DOOR | BASH_DOOR | FRIENDS
 flags:SMART
 flags:FLANKING
-drop:light:Wooden Torch:33:1d1
 desc:Yet neither by wolf, nor by Balrog, nor by Dragon, would
 desc: Morgoth have achieved his end, but for the treachery of Men.
 desc: He is of a people who have come recently to
@@ -1134,8 +1131,6 @@ flags:SMART
 ranged-freq:75
 spell-power:11
 spells:ARROW2
-drop:arrow:Arrow:37:2d8
-drop:light:Wooden Torch:33:1d1
 desc:Yet neither by wolf, nor by Balrog, nor by Dragon, would
 desc: Morgoth have achieved his end, but for the treachery of Men.
 desc: He is of a people who have come recently to
@@ -1294,8 +1289,6 @@ blow:HIT:HURT:16:2d7
 ranged-freq:75
 spell-power:21
 spells:ARROW1
-drop:arrow:Arrow:37:2d8
-drop:light:Wooden Torch:33:1d1
 flags:UNIQUE | MAN | MALE | NAME_COMMA | DROP_100 | ESCORT | SMART
 flags:DROP_GOOD | OPEN_DOOR | BASH_DOOR | TAKE_ITEM | UNLOCK_DOOR
 flags:CRIPPLING
@@ -1355,8 +1348,6 @@ flags:SMART
 ranged-freq:20
 spell-power:15
 spells:ARROW1 | SHRIEK
-drop:arrow:Arrow:10:2d8
-drop:light:Wooden Torch:33:1d1
 desc:Yet neither by wolf, nor by Balrog, nor by Dragon, would
 desc: Morgoth have achieved his end, but for the treachery of Men.
 desc: He is of a people who have come recently to
@@ -1445,7 +1436,6 @@ blow:HIT:HURT:19:2d8
 flags:UNIQUE | MAN | MALE | DROP_2D2 | ESCORT | SMART
 flags:DROP_GOOD | OPEN_DOOR | BASH_DOOR | TAKE_ITEM
 flags:OPPORTUNIST
-drop:light:Wooden Torch:33:1d1
 desc:Ulfang was a great leader of the Easterlings and led them in
 desc: their treachery. He and his sons once openly swore allegiance
 desc: to the High Elves, but were secretly in the pay of Morgoth.
@@ -1929,7 +1919,6 @@ flags:DROP_100 | DROP_GOOD
 ranged-freq:50
 spell-power:21
 spells:ARROW2
-drop:arrow:Arrow:25:2d8
 desc:This cat seems older than most, and more sly.
 desc: He has long guarded the entrance to the fortress of Tevildo.
 
@@ -2096,7 +2085,6 @@ flags:DROP_100 | FRIEND
 ranged-freq:50
 spell-power:23
 spells:ARROW1
-drop:arrow:Arrow:25:2d8
 desc:Slinking in the shadows, this jet-black cat is hard
 desc: to discern even as it fires its cruel bow.
 

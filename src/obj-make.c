@@ -561,6 +561,41 @@ void copy_artifact_data(struct object *obj, const struct artifact *art)
 
 
 /**
+ * Whether objects are being generated from a chest or a skeleton, whose
+ * artefacts are tested against the generation level rather than the depth
+ */
+static bool generating_local_loot = false;
+
+/**
+ * Start or stop generating the contents of a chest or a skeleton
+ */
+void set_local_loot_generation(bool on)
+{
+	generating_local_loot = on;
+}
+
+/**
+ * The level against which artefacts are tested for being out of depth
+ */
+static int artefact_depth_check(int level)
+{
+	return generating_local_loot ? level : player->depth;
+}
+
+/**
+ * Finish making an artefact: curses and broken status come from the artefact
+ */
+void artifact_notice_curses(struct object *obj)
+{
+	if (of_has(obj->artifact->flags, OF_CURSED)) {
+		obj->notice |= OBJ_NOTICE_CURSED;
+	}
+	if (!obj->artifact->cost) {
+		obj->notice |= OBJ_NOTICE_BROKEN;
+	}
+}
+
+/**
  * As artefacts are generated, there is an increasing chance to fail to make
  * the next one
  */
@@ -589,6 +624,7 @@ static struct object *make_artifact_special(int level)
 {
 	int i;
 	struct object *new_obj;
+	int depth_check = artefact_depth_check(level);
 
 	/* No artifacts, do nothing */
 	if (OPT(player, birth_no_artifacts)) return NULL;
@@ -617,9 +653,9 @@ static struct object *make_artifact_special(int level)
 		if (is_artifact_created(art)) continue;
 
 		/* Enforce minimum "depth" (loosely) */
-		if (art->level > level) {
+		if (art->level > depth_check) {
 			/* Get the "out-of-depth factor" */
-			int d = (art->level - level) * 2;
+			int d = (art->level - depth_check) * 2;
 
 			/* Roll for out-of-depth creation */
 			if (randint0(d) != 0) continue;
@@ -627,6 +663,15 @@ static struct object *make_artifact_special(int level)
 
 		/* Artifact "rarity roll" */
 		if (!one_in_(art->rarity)) continue;
+
+		/* Enforce minimum "object" level (loosely) */
+		if (kind->level > depth_check) {
+			/* Get the "out-of-depth factor" */
+			int d = (kind->level - depth_check) * 5;
+
+			/* Roll for out-of-depth creation */
+			if (randint0(d) != 0) continue;
+		}
 
 		/* Assign the template */
 		new_obj = object_new();
@@ -640,6 +685,7 @@ static struct object *make_artifact_special(int level)
 
 		/* Mark the artifact as "created" */
 		mark_artifact_created(art, true);
+		artifact_notice_curses(new_obj);
 
 		/* Pseudo-id the item */
 		pseudo_id(new_obj);
@@ -665,6 +711,7 @@ static struct object *make_artifact_special(int level)
 static bool make_artifact(struct object *obj, int lev)
 {
 	int i;
+	int depth_check = artefact_depth_check(lev);
 
 	/* Make sure birth no artifacts isn't set */
 	if (OPT(player, birth_no_artifacts)) return false;
@@ -697,9 +744,9 @@ static bool make_artifact(struct object *obj, int lev)
 		if (art->sval != obj->sval) continue;
 
 		/* XXX XXX Enforce minimum "depth" (loosely) */
-		if (art->level > lev) {
+		if (art->level > depth_check) {
 			/* Get the "out-of-depth factor" */
-			int d = (art->level - lev) * 2;
+			int d = (art->level - depth_check) * 2;
 
 			/* Roll for out-of-depth creation */
 			if (randint0(d) != 0) continue;
@@ -716,9 +763,18 @@ static bool make_artifact(struct object *obj, int lev)
 	}
 
 	if (obj->artifact) {
+		struct object_kind *kind = lookup_kind(obj->artifact->tval,
+			obj->artifact->sval);
+
 		copy_artifact_data(obj, obj->artifact);
 		mark_artifact_created(obj->artifact, true);
+		artifact_notice_curses(obj);
 		pseudo_id(obj);
+
+		/* Count artefacts generated, other than the special ones */
+		if (!kind || !kf_has(kind->kind_flags, KF_INSTA_ART)) {
+			player->num_artefacts++;
+		}
 		return true;
 	}
 
@@ -837,6 +893,48 @@ static void apply_magic_armour(struct object *obj, int level)
 	}
 }
 
+/**
+ * Check whether an object kind is the one with the given name
+ */
+static bool kind_is_named(const struct object_kind *kind, int tval,
+		const char *name)
+{
+	return (kind->tval == tval) && (kind->sval == lookup_sval(tval, name));
+}
+
+/**
+ * Apply magic to rings and amulets
+ */
+static void apply_magic_jewellery(struct object *obj, int level)
+{
+	const struct object_kind *kind = obj->kind;
+
+	if (kind_is_named(kind, TV_RING, "Strength")) {
+		obj->modifiers[OBJ_MOD_STR] = (level + randint1(15)) / 20;
+	} else if (kind_is_named(kind, TV_RING, "Dexterity")) {
+		obj->modifiers[OBJ_MOD_DEX] = (level + randint1(15)) / 20;
+	} else if (kind_is_named(kind, TV_RING, "Accuracy")) {
+		obj->att = MAX((level + randint1(10)) / 9, 1);
+	} else if (kind_is_named(kind, TV_RING, "Protection")) {
+		obj->pd = 1;
+		obj->ps = (level + randint1(10)) / 14 + 1;
+	} else if (kind_is_named(kind, TV_RING, "Evasion")) {
+		obj->evn = MAX((level + randint1(10)) / 9, 1);
+	} else if (kind_is_named(kind, TV_RING, "Secrets")) {
+		obj->modifiers[OBJ_MOD_PERCEPTION] =
+			MAX((level + randint1(10)) / 9, 1);
+	} else if (kind_is_named(kind, TV_RING, "Ered Luin")) {
+		obj->modifiers[OBJ_MOD_WILL] = (level + randint1(10)) / 20 + 1;
+	} else if (kind_is_named(kind, TV_AMULET, "Constitution")) {
+		obj->modifiers[OBJ_MOD_CON] = (level + randint1(15)) / 20;
+	} else if (kind_is_named(kind, TV_AMULET, "Grace")) {
+		obj->modifiers[OBJ_MOD_GRA] = (level + randint1(15)) / 20;
+	} else if (kind_is_named(kind, TV_AMULET, "the Vigilant Eye")) {
+		obj->modifiers[OBJ_MOD_PERCEPTION] =
+			(level + randint1(10)) / 10 + 1;
+	}
+}
+
 
 /**
  * Complete the "creation" of an object by applying "magic" to the item
@@ -882,7 +980,7 @@ void apply_magic(struct object *obj, int lev, bool allow_artifacts, bool good,
 	if (percent_chance(lev * 2)) fine = true;
 
 	/* Roll for "special" */
-	if (percent_chance(lev * 2)) special = true;
+	if (percent_chance(lev)) special = true;
 
 	/* Guarantee "fine" or "special" for "good" drops */
 	if (good) {
@@ -903,8 +1001,9 @@ void apply_magic(struct object *obj, int lev, bool allow_artifacts, bool good,
 	if (allow_artifacts) {
 		int rolls = 0;
 
-		/* Get 2 rolls if special */
-		if (special) rolls = 2;
+		/* Get 1 roll if special, 3 if great */
+		if (special) rolls = 1;
+		if (great) rolls = 3;
 
 		/* Get 8 rolls if good and great are both set */
 		if (good && great) rolls = 8;
@@ -962,22 +1061,23 @@ void apply_magic(struct object *obj, int lev, bool allow_artifacts, bool good,
 			apply_magic_armour(obj, lev);
 		}
 	} else if (tval_is_jewelry(obj)) {
-		/* For jewellery, some negative values mean cursed and broken */
-		if ((obj->att < 0) || (obj->evn < 0)) {
-			of_on(obj->flags, OF_CURSED);
-			obj->notice |= (OBJ_NOTICE_CURSED | OBJ_NOTICE_BROKEN);
-		}
-		for (i = 0; i < OBJ_MOD_MAX; i++) {
-			if (obj->modifiers[i] < 0) {
-				of_on(obj->flags, OF_CURSED);
-				obj->notice |=
-					(OBJ_NOTICE_CURSED | OBJ_NOTICE_BROKEN);
-			}
-		}
+		apply_magic_jewellery(obj, lev);
 	} else if (tval_is_light(obj)) {
 		if (special) {
 			(void) make_special_item(obj, lev, good || great);
 		}
+
+		/* Mallorn torches have little fuel */
+		if (kind_is_named(obj->kind, TV_LIGHT, "Mallorn Torch")) {
+			if (one_in_(3)) {
+				obj->timeout = rand_range(20, 50);
+			} else {
+				obj->timeout = 50;
+			}
+		}
+	} else if (obj->tval == TV_USELESS) {
+		/* New skeletons have not been searched */
+		obj->pval = 1;
 	} else if (tval_is_chest(obj)) {
 		/* Set chest level */
 		obj->pval = lev;
@@ -1077,7 +1177,7 @@ void object_prep(struct object *obj, struct object_kind *k, int lev,
 				obj->weight = Rand_normal(k->weight, k->weight / 6 + 1);
 
 				/* Round to the nearest multiple of 0.5 lb */
-				obj->weight = (obj->weight * 2 + 9) / 10;
+				obj->weight = (obj->weight * 2 + 5) / 10;
 				obj->weight *= 5;
 
 				/* Restrict weight to within [2/3, 3/2] of the standard */
@@ -1187,13 +1287,14 @@ static bool drop_is(struct drop *drop, const char *name)
  * This way, we can use get_obj_num() to get a level-appropriate object of
  * the specified drop type.
  */
-static void get_obj_num_prep(struct drop *drop)
+static void get_obj_num_prep(struct drop *drop, int level)
 {
 	int i;
 
 	/* Scan the allocation table */
 	for (i = 0; i < alloc_kind_size; i++) {
 		struct alloc_entry *entry = &alloc_kind_table[i];
+		struct object_kind *kind = &k_info[entry->index];
 
 		/* Check the restriction, if any */
 		if (drop) {
@@ -1235,6 +1336,18 @@ static void get_obj_num_prep(struct drop *drop)
 			/* Accept this object */
 			entry->prob2 = entry->prob1;
 		}
+
+		/* Damaged items are only found by searching skeletons */
+		if (of_has(kind->flags, OF_DAMAGED)
+			&& !(drop && drop_is(drop, "damaged"))) {
+			entry->prob2 = 0;
+		}
+
+		/* Herbs go with potions only near their own level */
+		if (drop && drop_is(drop, "potion") && tval_is_herb_k(kind)
+			&& (kind->level + 5 < level)) {
+			entry->prob2 = 0;
+		}
 	}
 }
 
@@ -1250,9 +1363,9 @@ struct object_kind *get_obj_num(int level)
 	/* Occasional level boost */
 	if ((level > 0) && one_in_(z_info->great_obj)) {
 		/* Mostly choose a deeper depth, weighted towards the current depth */
-		if (level < z_info->max_depth) {
-			int x = rand_range(level + 1, z_info->max_depth);
-			int y = rand_range(level + 1, z_info->max_depth);
+		if (level < z_info->dun_depth) {
+			int x = rand_range(level + 1, z_info->dun_depth);
+			int y = rand_range(level + 1, z_info->dun_depth);
 			level = MIN(x, y);
 		} else {
 			/* But if it was already very deep, just increment it */
@@ -1345,6 +1458,21 @@ struct object_kind *get_obj_num(int level)
 
 
 /**
+ * Count the missiles in the player's two quiver slots
+ */
+static int quiver_ammo_count(const struct player *p)
+{
+	int i, count = 0;
+
+	for (i = p->body.count - 2; i < p->body.count; i++) {
+		if (i >= 0 && p->body.slots[i].obj) {
+			count += p->body.slots[i].obj->number;
+		}
+	}
+	return count;
+}
+
+/**
  * Attempt to make an object
  *
  * \param c is the current dungeon level.
@@ -1377,13 +1505,20 @@ struct object *make_object(struct chunk *c, int lev, bool good, bool great,
 		if (new_obj) return new_obj;
 	}
 
-	/* Prepare allocation table if needed */
+	/* Good and great override the plain "not damaged" restriction */
+	if (drop && drop_is(drop, "not damaged") && (good || great)) {
+		drop = NULL;
+	}
+
+	/* Prepare allocation table */
 	if (drop) {
-		get_obj_num_prep(drop);
+		get_obj_num_prep(drop, lev);
 	} else if (great) {
-		get_obj_num_prep(lookup_drop("great"));
+		get_obj_num_prep(lookup_drop("great"), lev);
 	} else if (good) {
-		get_obj_num_prep(lookup_drop("good"));
+		get_obj_num_prep(lookup_drop("good"), lev);
+	} else {
+		get_obj_num_prep(NULL, lev);
 	}
 		
 	/* Try to choose an object kind */
@@ -1391,7 +1526,7 @@ struct object *make_object(struct chunk *c, int lev, bool good, bool great,
 
 	/* Clear the object restriction */
 	if (drop || good || great) {
-		get_obj_num_prep(NULL);
+		get_obj_num_prep(NULL, lev);
 	}
 
 	/* Handle failure */
@@ -1403,20 +1538,19 @@ struct object *make_object(struct chunk *c, int lev, bool good, bool great,
 
 	/* Generate multiple items */
 	if (tval_is_ammo(new_obj)) {
-		if (one_in_(3)) {
-			new_obj->number = damroll(4, 6);
-		} else {
-			/* 3/6 chance of 12, 2/6 chance of 24, 1/6 chance of 36 */
-			new_obj->number = 12;
-			if (one_in_(2)) { 
-				new_obj->number += 12;
-				if (one_in_(3)) {
-					new_obj->number += 12;
-				}
-			}
+		/* Fewer arrows deeper, more if the quiver is nearly empty */
+		new_obj->number = 20
+			+ damroll(1, 10 + z_info->dun_depth - player->depth);
+		if (quiver_ammo_count(player) < 20) {
+			new_obj->number *= 2;
 		}
 	} else if (tval_is_metal(new_obj)) {
 		new_obj->number = damroll(2, 40);
+	}
+
+	/* Damaged items get no magic */
+	if (drop && drop_is(drop, "damaged")) {
+		return new_obj;
 	}
 
 	/* Apply magic */
