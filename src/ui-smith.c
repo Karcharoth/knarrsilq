@@ -152,8 +152,21 @@ static void save_plain_object(void)
 	pval_plain = pval;
 }
 
+/**
+ * Properties the item's kind already has, but which have also been chosen
+ * for the artefact (shown as chosen; they change nothing else, as in Sil-Q)
+ */
+static bool *kind_prop_chosen;
+
+static void clear_kind_prop_chosen(void)
+{
+	mem_free(kind_prop_chosen);
+	kind_prop_chosen = NULL;
+}
+
 static void wipe_smithing_objects(void)
 {
+	clear_kind_prop_chosen();
 	object_wipe(smith_obj);
 	object_wipe(smith_obj_backup);
 	object_wipe(smith_obj_plain);
@@ -165,6 +178,7 @@ static void wipe_smithing_objects(void)
 
 static void reset_smithing_objects(struct object_kind *kind)
 {
+	clear_kind_prop_chosen();
 	object_wipe(smith_obj);
 	object_wipe(smith_obj_backup);
 	mem_free(smith_art->slays);
@@ -447,6 +461,7 @@ static void sval_display(struct menu *menu, int oid, bool cursor, int row,
 	create_base_object(choice[oid], obj);
 	object_know(obj);
 	if (cursor) {
+		clear_kind_prop_chosen();
 		object_wipe(smith_obj_backup);
 		object_copy(smith_obj_backup, smith_obj);
 	}
@@ -869,6 +884,8 @@ static bool skill_action(struct menu *m, const ui_event *event, int oid)
 	return false;
 }
 
+static bool kind_has_property(struct obj_property *prop);
+
 /**
  * Display an entry in the menu.
  */
@@ -878,6 +895,12 @@ static void prop_display(struct menu *menu, int oid, bool cursor, int row,
 	struct property_info *choice = menu->menu_data;
 	bool chosen = object_has_property(choice[oid].prop, smith_obj, false);
 	uint8_t attr;
+
+	/* A property of the kind shows as chosen only if chosen here too */
+	if (kind_has_property(choice[oid].prop)) {
+		chosen = kind_prop_chosen &&
+			kind_prop_chosen[choice[oid].prop - obj_properties];
+	}
 	char *name;
 
 	if (choice[oid].prop->smith_cat == SMITH_CAT_STAT) {
@@ -932,6 +955,14 @@ static bool prop_action(struct menu *m, const ui_event *event, int oid)
 								  choice[oid].negative);
 		} else if (!kind_has_property(choice[oid].prop)) {
 			remove_object_property(choice[oid].prop, smith_obj);
+		} else {
+			/* The kind keeps it; only the choice is toggled */
+			if (!kind_prop_chosen) {
+				kind_prop_chosen = mem_zalloc((z_info->property_max + 1)
+					* sizeof(bool));
+			}
+			kind_prop_chosen[choice[oid].prop - obj_properties] =
+				!kind_prop_chosen[choice[oid].prop - obj_properties];
 		}
 		return true;
 	}
@@ -974,7 +1005,7 @@ static bool artefact_action(struct menu *m, const ui_event *event, int oid)
 		if (oid < SMITH_CAT_MAX) {
 			menu_iter menu_f = { NULL, NULL, prop_display, prop_action, NULL };
 			menu_init(&menu, MN_SKIN_SCROLL, &menu_f);
-			smith_art_properties = mem_zalloc(z_info->property_max
+			smith_art_properties = mem_zalloc((z_info->property_max + 1)
 				* sizeof(struct property_info));
 			count = get_smith_properties(oid);
 			if (!count) {
@@ -1068,7 +1099,7 @@ static void artefact_menu(const char *name, int row)
 	smithing_art_cat_counts = mem_alloc((SMITH_CAT_MAX + SKILL_MAX + 1)
 		* sizeof(smithing_art_cat_counts));
 	for (i = 0; i < SMITH_CAT_MAX; ++i) {
-		smith_art_properties = mem_zalloc(z_info->property_max
+		smith_art_properties = mem_zalloc((z_info->property_max + 1)
 			* sizeof(*smith_art_properties));
 		smithing_art_cat_counts[i] = get_smith_properties(i);
 		mem_free(smith_art_properties);
