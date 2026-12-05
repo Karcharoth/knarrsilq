@@ -996,6 +996,11 @@ void inven_takeoff(struct object *obj)
 	/* Describe removal by slot */
 	if (slot_type_is(player, slot, EQUIP_WEAPON))
 		act = "You were wielding";
+	else if (slot_type_is(player, slot, EQUIP_SHIELD) &&
+			!tval_is_shield(obj))
+		act = "You were wielding";
+	else if (slot_type_is(player, slot, EQUIP_QUIVER))
+		act = "You have removed from your quiver";
 	else if (slot_type_is(player, slot, EQUIP_BOW))
 		act = "You were holding";
 	else if (slot_type_is(player, slot, EQUIP_LIGHT))

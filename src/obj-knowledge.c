@@ -504,6 +504,22 @@ static bool kind_has_modifier(const struct object_kind *kind, int mod)
 }
 
 /**
+ * The slot to look at i-th when scanning the equipment to identify the
+ * first item with a property: the left ring is scanned before the right
+ */
+static int ident_scan_slot(const struct player *p, int i)
+{
+	if (slot_type_is(p, i, EQUIP_RING) && (i + 1 < p->body.count)
+			&& slot_type_is(p, i + 1, EQUIP_RING)) {
+		return i + 1;
+	} else if (slot_type_is(p, i, EQUIP_RING) && (i > 0)
+			&& slot_type_is(p, i - 1, EQUIP_RING)) {
+		return i - 1;
+	}
+	return i;
+}
+
+/**
  * Find the first stat or skill modifier an object has, in the order that
  * wield identification checks them; for specials and artefacts, modifiers
  * of the base kind are ignored.
@@ -680,7 +696,7 @@ void ident_flag(struct player *p, int flag)
 
 	/* Scan the equipment */
 	for (i = 0; i < p->body.count; i++) {
-		struct object *obj = slot_object(p, i);
+		struct object *obj = slot_object(p, ident_scan_slot(p, i));
 		struct object_kind *kind = obj ? obj->kind : NULL;
 		bitflag flags[OF_SIZE];
 		char o_full_name[80];
@@ -731,7 +747,7 @@ void ident_element(struct player *p, int element)
 	/* Scan the equipment */
 	for (i = 0; i < p->body.count; i++) {
 		bool notice = false;
-		struct object *obj = slot_object(p, i);
+		struct object *obj = slot_object(p, ident_scan_slot(p, i));
 		struct object_kind *kind = obj ? obj->kind : NULL;
 		char o_full_name[80];
 		char o_short_name[80];
@@ -782,7 +798,7 @@ void ident_passive(struct player *p)
 
 	/* Scan the equipment */
 	for (i = 0; i < p->body.count; i++) {
-		struct object *obj = slot_object(p, i);
+		struct object *obj = slot_object(p, ident_scan_slot(p, i));
 		struct object_kind *kind = obj ? obj->kind : NULL;
 		char o_short_name[80];
 		char o_full_name[80];
@@ -831,7 +847,7 @@ void ident_see_invisible(const struct monster *mon, struct player *p)
 
 	/* Scan the equipment */
 	for (i = 0; i < p->body.count; i++) {
-		struct object *obj = slot_object(p, i);
+		struct object *obj = slot_object(p, ident_scan_slot(p, i));
 		struct object_kind *kind = obj ? obj->kind : NULL;
 
 		/* Skip non-objects */
@@ -873,7 +889,7 @@ void ident_haunted(struct player *p)
 
 	/* Scan the equipment */
 	for (i = 0; i < p->body.count; i++) {
-		struct object *obj = slot_object(p, i);
+		struct object *obj = slot_object(p, ident_scan_slot(p, i));
 		struct object_kind *kind = obj ? obj->kind : NULL;
 
 		/* Skip non-objects */
@@ -911,7 +927,7 @@ void ident_cowardice(struct player *p)
 
 	/* Scan the equipment */
 	for (i = 0; i < p->body.count; i++) {
-		struct object *obj = slot_object(p, i);
+		struct object *obj = slot_object(p, ident_scan_slot(p, i));
 		struct object_kind *kind = obj ? obj->kind : NULL;
 
 		/* Skip non-objects */
@@ -1016,7 +1032,7 @@ void ident_hunger(struct player *p)
 	/* Scan the equipment */
 	for (i = 0; i < p->body.count; i++) {
 		bool notice = false;
-		struct object *obj = slot_object(p, i);
+		struct object *obj = slot_object(p, ident_scan_slot(p, i));
 		struct object_kind *kind = obj ? obj->kind : NULL;
 		char o_full_name[80];
 		char o_short_name[80];

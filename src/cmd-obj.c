@@ -153,6 +153,8 @@ void do_cmd_autoinscribe(struct command *cmd)
 void do_cmd_takeoff(struct command *cmd)
 {
 	struct object *obj;
+	struct object *weapon;
+	bool from_arm;
 
 	/* Get arguments */
 	if (cmd_get_item(cmd, "item", &obj,
@@ -167,6 +169,7 @@ void do_cmd_takeoff(struct command *cmd)
 		return;
 	}
 
+	from_arm = (equipped_item_by_slot_name(player, "arm") == obj);
 	inven_takeoff(obj);
 	combine_pack(player);
 	pack_overflow(obj);
@@ -174,6 +177,16 @@ void do_cmd_takeoff(struct command *cmd)
 
 	/* Store the action type */
 	player->previous_action[0] = ACTION_MISC;
+
+	/* A hand-and-a-half weapon is wielded more effectively now */
+	weapon = equipped_item_by_slot_name(player, "weapon");
+	if (from_arm && weapon &&
+			of_has(weapon->kind->flags, OF_HAND_AND_A_HALF)) {
+		char o_name[80];
+
+		object_desc(o_name, sizeof(o_name), weapon, ODESC_BASE, player);
+		msg("You can now wield your %s more effectively.", o_name);
+	}
 }
 
 
