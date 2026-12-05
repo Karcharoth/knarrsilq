@@ -19,6 +19,7 @@
 #include "player-util.h"
 #include "cmd-core.h"
 #include "effects.h"
+#include "effect-handler.h"
 #include "obj-gear.h"
 #include "source.h"
 #include "z-rand.h"
@@ -463,6 +464,73 @@ static int test_afraid_bump(void *state) {
 	ok;
 }
 
+/* Stat potions: drain of 3 or more restores 3 and gives no boost; less
+ * gives the boost, and the end of the boost restores 3: use-obj.c:337-347,
+ * xtra2.c:660-668 */
+static int test_stat_potion(void *state) {
+	clear_all_timed();
+	player->stat_drain[STAT_STR] = -3;
+	reset_msgs();
+	effect_simple(EF_RESTORE_STAT_OR_BOOST, source_player(), "20d4",
+		STAT_STR, 3, 0, NULL);
+	eq(player->stat_drain[STAT_STR], 0);
+	eq(player->timed[TMD_STR], 0);
+	require(streq(last_msg, "You feel less weak."));
+
+	player->stat_drain[STAT_STR] = -2;
+	effect_simple(EF_RESTORE_STAT_OR_BOOST, source_player(), "20d4",
+		STAT_STR, 3, 0, NULL);
+	eq(player->stat_drain[STAT_STR], -2);
+	require(player->timed[TMD_STR] >= 20);
+	player->stat_drain[STAT_STR] = -4;
+	player->timed[TMD_STR] = 1;
+	player_dec_timed(player, TMD_STR, 1, false, false);
+	eq(player->stat_drain[STAT_STR], -1);
+	player->stat_drain[STAT_STR] = 0;
+	clear_all_timed();
+	recalc();
+	ok;
+}
+
+/* Voice restoration: full without other, the value with it, message only
+ * when below maximum: use-obj.c:244-254, 280-292 */
+static int test_restore_voice(void *state) {
+	player->msp = 20;
+	player->csp = 5;
+	effect_simple(EF_RESTORE_MANA, source_player(), "5", 0, 0, 1, NULL);
+	eq(player->csp, 10);
+	require(streq(last_msg, "You feel your power renew."));
+	effect_simple(EF_RESTORE_MANA, source_player(), "0", 0, 0, 0, NULL);
+	eq(player->csp, 20);
+	reset_msgs();
+	effect_simple(EF_RESTORE_MANA, source_player(), "0", 0, 0, 0, NULL);
+	eq(n_msg, 0);
+	ok;
+}
+
+/* Self knowledge states the stun penalty in force: spells2.c:534-541,
+ * xtra1.c:2572-2584 */
+static int test_self_knowledge_stun(void *state) {
+	textblock *tb;
+	bool identify[20] = { false };
+
+	clear_all_timed();
+	player->timed[TMD_STUN] = 30;
+	tb = textblock_new();
+	self_knowledge_text(player, tb, identify);
+	require(wcsstr(textblock_text(tb),
+		L"You are stunned  (-2 to all skills)") != NULL);
+	textblock_free(tb);
+	player->timed[TMD_STUN] = 60;
+	tb = textblock_new();
+	self_knowledge_text(player, tb, identify);
+	require(wcsstr(textblock_text(tb),
+		L"You are heavily stunned  (-4 to all skills)") != NULL);
+	textblock_free(tb);
+	clear_all_timed();
+	ok;
+}
+
 const char *suite_name = "player/timed-rules";
 struct test tests[] = {
 	{ "food_bands", test_food_bands },
@@ -481,5 +549,8 @@ struct test tests[] = {
 	{ "rest_image", test_rest_image },
 	{ "confused_wall", test_confused_wall },
 	{ "afraid_bump", test_afraid_bump },
+	{ "stat_potion", test_stat_potion },
+	{ "restore_voice", test_restore_voice },
+	{ "self_knowledge_stun", test_self_knowledge_stun },
 	{ NULL, NULL }
 };
