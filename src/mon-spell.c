@@ -167,6 +167,9 @@ static void spell_message(struct monster *mon,
 		}
 	}
 
+	/* An empty message prints nothing */
+	if (in_cursor[0] == '\0') return;
+
 	next = strchr(in_cursor, '{');
 	is_leading = (next == in_cursor);
 	while (next) {

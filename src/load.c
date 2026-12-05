@@ -263,6 +263,12 @@ static struct object *rd_item(void)
 
 
 /**
+ * Whether the player block was saved before the songs were renumbered, so
+ * the monsters' song numbers must be discarded
+ */
+static bool old_song_numbers = false;
+
+/**
  * Read a monster
  */
 static bool rd_monster(struct chunk *c, struct monster *mon)
@@ -297,7 +303,7 @@ static bool rd_monster(struct chunk *c, struct monster *mon)
 	rd_s16b(&mon->maxhp);
 	rd_byte(&mon->mana);
 	rd_byte(&tmp8u);
-	mon->song = song_by_idx(tmp8u);
+	mon->song = old_song_numbers ? NULL : song_by_idx(tmp8u);
 	rd_s16b(&mon->alertness);
 	rd_byte(&mon->mspeed);
 	rd_byte(&mon->energy);
@@ -843,6 +849,7 @@ int rd_player(void)
 	rd_byte(&tmp8u);
 	player->song[SONG_MINOR] = song_by_idx(tmp8u);
 	rd_s16b(&player->song_duration);
+	old_song_numbers = (player_block_version < 5);
 	if (player_block_version < 5) {
 		/* Discard the old wrath counter; song numbers have changed */
 		int16_t tmp16s;
