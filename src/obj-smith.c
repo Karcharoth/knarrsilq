@@ -1535,6 +1535,52 @@ void remove_object_property(struct obj_property *prop, struct object *obj)
 /**
  * Actually create the item.
  */
+/**
+ * Combine the newly smithed object with stacks in the quiver (if quiver is
+ * true; ammunition only) or in the pack, as Sil-Q's inven_carry() does.
+ * Returns true if the whole object was absorbed.
+ */
+static bool smith_combine(struct object *created, bool quiver)
+{
+	struct object *gear_obj;
+	char o_name[80];
+
+	if (quiver && !tval_is_ammo(created)) return false;
+
+	for (gear_obj = player->gear; gear_obj; gear_obj = gear_obj->next) {
+		int before;
+		bool done = false;
+		if (quiver != object_is_in_quiver(player, gear_obj)) continue;
+		if (!quiver && object_is_equipped(player->body, gear_obj)) continue;
+		if (!object_stackable(gear_obj, created, OSTACK_PACK)) continue;
+		before = gear_obj->number;
+		if (before >= gear_obj->kind->base->max_stack) continue;
+
+		if (object_mergeable(gear_obj, created, OSTACK_PACK)) {
+			/* The whole object fits */
+			player->upkeep->total_weight +=
+				created->number * created->weight;
+			object_absorb(gear_obj, created);
+			done = true;
+		} else {
+			/* Fill this stack and keep the rest */
+			object_absorb_partial(gear_obj, created);
+			player->upkeep->total_weight +=
+				(gear_obj->number - before) * gear_obj->weight;
+			msg(quiver ? "You combine them with the arrows in your quiver." :
+				"You combine them with some items in your pack.");
+		}
+		player->upkeep->update |= (PU_BONUS | PU_INVEN);
+		player->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
+		update_stuff(player);
+		object_desc(o_name, sizeof(o_name), gear_obj,
+			ODESC_PREFIX | ODESC_FULL, player);
+		msg("You have %s (%c).", o_name, gear_to_label(player, gear_obj));
+		if (done) return true;
+	}
+	return false;
+}
+
 static void create_smithing_item(struct object *obj, struct smithing_cost *cost)
 {
 	struct object *created = object_new();
@@ -1599,31 +1645,16 @@ static void create_smithing_item(struct object *obj, struct smithing_cost *cost)
 							   (created->weight * created->number) % 10),
 				HIST_OBJECT_SMITHED);
 
-	/* Arrows go into a matching quiver stack first */
-	if (tval_is_ammo(created)) {
-		int i;
-		const char *quivers[] = { "first quiver", "second quiver" };
-		for (i = 0; i < 2; i++) {
-			struct object *quiver = slot_object(player,
-				slot_by_name(player, quivers[i]));
-			if (quiver && object_mergeable(quiver, created, OSTACK_PACK)) {
-				player->upkeep->total_weight +=
-					created->number * created->weight;
-				object_absorb(quiver, created);
-				player->upkeep->update |= (PU_BONUS | PU_INVEN);
-				player->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
-				update_stuff(player);
-				object_desc(o_name, sizeof(o_name), quiver,
-					ODESC_PREFIX | ODESC_FULL, player);
-				msg("You have %s (%c).", o_name,
-					gear_to_label(player, quiver));
-				return;
-			}
-		}
+	/*
+	 * Arrows go into a matching quiver stack first, then anything goes
+	 * into a matching pack stack; a full stack takes what it can
+	 */
+	if (smith_combine(created, true) || smith_combine(created, false)) {
+		return;
 	}
 
-	/* Carry the forged item, combining it with a matching stack */
-	inven_carry(player, created, true, true);
+	/* Carry what is left as a new pack entry */
+	inven_carry(player, created, false, true);
 }
 
 
