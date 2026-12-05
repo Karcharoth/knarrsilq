@@ -560,6 +560,12 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 		bool ident = false, deduct_before, used;
 		struct object *work_obj;
 
+		/* Herbs are chocolate eggs at Easter */
+		if (tval_is_herb(obj) && easter_time()) {
+			msg("You unwrap the foil and eat the chocolate egg.");
+			msg("It is delicious!");
+		}
+
 		/* Sound and/or message */
 		if (obj->kind->effect_msg) {
 			msgt(snd, "%s", obj->kind->effect_msg);
@@ -702,7 +708,7 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 				} else if (use == USE_SINGLE) {
 					struct object *used_obj =
 						gear_object_for_use(player, obj,
-							1, false, &none_left);
+							1, true, &none_left);
 
 					object_delete(cave, &used_obj);
 				}
@@ -714,6 +720,43 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 					floor_item_charges(work_obj);
 				} else {
 					inven_item_charges(work_obj);
+				}
+			}
+		}
+
+		/* Describe what is left of an item eaten or drunk from the floor */
+		if (used && from_floor && use == USE_SINGLE &&
+				!player->timed[TMD_BLIND]) {
+			char o_name[80];
+			int num = work_obj->number;
+
+			work_obj->number = none_left ? 0 : obj->number;
+			object_desc(o_name, sizeof(o_name), work_obj,
+				ODESC_PREFIX | ODESC_FULL, player);
+			work_obj->number = num;
+			msg("You see %s.", o_name);
+		}
+
+		/* Offer to autoinscribe an unrecognised herb or potion */
+		if (used && use == USE_SINGLE && !was_aware && !ident &&
+				(tval_is_herb(work_obj) || tval_is_potion(work_obj))) {
+			const char *what = tval_is_potion(work_obj) ? "potion" :
+				(easter_time() ? "easter egg" : "herb");
+			char prompt[80];
+
+			strnfmt(prompt, sizeof(prompt),
+				"Autoinscribe this %s type? ", what);
+			if (get_check(prompt)) {
+				char tmp[80] = "";
+				const char *note = get_autoinscription(work_obj->kind,
+					false);
+
+				if (note) my_strcpy(tmp, note, sizeof(tmp));
+				if (get_string("Autoinscription: ", tmp, sizeof(tmp))) {
+					add_autoinscription(work_obj->kind->kidx, tmp,
+						false);
+					autoinscribe_ground(player);
+					autoinscribe_pack(player);
 				}
 			}
 		}
