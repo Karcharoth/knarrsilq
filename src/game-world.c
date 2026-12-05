@@ -641,7 +641,7 @@ static void betrayal_ring_amulet(struct player *p)
 		}
 	}
 	if (!square_in_bounds_fully(cave, grid)) grid = p->grid;
-	drop_near(cave, &used, 0, grid, true, false);
+	drop_near(cave, &used, 0, grid, false, false);
 }
 
 /**

@@ -881,42 +881,62 @@ static void floor_carry_fail(struct chunk *c, struct object *drop, bool broke)
 }
 
 /**
+ * Check whether a dropped object must never be lost: the Iron Crown with all
+ * its Silmarils, or a Silmaril
+ */
+static bool drop_is_indestructible(const struct object *obj)
+{
+	if (obj->artifact && (obj->artifact == lookup_artifact_name("of Morgoth"))
+		&& (obj->pval == 3)) {
+		return true;
+	}
+	return tval_is_light(obj)
+		&& (obj->sval == lookup_sval(TV_LIGHT, "Silmaril"));
+}
+
+/**
  * Find a grid near the given one for an object to fall on
  *
- * We check several locations to see if we can find a location at which
- * the object can combine, stack, or be placed.  Artifacts will try very
- * hard to be placed, including "teleporting" to a useful grid if needed.
+ * A grid qualifies if it is empty or holds a single object that the new one
+ * combines with; the nearest qualifying grid is chosen, ties being broken
+ * evenly.  The Iron Crown and the Silmarils will clear a grid for themselves
+ * if they have to, "teleporting" to a useful grid if needed.
  *
- * If prefer_pile is true, does not apply a penalty for putting different types
- * items in the same grid.
+ * prefer_pile has no effect, as objects are never stacked.
  *
- * If no appropriate grid is found, the given grid is unchanged
+ * Returns false if no grid is found, in which case the object is lost
  */
-static void drop_find_grid(const struct player *p, struct chunk *c,
+static bool drop_find_grid(const struct player *p, struct chunk *c,
 		struct object *drop, bool prefer_pile, struct loc *grid)
 {
 	int best_score = -1;
+	int num_best = 0;
 	struct loc start = *grid;
 	struct loc best = start;
 	int i, dy, dx;
 	struct object *obj;
 
 	/* Scan local grids */
-	for (dy = -3; dy <= 3; dy++) {
-		for (dx = -3; dx <= 3; dx++) {
+	for (dy = -4; dy <= 4; dy++) {
+		for (dx = -4; dx <= 4; dx++) {
 			bool combine = false;
 			int dist = (dy * dy) + (dx * dx);
 			struct loc try = loc_sum(start, loc(dx, dy));
-			int num_shown = 0;
-			int num_ignored = 0;
+			struct monster *mon;
+			int num = 0;
 			int score;
 
 			/* Lots of reasons to say no */
-			if ((dist > 10) ||
+			if ((dist > 17) ||
 				!square_in_bounds_fully(c, try) ||
 				!los(c, start, try) ||
 				!square_isfloor(c, try) ||
 				square_istrap(c, try))
+				continue;
+
+			/* Nothing goes under a peaceful monster */
+			mon = square_monster(c, try);
+			if (mon && rf_has(mon->race->flags, RF_PEACEFUL))
 				continue;
 
 			/* Analyse the grid for carrying the new object */
@@ -926,24 +946,24 @@ static void drop_find_grid(const struct player *p, struct chunk *c,
 					combine = true;
 
 				/* Count objects */
-				if (!ignore_item_ok(p, obj))
-					num_shown++;
-				else
-					num_ignored++;
+				num++;
 			}
 			if (!combine)
-				num_shown++;
+				num++;
 
-			/* Disallow if the stack size is too big */
-			if ((num_shown + num_ignored) > z_info->floor_size &&
-				!floor_get_oldest_ignored(p, c, try))
+			/* No stacking of different objects */
+			if (num > 1)
 				continue;
 
-			/* Score the location based on how close and how full the grid is */
-			score = 1000 -
-				(dist + (prefer_pile ? 0 : num_shown * 5));
+			/* Score the location based on how close it is */
+			score = 1000 - (dist + num * 5);
+			if (score < best_score)
+				continue;
 
-			if ((score < best_score) || ((score == best_score) && one_in_(2)))
+			/* Choose evenly between equally good grids */
+			if (score > best_score)
+				num_best = 0;
+			if ((++num_best >= 2) && (randint0(num_best) != 0))
 				continue;
 
 			best_score = score;
@@ -951,27 +971,40 @@ static void drop_find_grid(const struct player *p, struct chunk *c,
 		}
 	}
 
-	/* Return if we have a score, otherwise fail or try harder for artifacts */
+	/* Return if we have a score, otherwise fail or try harder */
 	if (best_score >= 0) {
 		*grid = best;
-		return;
-	} else if (!drop->artifact) {
-		return;
+		return true;
+	} else if (!drop_is_indestructible(drop)) {
+		return false;
 	}
-	for (i = 0; i < 2000; i++) {
-		/* Start bouncing from grid to grid, stopping if we find an empty one */
-		if (i < 1000) {
-			best = rand_loc(best, 1, 1);
-			/* Keep in bounds. */
-			best.x = MAX(0, MIN(best.x, c->width - 1));
-			best.y = MAX(0, MIN(best.y, c->height - 1));
+	for (i = 0; ; i++) {
+		struct loc try;
+
+		if (i == 0) {
+			/* First try the original grid */
+			try = start;
+		} else if (i < 100) {
+			/* Bounce around */
+			try = rand_loc(best, 1, 1);
+			if (!square_in_bounds(c, try)) continue;
 		} else {
 			/* Now go to purely random locations */
-			best = loc(randint0(c->width), randint0(c->height));
+			try = loc(randint0(c->width), randint0(c->height));
 		}
-		if (square_canputitem(c, best)) {
-			*grid = best;
-			return;
+		if (!square_isfloor(c, try)) continue;
+		best = try;
+
+		/* Clear away anything but the crown and the Silmarils */
+		obj = square_object(c, try);
+		if (obj && !drop_is_indestructible(obj)
+			&& !(obj->artifact
+				&& (obj->artifact == lookup_artifact_name("of Morgoth")))) {
+			square_delete_object(c, try, obj, c == cave, c == cave);
+		}
+		if (square_canputitem(c, try)) {
+			*grid = try;
+			return true;
 		}
 	}
 }
@@ -1013,15 +1046,24 @@ void drop_near(struct chunk *c, struct object **dropped, int chance,
 		return;
 	}
 
-	/* Find the best grid and drop the item, destroying if there's no space */
-	drop_find_grid(player, c, *dropped, prefer_pile, &best);
+	/* Find the best grid; with no room the object is silently lost */
+	if (!drop_find_grid(player, c, *dropped, prefer_pile, &best)) {
+		delist_object(c, *dropped);
+		object_delete(c, dropped);
+		return;
+	}
+
+	/* Drop the item, destroying it if the floor can't take it */
 	if (floor_carry(c, best, *dropped, &dont_ignore)) {
 		if (dont_ignore && (square(c, best)->mon < 0)) {
 			sound(MSG_DROP);
 			msg("You feel something roll beneath your feet.");
 		}
-	} else {
+	} else if ((c == cave) && square_isview(c, grid)) {
 		floor_carry_fail(c, *dropped, false);
+	} else {
+		delist_object(c, *dropped);
+		object_delete(c, dropped);
 	}
 }
 

@@ -686,7 +686,7 @@ static void melee_effect_handler_DISARM(melee_effect_handler_context_t *context)
 		/* Get the original object */
 		dislodged = gear_object_for_use(context->p, obj, 1, false, &none_left);
 
-		drop_near(cave, &dislodged, 0, context->p->grid, true, false);
+		drop_near(cave, &dislodged, 0, context->p->grid, false, false);
 	}
 }
 

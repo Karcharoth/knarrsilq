@@ -1394,7 +1394,7 @@ static struct attack_result make_ranged_throw(struct player *p,
 static void ranged_helper(struct player *p,	struct object *obj, int dir,
 						  int range, int shots, bool archery, bool radiance)
 {
-	int i;
+	int i, chance;
 	ranged_attack attack;
 	int path_n;
 	struct loc path_g[256];
@@ -1797,8 +1797,8 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 		missile->notice |= OBJ_NOTICE_PICKUP;
 
 		/* Drop (or break) near that location */
-		drop_near(cave, &missile, breakage_chance(missile, hit_wall),
-				  final_grid, true, false);
+		chance = breakage_chance(missile, hit_wall);
+		drop_near(cave, &missile, chance, final_grid, chance != 0, false);
 	}
 
 	/* Need to print this message even if the potion missed */
