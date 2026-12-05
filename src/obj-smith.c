@@ -1533,9 +1533,6 @@ void remove_object_property(struct obj_property *prop, struct object *obj)
 
 
 /**
- * Actually create the item.
- */
-/**
  * Combine the newly smithed object with stacks in the quiver (if quiver is
  * true; ammunition only) or in the pack, as Sil-Q's inven_carry() does.
  * Returns true if the whole object was absorbed.
@@ -1581,6 +1578,9 @@ static bool smith_combine(struct object *created, bool quiver)
 	return false;
 }
 
+/**
+ * Actually create the item.
+ */
 static void create_smithing_item(struct object *obj, struct smithing_cost *cost)
 {
 	struct object *created = object_new();
@@ -1658,6 +1658,11 @@ static void create_smithing_item(struct object *obj, struct smithing_cost *cost)
 	object_desc(o_name, sizeof(o_name), created, ODESC_PREFIX | ODESC_FULL,
 		player);
 	msg("You have %s (%c).", o_name, gear_to_label(player, created));
+
+	/* With no room, the new item is the one that falls out of the pack;
+	 * the work is finished, so dropping it must not interrupt smithing */
+	player->upkeep->smithing = false;
+	pack_overflow(created);
 }
 
 

@@ -427,8 +427,8 @@ char gear_to_label(struct player *p, struct object *obj)
 		return labels[equipped_item_slot(p->body, obj)];
 	}
 
-	/* Check the inventory */
-	for (i = 0; i < z_info->pack_size; i++) {
+	/* Check the inventory, including the overflow slot */
+	for (i = 0; i <= z_info->pack_size; i++) {
 		if (p->upkeep->inven[i] == obj) {
 			return labels[i];
 		}
