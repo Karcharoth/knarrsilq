@@ -179,10 +179,13 @@ bool effect_handler_NOURISH(effect_handler_context_t *context)
 		return false;
 	}
 	/*
-	 * If the effect's other parameter is nonzero, only identify if the
-	 * timed grade changed.  Otherwise, always identify.
+	 * If the effect's other parameter is 1, only identify if the timed
+	 * grade changed; if it is 2, never identify.  Otherwise, always
+	 * identify.
 	 */
-	if (context->other) {
+	if (context->other == 2) {
+		;
+	} else if (context->other) {
 		if (old_grade != player_get_timed_grade(player, TMD_FOOD)) {
 			context->ident = true;
 		}
@@ -198,10 +201,27 @@ bool effect_handler_NOURISH(effect_handler_context_t *context)
 bool effect_handler_CURE(effect_handler_context_t *context)
 {
 	int type = context->subtype;
+	if (player->timed[type]) {
+		context->ident = true;
+	}
 	(void) player_clear_timed(player, type, true,
 		context->origin.what != SRC_PLAYER || !context->aware);
-	context->ident = true;
 	return true;
+}
+
+/**
+ * Check a player's saving throw against a timed effect from an item they ate
+ * or drank; on a save, print the effect's message for it and notice it.
+ * Returns true if the effect is to go ahead.
+ */
+static bool item_timed_check(effect_handler_context_t *context)
+{
+	if (player_inc_check(player, context->subtype, false)) return true;
+	if (timed_effects[context->subtype].on_item_save) {
+		msg("%s", timed_effects[context->subtype].on_item_save);
+	}
+	context->ident = true;
+	return false;
 }
 
 /**
@@ -210,9 +230,13 @@ bool effect_handler_CURE(effect_handler_context_t *context)
 bool effect_handler_TIMED_SET(effect_handler_context_t *context)
 {
 	int amount = effect_calculate_value(context);
-	if (player_set_timed(player, context->subtype, MAX(amount, 0), true,
-			context->origin.what != SRC_PLAYER ||
-			!context->aware)) {
+	const char *old_grade = player_get_timed_grade(player, context->subtype);
+
+	/* If other is set, the player gets a saving throw */
+	if (context->other && !item_timed_check(context)) return true;
+	(void) player_set_timed(player, context->subtype, MAX(amount, 0), true,
+		context->origin.what != SRC_PLAYER || !context->aware);
+	if (old_grade != player_get_timed_grade(player, context->subtype)) {
 		context->ident = true;
 	}
 	return true;
@@ -224,9 +248,26 @@ bool effect_handler_TIMED_SET(effect_handler_context_t *context)
 bool effect_handler_TIMED_INC(effect_handler_context_t *context)
 {
 	int amount = effect_calculate_value(context);
-	player_inc_timed(player, context->subtype, MAX(amount, 0), true,
-		context->origin.what != SRC_PLAYER || !context->aware, true);
-	context->ident = true;
+	const char *old_grade = player_get_timed_grade(player, context->subtype);
+
+	/* If other is set, the effect does nothing to an affected player */
+	if ((context->other == 1) && player->timed[context->subtype]) {
+		return true;
+	}
+	if (context->origin.what == SRC_PLAYER) {
+		/* Items: a save is noticed, and so is a change of grade */
+		if (!item_timed_check(context)) return true;
+		player_inc_timed(player, context->subtype, MAX(amount, 0), true,
+			!context->aware, false);
+		if (old_grade != player_get_timed_grade(player,
+				context->subtype)) {
+			context->ident = true;
+		}
+	} else {
+		player_inc_timed(player, context->subtype, MAX(amount, 0), true,
+			true, true);
+		context->ident = true;
+	}
 	return true;
 }
 
@@ -320,6 +361,57 @@ bool effect_handler_RESTORE_STAT(effect_handler_context_t *context)
 		context->ident = true;
 	}
 
+	return true;
+}
+
+/**
+ * Restore a drained stat by context->radius points if it is drained by at
+ * least that many, otherwise boost it temporarily for the effect's value
+ * in turns.  The stat index is context->subtype.
+ */
+bool effect_handler_RESTORE_STAT_OR_BOOST(effect_handler_context_t *context)
+{
+	int stat = context->subtype;
+	int points = context->radius;
+
+	if (stat < 0 || stat >= STAT_MAX) return false;
+
+	if (player->stat_drain[stat] <= -points) {
+		if (player_stat_res(player, stat, points)) {
+			msg("You feel less %s.", desc_stat(stat, false));
+			context->ident = true;
+		}
+	} else {
+		int amount = effect_calculate_value(context);
+		int idx = TMD_STR + stat;
+
+		if (!player->timed[idx]) context->ident = true;
+		player_inc_timed(player, idx, MAX(amount, 0), true,
+			!context->aware, false);
+	}
+	return true;
+}
+
+/**
+ * Damage the player with poison: the damage, reduced by resistance and a
+ * protection roll, is added to their poisoning
+ */
+bool effect_handler_POISON_DAMAGE(effect_handler_context_t *context)
+{
+	int dam = damroll(context->value.dice, context->value.sides);
+	int prt = protection_roll(player, PROJ_POIS, false, RANDOMISE);
+	int res = player->state.el_info[ELEM_POIS].res_level;
+	int net = (res > 0) ? dam / res : dam * (-res);
+
+	net = (net > prt) ? net - prt : 0;
+	event_signal_combat_damage(EVENT_COMBAT_DAMAGE, context->value.dice,
+		context->value.sides, dam, -1, -1, prt, 100, PROJ_POIS, false);
+	if (net > 0) {
+		player_inc_timed(player, TMD_POISONED, net, true, !context->aware,
+			false);
+		ident_element(player, ELEM_POIS);
+	}
+	context->ident = true;
 	return true;
 }
 
@@ -422,12 +514,15 @@ bool effect_handler_MAP_AREA(effect_handler_context_t *context)
 		for (x = 1; x < cave->width - 1; x++) {
 			struct loc grid = loc(x, y);
 
-			/* All non-walls are "checked" */
-			if (!square_seemslikewall(cave, grid)) {
+			/* All non-walls, and rubble, are "checked" */
+			if (!square_seemslikewall(cave, grid) ||
+					square_isrubble(cave, grid)) {
 				if (!square_in_bounds_fully(cave, grid)) continue;
 
-				/* Memorize normal features */
-				if (!square_isfloor(cave, grid))
+				/* Memorize normal features, but not pits or sunlight */
+				if (!square_isfloor(cave, grid) &&
+						!square_ispit(cave, grid) &&
+						(square(cave, grid)->feat != FEAT_SUNLIGHT))
 					square_mark(cave, grid);
 
 				/* Memorize known walls */

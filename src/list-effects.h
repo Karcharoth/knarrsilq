@@ -66,4 +66,6 @@ EFFECT(SONG_OF_OATHS,				false,	NULL,		0,		EFINFO_NONE,	"sings a song of Oaths",
 EFFECT(AGGRAVATE,					false,	NULL,		0,		EFINFO_NONE,	"makes nearby monsters aggressive",					"make angry")
 EFFECT(NOISE,						false,	NULL,		0,		EFINFO_NONE,	"makes a noise that monsters may hear",					"make a noise")
 EFFECT(CREATE_TRAPS,				false,	NULL,		0,		EFINFO_NONE,	"create traps on the level",					"create traps")
+EFFECT(RESTORE_STAT_OR_BOOST,		false,	NULL,		1,		EFINFO_STAT,	"restores your %s if drained by 3 or more, or boosts it",	"restore or boost %s")
+EFFECT(POISON_DAMAGE,				false,	NULL,		0,		EFINFO_NONE,	"poisons you",	"poison")
 EFFECT(SELF_KNOWLEDGE,				false,	NULL,		0,		EFINFO_NONE,	"lets you know all of your abilities",	"self knowledge")

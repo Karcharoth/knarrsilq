@@ -190,6 +190,7 @@ int effect_subtype(int index, const char *type)
 
 		/* Stat name */
 		case EF_RESTORE_STAT:
+		case EF_RESTORE_STAT_OR_BOOST:
 		case EF_DRAIN_STAT:
 		case EF_DART:
 			return stat_name_to_idx(type);

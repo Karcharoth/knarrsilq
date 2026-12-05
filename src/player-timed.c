@@ -127,6 +127,19 @@ static enum parser_error parse_player_timed_end_message(struct parser *p)
 	return PARSE_ERROR_NONE;
 }
 
+static enum parser_error parse_player_timed_item_save_message(
+		struct parser *p)
+{
+	struct timed_effect_data *t = parser_priv(p);
+
+	if (!t) {
+		return PARSE_ERROR_MISSING_RECORD_HEADER;
+	}
+	t->on_item_save = string_append(t->on_item_save,
+		parser_getstr(p, "text"));
+	return PARSE_ERROR_NONE;
+}
+
 static enum parser_error parse_player_timed_increase_message(struct parser *p)
 {
 	struct timed_effect_data *t = parser_priv(p);
@@ -403,6 +416,8 @@ static struct parser *init_parse_player_timed(void)
 	parser_reg(p, "on-end str text", parse_player_timed_end_message);
 	parser_reg(p, "on-increase str text", parse_player_timed_increase_message);
 	parser_reg(p, "on-decrease str text", parse_player_timed_decrease_message);
+	parser_reg(p, "on-item-save str text",
+		parse_player_timed_item_save_message);
 	parser_reg(p, "change-inc int max sym msg ?sym inc_msg",
 			   parse_player_timed_change_increase);
 	parser_reg(p, "change-dec int max sym msg",
@@ -472,11 +487,13 @@ static void cleanup_player_timed(void)
 			string_free(effect->on_increase);
 		if (effect->on_decrease)
 			string_free(effect->on_decrease);
+		string_free(effect->on_item_save);
 
 		effect->desc        = NULL;
 		effect->on_end      = NULL;
 		effect->on_increase = NULL;
 		effect->on_decrease = NULL;
+		effect->on_item_save = NULL;
 	}
 }
 

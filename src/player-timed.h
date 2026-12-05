@@ -80,6 +80,7 @@ struct timed_effect_data {
 	struct timed_change decrease;
 	int temp_resist;
 	bool save;
+	char *on_item_save;
 };
 
 /**

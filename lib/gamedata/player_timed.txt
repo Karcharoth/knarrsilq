@@ -84,6 +84,8 @@
 #               has one or more grade directives
 # on-decrease - the message on the effect decreasing; only used if the effect
 #               has one or more grade directives
+# on-item-save - the message when the player saves against the effect from an
+#                item they ate or drank
 # msgt - the message type to use for the change of grade, on-increase,
 #        on-decrease, change-inc, and change-dec messages for this effect;
 #        the type must either match (case-insensitive) the first argument
@@ -130,6 +132,7 @@ on-end:You feel yourself speed up.
 msgt:SLOW
 save:1
 fail:FREE_ACT
+on-item-save:You feel lethargic for a moment.
 
 name:BLIND
 desc:blindness
@@ -138,6 +141,7 @@ on-end:You can see again.
 msgt:BLIND
 save:1
 fail:PROT_BLIND
+on-item-save:Your vision clouds for a moment.
 
 name:ENTRANCED
 desc:paralysis
@@ -146,6 +150,7 @@ on-end:The trance is broken!
 msgt:PARALYZED
 save:1
 fail:FREE_ACT
+on-item-save:You feel strangely peaceful for a moment.
 
 name:CONFUSED
 desc:confusion
@@ -154,6 +159,7 @@ on-end:You feel less confused now.
 msgt:CONFUSED
 save:1
 fail:PROT_CONF
+on-item-save:You feel dizzy for a moment.
 
 name:AFRAID
 desc:fear
@@ -170,6 +176,7 @@ on-end:You can see clearly again.
 msgt:DRUGGED
 save:1
 fail:PROT_HALLU
+on-item-save:You thought you saw something for a moment.
 
 name:POISONED
 desc:poisoning

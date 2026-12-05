@@ -1821,7 +1821,7 @@ effect:CURE:STUN
 effect:CURE:CONFUSED
 effect:CURE:IMAGE
 effect:CURE:RAGE
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 desc:It cures stunning, confusion, and hallucination; and ends
 desc: your rage. 
@@ -1844,7 +1844,7 @@ expr:B:PLAYER_CUT: / 2
 effect:HEAL_HP
 dice:$B
 expr:B:MEDIC_HEAL_HALF: + 0
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 flags:GOOD
 msg:It has the bitter taste of medicine.
@@ -1862,7 +1862,7 @@ attack:0:0d0
 defence:0:0d0
 alloc:13:1
 effect:RESTORE_MANA
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 desc:It renews your voice. 
 
@@ -1882,7 +1882,7 @@ effect:CURE:BLIND
 effect:CURE:IMAGE
 effect:TIMED_INC:SINVIS
 dice:10d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 thrown-effect:REVEAL_MONSTER
 desc:It restores your sight and enables you to resist
@@ -1903,7 +1903,7 @@ alloc:2:1
 alloc:12:1
 effect:TIMED_SET:POISONED
 dice:0
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 desc:It cures any current poisoning.
 
@@ -1921,7 +1921,7 @@ alloc:5:1
 alloc:15:1
 effect:TIMED_INC:FAST
 dice:10d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 thrown-effect:EXPLOSION:SPEED
 thrown-dice:-1+1d4
@@ -1944,7 +1944,7 @@ effect:TIMED_INC:OPP_FIRE
 dice:20d4
 effect:TIMED_INC:OPP_COLD
 dice:20d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 desc:It grants you temporary resistance to fire and cold for 20d4 turns.
 
@@ -1960,11 +1960,9 @@ attack:0:0d0
 defence:0:0d0
 alloc:6:2
 alloc:12:2
-effect:RESTORE_STAT:STR
-dice:3
-effect:TIMED_INC:STR
+effect:RESTORE_STAT_OR_BOOST:STR:3
 dice:20d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 desc:It grants a bonus of +3 to strength for 20d4 turns,
 desc: restoring strength in the process.
@@ -1981,11 +1979,9 @@ attack:0:0d0
 defence:0:0d0
 alloc:7:2
 alloc:13:2
-effect:RESTORE_STAT:DEX
-dice:3
-effect:TIMED_INC:DEX
+effect:RESTORE_STAT_OR_BOOST:DEX:3
 dice:20d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 desc:It grants a bonus of +3 to dexterity for 20d4 turns,
 desc: restoring dexterity in the process.
@@ -2002,11 +1998,9 @@ attack:0:0d0
 defence:0:0d0
 alloc:8:2
 alloc:14:2
-effect:RESTORE_STAT:CON
-dice:3
-effect:TIMED_INC:CON
+effect:RESTORE_STAT_OR_BOOST:CON:3
 dice:20d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 desc:It grants a bonus of +3 to constitution for 20d4 turns,
 desc: restoring constitution in the process.
@@ -2023,11 +2017,9 @@ attack:0:0d0
 defence:0:0d0
 alloc:9:2
 alloc:15:2
-effect:RESTORE_STAT:GRA
-dice:3
-effect:TIMED_INC:GRA
+effect:RESTORE_STAT_OR_BOOST:GRA:3
 dice:20d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 desc:It grants a bonus of +3 to grace for 20d4 turns,
 desc: restoring grace in the process.
@@ -2048,7 +2040,7 @@ defence:0:0d0
 alloc:2:3
 effect:TIMED_INC:SLOW
 dice:10d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 thrown-effect:EXPLOSION:SLOW
 thrown-dice:10
@@ -2065,7 +2057,7 @@ cost:0
 attack:0:0d0
 defence:0:0d0
 alloc:3:3
-effect:TIMED_INC:POISONED
+effect:POISON_DAMAGE
 dice:5d4
 effect:NOURISH:INC_BY
 dice:100
@@ -2082,9 +2074,9 @@ cost:0
 attack:0:0d0
 defence:0:0d0
 alloc:4:3
-effect:TIMED_INC:BLIND
+effect:TIMED_INC:BLIND:0:1
 dice:10d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 desc:It induces blindness for 10d4 turns.
 
@@ -2101,7 +2093,7 @@ defence:0:0d0
 alloc:6:3
 effect:TIMED_INC:CONFUSED
 dice:5d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 thrown-effect:EXPLOSION:CONFUSION
 thrown-dice:10
@@ -2119,7 +2111,7 @@ attack:0:0d0
 defence:0:0d0
 alloc:9:3
 effect:DRAIN_STAT:DEX
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 desc:It reduces your dexterity by one point. 
 
@@ -2135,7 +2127,7 @@ attack:0:0d0
 defence:0:0d0
 alloc:11:3
 effect:DRAIN_STAT:GRA
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:100
 desc:It reduces your grace by one point. 
 
@@ -2252,7 +2244,7 @@ alloc:15:4
 effect:CURE:AFRAID
 effect:TIMED_INC:RAGE
 dice:10d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:250
 desc:It sends you into a dark rage
 desc: (+1 Str/Con, -1 Dex/Gra, special melee attack, resistance to fear)
@@ -2291,7 +2283,7 @@ alloc:3:2
 alloc:6:2
 effect:TERROR
 dice:10d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:250
 desc:It induces fear that lasts
 desc: for 10d4 turns and a burst of speed that lasts 5d4 turns.
@@ -2316,7 +2308,7 @@ expr:B:PLAYER_CUT: / 2
 effect:HEAL_HP
 dice:$B
 expr:B:MEDIC_HEAL_HALF: + 0
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:250
 msg:It has the bitter taste of medicine.
 desc:It cures all cuts and heals half of your health.
@@ -2344,7 +2336,7 @@ effect:RESTORE_STAT:CON
 dice:3
 effect:RESTORE_STAT:GRA
 dice:3
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:250
 desc:It restores all of your statistics by up to 3 points each. 
 desc: Herbs provide nourishment for about 250 turns under normal
@@ -2379,7 +2371,7 @@ alloc:8:3
 effect:CURE:BLIND
 effect:TIMED_INC:IMAGE
 dice:80d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:250
 desc:It causes you to hallucinate for 80d4 turns, but cures blindness in
 desc: the process.
@@ -2397,9 +2389,9 @@ cost:0
 attack:0:0d0
 defence:0:0d0
 alloc:8:3
-effect:TIMED_SET:ENTRANCED
+effect:TIMED_SET:ENTRANCED:0:1
 dice:10d4
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:250
 desc:It induces a trance that lasts for 10d4 turns.
 desc: Herbs provide nourishment for about 250 turns under
@@ -2417,7 +2409,7 @@ attack:0:0d0
 defence:0:0d0
 alloc:8:3
 effect:DRAIN_STAT:STR
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:250
 desc:It reduces your strength by one point.
 desc: Herbs provide nourishment for about 250
@@ -2435,7 +2427,7 @@ attack:0:0d0
 defence:0:0d0
 alloc:8:3
 effect:DRAIN_STAT:CON
-effect:NOURISH:INC_BY
+effect:NOURISH:INC_BY:0:2
 dice:250
 desc:It reduces your constitution by one point.
 desc: Herbs provide nourishment for
