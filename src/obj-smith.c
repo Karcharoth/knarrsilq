@@ -1654,7 +1654,10 @@ static void create_smithing_item(struct object *obj, struct smithing_cost *cost)
 	}
 
 	/* Carry what is left as a new pack entry */
-	inven_carry(player, created, false, true);
+	inven_carry(player, created, false, false);
+	object_desc(o_name, sizeof(o_name), created, ODESC_PREFIX | ODESC_FULL,
+		player);
+	msg("You have %s (%c).", o_name, gear_to_label(player, created));
 }
 
 
