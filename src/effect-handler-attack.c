@@ -845,6 +845,45 @@ bool effect_handler_BREATH(effect_handler_context_t *context)
 }
 
 /**
+ * Sound an arc from the player toward the aimed direction or target
+ * Affect grids, objects, and monsters
+ * context->subtype is element, context->radius the radius and context->other
+ * the degrees of arc; a KILL_WALL arc may instead be aimed up or down
+ */
+bool effect_handler_ARC(effect_handler_context_t *context)
+{
+	int flg = PROJECT_ARC | PROJECT_BOOM | PROJECT_GRID | PROJECT_ITEM
+		| PROJECT_KILL;
+	struct loc target;
+
+	if ((context->dir == DIR_UP || context->dir == DIR_DOWN) &&
+			(context->subtype == PROJ_KILL_WALL)) {
+		if (context->dir == DIR_UP) {
+			player_blast_ceiling(player);
+		} else {
+			player_blast_floor(player);
+		}
+		context->ident = true;
+		return true;
+	}
+
+	if (context->dir == DIR_TARGET && target_okay(z_info->max_range)) {
+		target_get(&target);
+	} else {
+		target = loc_sum(player->grid, ddgrid[context->dir]);
+	}
+
+	if (project(source_player(), context->radius, target,
+			context->value.dice, context->value.sides,
+			context->value.m_bonus, context->subtype, flg, context->other,
+			0, context->obj) && (context->subtype != PROJ_NOTHING)) {
+		context->ident = true;
+	}
+
+	return true;
+}
+
+/**
  * Cast a bolt spell
  * Stop if we hit a monster, as a bolt
  * Affect monsters (not grids or objects)

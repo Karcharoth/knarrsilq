@@ -68,4 +68,6 @@ EFFECT(NOISE,						false,	NULL,		0,		EFINFO_NONE,	"makes a noise that monsters m
 EFFECT(CREATE_TRAPS,				false,	NULL,		0,		EFINFO_NONE,	"create traps on the level",					"create traps")
 EFFECT(RESTORE_STAT_OR_BOOST,		false,	NULL,		1,		EFINFO_STAT,	"restores your %s if drained by 3 or more, or boosts it",	"restore or boost %s")
 EFFECT(POISON_DAMAGE,				false,	NULL,		0,		EFINFO_NONE,	"poisons you",	"poison")
+EFFECT(ARC,							true,	NULL,		3,		EFINFO_BREATH,	"produces a %s arc %d degrees wide, dealing %s damage",	"sound an arc of %s")
+EFFECT(FORCE_BLAST,					false,	NULL,		0,		EFINFO_NONE,	"blows back or staggers monsters in front of you",	"force blast")
 EFFECT(SELF_KNOWLEDGE,				false,	NULL,		0,		EFINFO_NONE,	"lets you know all of your abilities",	"self knowledge")

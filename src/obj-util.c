@@ -40,6 +40,7 @@
 #include "player-calcs.h"
 #include "player-history.h"
 #include "player-util.h"
+#include "project.h"
 #include "randname.h"
 #include "z-queue.h"
 
@@ -814,6 +815,10 @@ bool obj_allows_vertical_aim(const struct object *obj)
 
 	while (effect) {
 		if (effect->index == EF_TERRAIN_BEAM && effect->other == 1) {
+			return true;
+		}
+		if (effect->index == EF_ARC &&
+				effect->subtype == PROJ_KILL_WALL) {
 			return true;
 		}
 		effect = effect->next;

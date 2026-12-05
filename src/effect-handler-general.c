@@ -2194,3 +2194,80 @@ bool effect_handler_SELF_KNOWLEDGE(effect_handler_context_t *context)
 	context->ident = true;
 	return true;
 }
+
+/**
+ * Blow back or stagger the monsters within three grids in the aimed
+ * direction and the directions either side of it; power is context's value
+ */
+bool effect_handler_FORCE_BLAST(effect_handler_context_t *context)
+{
+	int will = effect_calculate_value(context);
+	int dir = context->dir;
+	int i, j, k;
+
+	/* Aiming at a target pushes in the rough direction of the target */
+	if (dir == DIR_TARGET) {
+		struct loc target;
+
+		target_get(&target);
+		dir = rough_direction(player->grid, target);
+	}
+	if ((dir < 1) || (dir > 9) || (dir == DIR_TARGET)) return true;
+
+	for (i = -1; i < 2; ++i) {
+		int push_dir = cycle[chome[dir] + i];
+
+		for (j = 3; j > 0; --j) {
+			struct loc grid = loc(player->grid.x + j * ddx[push_dir],
+				player->grid.y + j * ddy[push_dir]);
+			struct monster *mon;
+			char m_name[80];
+
+			if (!square_in_bounds(cave, grid)) continue;
+			mon = square_monster(cave, grid);
+			if (!mon) continue;
+
+			monster_desc(m_name, sizeof(m_name), mon, MDESC_CAPITAL);
+
+			/* Skill check of Will + 10 vs Con * 2 */
+			if (skill_check(source_player(), will + 10,
+					monster_stat(mon, STAT_CON) * 2,
+					source_monster(mon->midx)) > 0) {
+				bool pushed = false;
+
+				for (k = 3; k > j; --k) {
+					if (knock_back(player->grid, mon->grid)) {
+						pushed = true;
+					}
+				}
+
+				if (monster_is_visible(mon)) {
+					if (pushed) {
+						msg("%s is blown backwards by the force.", m_name);
+					} else {
+						msg("%s is staggered by the force.", m_name);
+					}
+					context->ident = true;
+				}
+				mon->energy = 0;
+				if (pushed) {
+					if (will / j > 0) mon_add_stun(mon, will / j);
+				} else {
+					if ((will * 2) / j > 0) {
+						mon_add_stun(mon, (will * 2) / j);
+					}
+				}
+				make_alert(mon, 0);
+			} else if (monster_is_visible(mon)) {
+				msg("%s holds firm against the force of the blast.",
+					m_name);
+				context->ident = true;
+			}
+
+			if (rf_has(mon->race->flags, RF_QUESTOR)) {
+				drop_iron_crown(mon, "Your blast unseats the crown from his head and it falls to the floor.");
+			}
+		}
+	}
+	return true;
+}
