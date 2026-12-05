@@ -596,6 +596,27 @@ void artifact_notice_curses(struct object *obj)
 }
 
 /**
+ * Count the artefacts generated at random, which make more less likely:
+ * not the special ones, the chosen drops or the player's own
+ */
+void recount_artefacts(struct player *p)
+{
+	int i;
+
+	p->num_artefacts = 0;
+	for (i = 0; i < z_info->a_max - p->self_made_arts; i++) {
+		const struct artifact *art = &a_info[i];
+		struct object_kind *kind;
+
+		if (!art->name || !is_artifact_created(art)) continue;
+		if (of_has(art->flags, OF_NO_RANDOM)) continue;
+		kind = lookup_kind(art->tval, art->sval);
+		if (kind && kf_has(kind->kind_flags, KF_INSTA_ART)) continue;
+		p->num_artefacts++;
+	}
+}
+
+/**
  * As artefacts are generated, there is an increasing chance to fail to make
  * the next one
  */

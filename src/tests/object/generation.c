@@ -5,14 +5,20 @@
 
 #include "unit-test.h"
 #include "test-utils.h"
+#include "cave.h"
 #include "init.h"
+#include "message.h"
+#include "mon-util.h"
+#include "monster.h"
 #include "obj-chest.h"
+#include "obj-knowledge.h"
 #include "obj-make.h"
 #include "obj-pile.h"
 #include "obj-tval.h"
 #include "obj-util.h"
 #include "object.h"
 #include "player-birth.h"
+#include "player-calcs.h"
 #include "z-rand.h"
 
 /* Defined in obj-chest.c */
@@ -285,6 +291,285 @@ static int test_chest_traps(void *state) {
 	ok;
 }
 
+/* A random artefact counts towards too_many_artefacts (object2.c:2671-2673) */
+static int test_artefact_count(void *state) {
+	int i, j;
+
+	player->depth = 20;
+	for (i = 0; i < z_info->a_max; i++) {
+		const struct artifact *art = &a_info[i];
+		struct object_kind *kind;
+		bool made = false;
+
+		if (!art->name || of_has(art->flags, OF_NO_RANDOM)) continue;
+		kind = lookup_kind(art->tval, art->sval);
+		if (!kind || kf_has(kind->kind_flags, KF_INSTA_ART)) continue;
+
+		player->num_artefacts = 0;
+		for (j = 0; j < 20000 && !made; j++) {
+			struct object obj;
+
+			object_prep(&obj, kind, 20, RANDOMISE);
+			apply_magic(&obj, 20, true, true, true);
+			if (obj.artifact) {
+				made = true;
+				eq(player->num_artefacts, 1);
+				mark_artifact_created(obj.artifact, false);
+			}
+			object_wipe(&obj);
+		}
+		eq(made, true);
+		break;
+	}
+	ok;
+}
+
+/* The recount on load: random artefacts only (load.c:86-102) */
+static int test_artefact_recount(void *state) {
+	const struct artifact *normal = NULL, *special = NULL, *chosen = NULL;
+	int i;
+
+	for (i = 0; i < z_info->a_max; i++) {
+		const struct artifact *art = &a_info[i];
+		struct object_kind *kind;
+
+		if (!art->name) continue;
+		kind = lookup_kind(art->tval, art->sval);
+		if (!kind) continue;
+		mark_artifact_created(art, false);
+		if (of_has(art->flags, OF_NO_RANDOM)) {
+			if (!chosen) chosen = art;
+		} else if (kf_has(kind->kind_flags, KF_INSTA_ART)) {
+			if (!special) special = art;
+		} else if (!normal) {
+			normal = art;
+		}
+	}
+	require(normal && special && chosen);
+	mark_artifact_created(normal, true);
+	mark_artifact_created(special, true);
+	mark_artifact_created(chosen, true);
+	player->num_artefacts = 7;
+	recount_artefacts(player);
+	eq(player->num_artefacts, 1);
+	mark_artifact_created(normal, false);
+	mark_artifact_created(special, false);
+	mark_artifact_created(chosen, false);
+	recount_artefacts(player);
+	eq(player->num_artefacts, 0);
+	ok;
+}
+
+/* An arena with the player outside it; cave is the arena */
+static struct chunk *arena(int size)
+{
+	struct chunk *c = t_build_arena(size, size);
+
+	cave = c;
+	return c;
+}
+
+/* Put a filler object (dried meat, which a torch never merges with) */
+static void put_filler(struct chunk *c, struct loc grid)
+{
+	struct object *obj = object_new();
+	bool dummy = true;
+
+	object_prep(obj, kind_of(TV_FOOD, "Strip of Dried Meat"), 1, RANDOMISE);
+	floor_carry(c, grid, obj, &dummy);
+}
+
+static struct object *new_torch(int timeout)
+{
+	struct object *obj = object_new();
+
+	object_prep(obj, kind_of(TV_LIGHT, "Wooden Torch"), 1, RANDOMISE);
+	obj->timeout = timeout;
+	return obj;
+}
+
+static int count_objects(struct chunk *c)
+{
+	struct loc g;
+	int n = 0;
+	struct object *obj;
+
+	for (g.y = 0; g.y < c->height; g.y++) {
+		for (g.x = 0; g.x < c->width; g.x++) {
+			for (obj = square_object(c, g); obj; obj = obj->next) n++;
+		}
+	}
+	return n;
+}
+
+/* Find the grid holding a torch */
+static bool find_torch(struct chunk *c, struct loc *where)
+{
+	struct loc g;
+
+	for (g.y = 0; g.y < c->height; g.y++) {
+		for (g.x = 0; g.x < c->width; g.x++) {
+			struct object *obj = square_object(c, g);
+
+			if (obj && tval_is_light(obj)) {
+				*where = g;
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+/* Drops search up to distance squared 17 (object2.c:3839-3855) */
+static int test_drop_radius(void *state) {
+	struct chunk *c = arena(15);
+	struct loc start = loc(7, 7), g, where;
+	struct object *torch = new_torch(1000);
+	int dx, dy;
+
+	for (dy = -4; dy <= 4; dy++) {
+		for (dx = -4; dx <= 4; dx++) {
+			if (dy * dy + dx * dx <= 16) put_filler(c, loc_sum(start, loc(dx, dy)));
+		}
+	}
+	drop_near(c, &torch, 0, start, false, false);
+	require(find_torch(c, &where));
+	g = loc_diff(where, start);
+	eq(g.x * g.x + g.y * g.y, 17);
+	ok;
+}
+
+/* One object per grid (object2.c:3893-3917) */
+static int test_drop_no_stacking(void *state) {
+	struct chunk *c = arena(11);
+	struct loc start = loc(5, 5), g;
+	int i;
+
+	for (i = 0; i < 3; i++) {
+		struct object *torch = new_torch(1000 + i);
+
+		drop_near(c, &torch, 0, start, false, false);
+	}
+	eq(count_objects(c), 3);
+	for (g.y = 0; g.y < c->height; g.y++) {
+		for (g.x = 0; g.x < c->width; g.x++) {
+			struct object *obj = square_object(c, g);
+
+			if (obj) null(obj->next);
+		}
+	}
+	ok;
+}
+
+/* Nothing lands under a peaceful monster (object2.c:3885-3887) */
+static int test_drop_peaceful(void *state) {
+	struct chunk *c = arena(11);
+	struct loc start = loc(5, 5), where;
+	struct object *torch = new_torch(1000);
+	struct monster_race *race = lookup_monster("Orc soldier");
+	bool was_peaceful;
+
+	require(race);
+	was_peaceful = rf_has(race->flags, RF_PEACEFUL);
+	rf_on(race->flags, RF_PEACEFUL);
+	t_add_monster(c, start, "Orc soldier");
+	drop_near(c, &torch, 0, start, false, false);
+	if (!was_peaceful) rf_off(race->flags, RF_PEACEFUL);
+	require(find_torch(c, &where));
+	eq(loc_eq(where, start), false);
+	eq(distance(where, start), 1);
+	ok;
+}
+
+/* Equally good grids are chosen evenly (object2.c:3920-3931) */
+static int test_drop_ties(void *state) {
+	struct chunk *c = arena(11);
+	struct loc start = loc(5, 5);
+	int counts[4] = { 0, 0, 0, 0 };
+	int i, k;
+	struct loc orth[4] = { { 5, 4 }, { 6, 5 }, { 5, 6 }, { 4, 5 } };
+
+	put_filler(c, start);
+	for (i = 0; i < 4000; i++) {
+		struct object *torch = new_torch(1000);
+		struct loc where;
+
+		drop_near(c, &torch, 0, start, false, false);
+		require(find_torch(c, &where));
+		for (k = 0; k < 4; k++) {
+			if (loc_eq(where, orth[k])) counts[k]++;
+		}
+		square_delete_object(c, where, square_object(c, where), false, false);
+	}
+	/* 1000 each, binomial sd about 27 */
+	for (k = 0; k < 4; k++) {
+		require(counts[k] > 900 && counts[k] < 1100);
+	}
+	ok;
+}
+
+/* No room: lost silently, unless a Silmaril (object2.c:3943-4011) */
+static int test_drop_no_room(void *state) {
+	struct chunk *c = arena(11);
+	struct loc start = loc(5, 5), g;
+	struct object *torch = new_torch(1000);
+	struct object *sil;
+	int before;
+
+	for (g.y = 1; g.y < 10; g.y++) {
+		for (g.x = 1; g.x < 10; g.x++) put_filler(c, g);
+	}
+	before = count_objects(c);
+	drop_near(c, &torch, 0, start, false, false);
+	eq(count_objects(c), before);
+	null(torch);
+
+	sil = object_new();
+	object_prep(sil, kind_of(TV_LIGHT, "Silmaril"), 20, RANDOMISE);
+	drop_near(c, &sil, 0, start, false, false);
+	eq(count_objects(c), before);
+	require(square_object(c, start));
+	eq(tval_is_light(square_object(c, start)), true);
+	ok;
+}
+
+/* Opening a chest that yields nothing: 100 tries per item, then "The chest
+ * is empty." and the chest is known (cmd2.c:677-718) */
+static int test_chest_empty(void *state) {
+	struct chunk *c = arena(11);
+	struct loc start = loc(5, 5);
+	struct object *chest = object_new();
+	bool dummy = true;
+	bool old_no_arts = OPT(player, birth_no_artifacts);
+	struct poss_item never = { kind_of(TV_CROWN, "Crown")->kidx, NULL };
+	struct poss_item *saved[64];
+	struct drop *d;
+	int i;
+
+	object_prep(chest, kind_of(TV_CHEST, "Small wooden chest"), 1, RANDOMISE);
+	chest->pval = -1;
+	floor_carry(c, start, chest, &dummy);
+
+	/* Nothing can be made: every chest theme holds only the unallocated
+	 * Crown, and no special artefact can be rolled */
+	OPT(player, birth_no_artifacts) = true;
+	for (d = drops, i = 0; d && i < 64; d = d->next, i++) {
+		saved[i] = d->poss;
+		if (d->chest) d->poss = &never;
+	}
+	do_cmd_open_chest(start, chest);
+	for (d = drops, i = 0; d && i < 64; d = d->next, i++) {
+		d->poss = saved[i];
+	}
+	OPT(player, birth_no_artifacts) = old_no_arts;
+
+	eq(chest->pval, 0);
+	eq(object_is_known(chest), true);
+	require(streq(message_str(0), "The chest is empty."));
+	eq(count_objects(c), 1);
+	ok;
+}
+
 const char *suite_name = "object/generation";
 struct test tests[] = {
 	{ "drop-types", test_drop_types },
@@ -296,5 +581,13 @@ struct test tests[] = {
 	{ "arrows", test_arrows },
 	{ "skeleton", test_skeleton },
 	{ "chest-traps", test_chest_traps },
+	{ "artefact-count", test_artefact_count },
+	{ "artefact-recount", test_artefact_recount },
+	{ "drop-radius", test_drop_radius },
+	{ "drop-no-stacking", test_drop_no_stacking },
+	{ "drop-peaceful", test_drop_peaceful },
+	{ "drop-ties", test_drop_ties },
+	{ "drop-no-room", test_drop_no_room },
+	{ "chest-empty", test_chest_empty },
 	{ NULL, NULL }
 };

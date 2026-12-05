@@ -1114,18 +1114,8 @@ int rd_artifacts(void)
 		race->per += 5;
 	}
 
-	/* Count the artefacts generated at random, which make more less likely */
-	player->num_artefacts = 0;
-	for (i = 0; i < z_info->a_max - player->self_made_arts; i++) {
-		const struct artifact *art = &a_info[i];
-		struct object_kind *kind;
-
-		if (!art->name || !aup_info[i].created) continue;
-		if (of_has(art->flags, OF_NO_RANDOM)) continue;
-		kind = lookup_kind(art->tval, art->sval);
-		if (kind && kf_has(kind->kind_flags, KF_INSTA_ART)) continue;
-		player->num_artefacts++;
-	}
+	/* Count the artefacts generated at random */
+	recount_artefacts(player);
 
 	return 0;
 }
