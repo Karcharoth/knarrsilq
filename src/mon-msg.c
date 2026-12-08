@@ -25,6 +25,7 @@
 #include "game-input.h"
 #include "player-calcs.h"
 #include "player-timed.h"
+#include "player-util.h"
 #include "songs.h"
 
 /**
@@ -44,6 +45,7 @@
  */
 struct monster_race_message {
 	struct monster_race *race;	/* The race of the monster */
+	struct monster_race *real_race;	/* The true race, even if hallucinating */
 	int flags;					/* Flags */
 	int msg_code;				/* The coded message */
 	int count;					/* How many monsters triggered this message */
@@ -122,11 +124,9 @@ void message_pursuit(struct monster *mon)
 {
 	int msg_code = MON_MSG_NONE;
 	int dist = distance(player->grid, mon->grid);
-	struct monster_race *race = player->timed[TMD_IMAGE] ? mon->image_race :
-		mon->race;
 
 	/* Return now for monsters with no pursuit messages */
-	if (race->base->pursuit == NULL) return;
+	if (mon->race->base->pursuit == NULL) return;
 
 	/* Visible, or near or far */
 	if (monster_is_visible(mon)) {
@@ -148,14 +148,11 @@ void message_warning(struct monster *mon)
 {
 	int msg_code = MON_MSG_NONE;
 	bool silence = player_is_singing(player, lookup_song("Silence"));
-	struct monster_race *race = player->timed[TMD_IMAGE] ? mon->image_race :
-		mon->race;
 
-	/* Return now for monsters with no warning messages */
-	if (race->base->warning == NULL) return;
-
-	/* Visible, or near or far */
-	if (monster_is_visible(mon)) {
+	/* Visible, or near or far; no message for monsters without warnings */
+	if (mon->race->base->warning == NULL) {
+		msg_code = MON_MSG_NONE;
+	} else if (monster_is_visible(mon)) {
 		if (silence) {
 			msg_code = MON_MSG_WARN_VIS_SIL;
 		} else {
@@ -167,9 +164,12 @@ void message_warning(struct monster *mon)
 		msg_code = MON_MSG_WARN_INVIS;
 	}
 
-	add_monster_message(mon, msg_code, false);
+	if (msg_code != MON_MSG_NONE) {
+		add_monster_message(mon, msg_code, false);
+	}
 
 	/* Hard not to notice */
+	disturb(player, true);
 	cave->monster_noise.centre = mon->grid;
 	update_flow(cave, &cave->monster_noise, NULL);
 	monsters_hear(false, false, -10);
@@ -245,6 +245,7 @@ static bool stack_message(struct monster *mon, int msg_code, int flags)
 	for (i = 0; i < size_mon_msg; i++) {
 		/* We found the race and the message code */
 		if (mon_msg[i].race == race &&
+			mon_msg[i].real_race == mon->race &&
 			mon_msg[i].flags == flags &&
 			mon_msg[i].msg_code == msg_code) {
 			mon_msg[i].count++;
@@ -284,6 +285,7 @@ bool add_monster_message(struct monster *mon, int msg_code, bool delay)
 			size_mon_msg < MAX_STORED_MON_MSG) {
 		mon_msg[size_mon_msg].race = player->timed[TMD_IMAGE] ?
 			mon->image_race : mon->race;
+		mon_msg[size_mon_msg].real_race = mon->race;
 		mon_msg[size_mon_msg].flags = flags;
 		mon_msg[size_mon_msg].msg_code = msg_code;
 		mon_msg[size_mon_msg].count = 1;
@@ -494,6 +496,25 @@ static int get_message_type(int msg_code, const struct monster_race *race)
 }
 
 /**
+ * Is this a pursuit or warning message?
+ */
+static bool is_shout_message(int msg_code)
+{
+	switch (msg_code) {
+		case MON_MSG_PURSUE_VIS:
+		case MON_MSG_PURSUE_CLOSE:
+		case MON_MSG_PURSUE_FAR:
+		case MON_MSG_WARN_VIS:
+		case MON_MSG_WARN_VIS_SIL:
+		case MON_MSG_WARN_INVIS:
+		case MON_MSG_WARN_INVIS_SIL:
+			return true;
+		default:
+			return false;
+	}
+}
+
+/**
  * Show the given monster message.
  */
 static void show_message(struct monster_race_message *msg)
@@ -511,10 +532,11 @@ static void show_message(struct monster_race_message *msg)
 				msg->flags & MON_MSG_FLAG_OFFSCREEN);
 	}
 
-	/* Get the message proper, corrected for singular/plural etc. */
+	/* Get the message proper, corrected for singular/plural etc.; shouts
+	 * are those of the true race */
 	get_message_text(body, sizeof(body),
 			msg->msg_code,
-			msg->race,
+			is_shout_message(msg->msg_code) ? msg->real_race : msg->race,
 			msg->count > 1);
 
 	/* Show the message */

@@ -78,6 +78,8 @@ desc:Bat/Bird
 #     - poor evasion
 name:thorn
 glyph:&
+pursuit:6
+warning:5
 flags:NEVER_MOVE | MINDLESS | HURT_FIRE
 flags:NO_FEAR | RES_POIS | NO_CONF | NO_SLEEP | NO_CRIT
 desc:Thorn
