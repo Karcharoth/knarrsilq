@@ -20,6 +20,8 @@
 #define QUEST_H
 
 /* Functions */
+void anger_morgoth(struct player *p, int level);
+void reset_morgoth(struct player *p);
 void drop_iron_crown(struct monster *mon, const char *message);
 void shatter_weapon(struct player *p, int silnum);
 void break_truce(struct player *p, bool obvious);

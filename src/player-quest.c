@@ -42,6 +42,119 @@
 #include "project.h"
 
 /**
+ * Morgoth's race values as read from monster.txt, before any anger
+ */
+static struct {
+	bool saved;
+	int evn, pd, light, wil, per, att, dd, song;
+} morgoth_base;
+
+static struct monster_race *morgoth_race(void)
+{
+	struct monster_race *race = lookup_monster("Morgoth, Lord of Darkness");
+	if (race && !morgoth_base.saved) {
+		morgoth_base.evn = race->evn;
+		morgoth_base.pd = race->pd;
+		morgoth_base.light = race->light;
+		morgoth_base.wil = race->wil;
+		morgoth_base.per = race->per;
+		morgoth_base.att = race->blow[0].dice.base;
+		morgoth_base.dd = race->blow[0].dice.dice;
+		morgoth_base.song = race->song;
+		morgoth_base.saved = true;
+	}
+	return race;
+}
+
+/**
+ * Set Morgoth's race values for one level of anger
+ */
+static void morgoth_anger_values(struct monster_race *race, int level)
+{
+	switch (level) {
+		case 1: {
+			/* Loses crown */
+			race->evn = 22;
+			race->light = 0;
+			race->per = 15;
+			break;
+		}
+		case 2: {
+			/* Hurt or Silmarils stolen */
+			race->blow[0].dice.base = 30;
+			race->blow[0].dice.dice = 7;
+			race->wil = 30;
+			race->per = 20;
+			race->evn = 25;
+			break;
+		}
+		case 3: {
+			/* Badly hurt */
+			race->pd = 7;
+			race->wil = 35;
+			race->per = 25;
+			break;
+		}
+		case 4: {
+			/* Desperate */
+			race->evn = 30;
+			race->blow[0].dice.base = 40;
+			race->blow[0].dice.dice = 8;
+			race->wil = 40;
+			race->per = 30;
+			break;
+		}
+		default: break;
+	}
+
+	/* His song skill is his Will */
+	race->song = race->wil;
+}
+
+/**
+ * Make Morgoth angrier; levels already reached or passed do nothing
+ */
+void anger_morgoth(struct player *p, int level)
+{
+	struct monster_race *race = morgoth_race();
+
+	if (!race || (p->morgoth_state >= level)) return;
+	if ((level < 1) || (level > 4)) return;
+
+	morgoth_anger_values(race, level);
+	if (level == 1) p->morgoth_crown_anger = true;
+	p->morgoth_state = level;
+}
+
+/**
+ * Give Morgoth his data values, then reapply the player's record of his
+ * anger and of the loss of his crown
+ */
+void reset_morgoth(struct player *p)
+{
+	struct monster_race *race = morgoth_race();
+	int level;
+
+	if (!race) return;
+	race->evn = morgoth_base.evn;
+	race->pd = morgoth_base.pd;
+	race->light = morgoth_base.light;
+	race->wil = morgoth_base.wil;
+	race->per = morgoth_base.per;
+	race->blow[0].dice.base = morgoth_base.att;
+	race->blow[0].dice.dice = morgoth_base.dd;
+	race->song = morgoth_base.song;
+
+	if (p->morgoth_crown_anger) morgoth_anger_values(race, 1);
+	for (level = 2; level <= p->morgoth_state; level++) {
+		morgoth_anger_values(race, level);
+	}
+	if (is_artifact_created(lookup_artifact_name("of Morgoth"))) {
+		race->light = 0;
+	}
+}
+
+/**
  * Makes Morgoth drop his Iron Crown with an appropriate message.
  */
 void drop_iron_crown(struct monster *mon, const char *message)
@@ -85,12 +198,30 @@ void drop_iron_crown(struct monster *mon, const char *message)
 		/* Drop it there */
 		floor_carry(cave, grid, obj, &note);
 
-		/* Lower Morgoth's protection, remove his light source, increase his
-		 * will and perception */
-		race->pd -= 1;
+		/* Morgoth is angered by the loss of his crown */
+		anger_morgoth(player, 1);
+
+		/* He loses his light source whatever his anger */
 		race->light = 0;
-		race->wil += 5;
-		race->per += 5;
+	}
+}
+
+/**
+ * An alert Morgoth nearby howls as the second Silmaril is freed
+ */
+static void morgoth_howl(struct player *p)
+{
+	int i;
+
+	for (i = 1; i < cave_monster_max(cave); i++) {
+		struct monster *mon = cave_monster(cave, i);
+
+		if (!mon->race || !rf_has(mon->race->flags, RF_QUESTOR)) continue;
+		if (mon->alertness < ALERTNESS_ALERT) continue;
+		if ((mon->cdis <= 5) && los(cave, p->grid, mon->grid)) {
+			msg("Morgoth howls with rage!");
+			anger_morgoth(p, 2);
+		}
 	}
 }
 
@@ -133,6 +264,7 @@ void shatter_weapon(struct player *p, int silnum)
 			if ((mon->cdis <= 5) && los(cave, p->grid, mon->grid)) {
 				msg("A shard strikes Morgoth upon his cheek.");
 				set_alertness(mon, ALERTNESS_VERY_ALERT);
+				anger_morgoth(p, 2);
 			}
 		}
 	}
@@ -333,6 +465,8 @@ void prise_silmaril(struct player *p)
 				if (!p->crown_shatter && one_in_(2)) {
 					shatter_weapon(p, 2);
 					freed = false;
+				} else {
+					morgoth_howl(p);
 				}
 				break;
 			}
@@ -389,6 +523,7 @@ void prise_silmaril(struct player *p)
 		msg("Until you escape you must now roll twice for every skill check, taking the worse result each time.");
 		msg("You hear a cry of veangance echo through the iron hells.");
 		wake_all_monsters(p);
+		anger_morgoth(p, 2);
 	}
 }
 

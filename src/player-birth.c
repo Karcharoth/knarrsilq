@@ -38,6 +38,7 @@
 #include "player-birth.h"
 #include "player-calcs.h"
 #include "player-history.h"
+#include "player-quest.h"
 #include "player-skills.h"
 #include "player-timed.h"
 #include "player-util.h"
@@ -318,6 +319,9 @@ void player_init(struct player *p)
 		mark_artifact_created(&a_info[i], false);
 		mark_artifact_seen(&a_info[i], false);
 	}
+
+	/* Morgoth starts with his data values */
+	if (z_info && r_info) reset_morgoth(p);
 
 	for (i = 1; z_info && i < z_info->k_max; i++) {
 		struct object_kind *kind = &k_info[i];

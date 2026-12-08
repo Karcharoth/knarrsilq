@@ -553,6 +553,8 @@ struct player {
 	bool on_the_run;		/* Player is on the run from Angband */
 	bool morgoth_slain;		/* Player has slain Morgoth */
 	uint8_t morgoth_hits;		/* Number of big hits against Morgoth */
+	int16_t morgoth_state;		/* Level of Morgoth's anger (0-4) */
+	bool morgoth_crown_anger;	/* Morgoth's anger at losing his crown applied */
 	bool killed_enemy_with_arrow;	/* Last arrow fired killed its target */
 	int16_t vengeance;		/* Vengeance counter */
 	bool escaped;			/* Player has escaped Angband */

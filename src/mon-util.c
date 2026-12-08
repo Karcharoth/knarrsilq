@@ -940,7 +940,7 @@ void monster_death(struct monster *mon, struct player *p, bool by_player,
 			soundfx = MSG_KILL_KING;
 			p->morgoth_slain = true;
 			msg("BUG: Morgoth has been defeated in combat.");
-			msg("But this is not possible within the fates Illuvatar has decreed.");
+			msg("But this is not possible within the fates Iluvatar has decreed.");
 			msg("Please post an 'ultimate bug-report' on http://angband.live/forums/ explaining how this happened.");
 			msg("But for now, let's run with it, since it's undeniably impressive.");
 

@@ -61,6 +61,7 @@
 #include "game-event.h"
 #include "game-world.h"
 #include "generate.h"
+#include "player-quest.h"
 #include "init.h"
 #include "mon-group.h"
 #include "mon-make.h"
@@ -1174,17 +1175,26 @@ struct chunk *cave_gen(struct player *p)
 
 	/* Place Morgoth if on the run */
 	if (p->on_the_run && !p->morgoth_slain) {
-		/* Place Morgoth */
-		struct loc grid;
-		int count = 100;
+		/* Place Morgoth, pulled toward the player by the Silmarils */
+		int danger_factor = 6 - silmarils_possessed(p);
+		for (i = 0; i <= 100; i++) {
+			struct loc grid = loc(randint0(c->width), randint0(c->height));
+			if (p->grid.x < grid.x)
+				grid.x -= 2 * ((grid.x - p->grid.x) / danger_factor);
+			if (p->grid.x > grid.x)
+				grid.x += 2 * ((p->grid.x - grid.x) / danger_factor);
+			if (p->grid.y < grid.y)
+				grid.y -= 2 * ((grid.y - p->grid.y) / danger_factor);
+			if (p->grid.y > grid.y)
+				grid.y += 2 * ((p->grid.y - grid.y) / danger_factor);
 
-		/* Find a suitable place */
-		while (cave_find(c, &grid, square_suits_start) && count--) {
-			/* Out of sight of the player */
-			if (!los(c, p->grid, grid)) {
+			/* Bare floor, out of sight of the player, not in a vault */
+			if (square_isempty(c, grid) && !square_istrap(c, grid) &&
+				!loc_eq(grid, p->grid) && !los(c, p->grid, grid) &&
+				!square_isvault(c, grid)) {
 				struct monster_group_info info = {0, 0};
-				place_new_monster_one(c, grid, lookup_monster("Morgoth"), true,
-									  true, info, ORIGIN_DROP);
+				place_new_monster_one(c, grid, lookup_monster("Morgoth"),
+									  false, true, info, ORIGIN_DROP);
 				break;
 			}
 		}

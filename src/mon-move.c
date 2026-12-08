@@ -50,6 +50,7 @@
 #include "player-abilities.h"
 #include "player-attack.h"
 #include "player-calcs.h"
+#include "player-quest.h"
 #include "player-timed.h"
 #include "player-util.h"
 #include "project.h"
@@ -3399,6 +3400,26 @@ static void monster_turn(struct monster *mon)
 
     /* Assume we are not under the influence of the Song of Mastery */
     mon->skip_this_turn = false;
+
+	/* Morgoth grows angrier as he is wounded */
+	if (rf_has(mon->race->flags, RF_QUESTOR)) {
+		int health = health_level(mon->hp, mon->maxhp);
+		if ((health <= HEALTH_WOUNDED) && (player->morgoth_state < 2)) {
+			msg("Morgoth grows angry.");
+			event_signal(EVENT_MESSAGE_FLUSH);
+			anger_morgoth(player, 2);
+		} else if ((health <= HEALTH_BADLY_WOUNDED) &&
+				   (player->morgoth_state < 3)) {
+			msg("Morgoth unslings his mighty shield.");
+			event_signal(EVENT_MESSAGE_FLUSH);
+			anger_morgoth(player, 3);
+		} else if ((health <= HEALTH_ALMOST_DEAD) &&
+				   (player->morgoth_state < 4)) {
+			msg("Morgoth grows desperate.");
+			event_signal(EVENT_MESSAGE_FLUSH);
+			anger_morgoth(player, 4);
+		}
+	}
 
 	/* First work out if the song of mastery stops the monster's turn */
 	if (player_is_singing(player, mastery)) {

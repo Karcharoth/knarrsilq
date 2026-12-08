@@ -629,7 +629,7 @@ int rd_object_memory(void)
 /**
  * Version of the player block being read
  */
-static int player_block_version = 6;
+static int player_block_version = 7;
 
 /**
  * Read the player information
@@ -897,6 +897,11 @@ int rd_player(void)
 	if (player_block_version >= 6) {
 		rd_byte(&player->thrall_quest);
 	}
+	if (player_block_version >= 7) {
+		rd_s16b(&player->morgoth_state);
+		rd_byte(&tmp8u);
+		player->morgoth_crown_anger = tmp8u ? true : false;
+	}
 
 	return 0;
 }
@@ -910,7 +915,7 @@ int rd_player_2(void)
 
 	player_block_version = 2;
 	ret = rd_player();
-	player_block_version = 6;
+	player_block_version = 7;
 	return ret;
 }
 
@@ -923,7 +928,20 @@ int rd_player_3(void)
 
 	player_block_version = 3;
 	ret = rd_player();
+	player_block_version = 7;
+	return ret;
+}
+
+/**
+ * Read a player block from before Morgoth's anger was saved
+ */
+int rd_player_6(void)
+{
+	int ret;
+
 	player_block_version = 6;
+	ret = rd_player();
+	player_block_version = 7;
 	return ret;
 }
 
@@ -936,7 +954,7 @@ int rd_player_5(void)
 
 	player_block_version = 5;
 	ret = rd_player();
-	player_block_version = 6;
+	player_block_version = 7;
 	return ret;
 }
 
@@ -949,7 +967,7 @@ int rd_player_4(void)
 
 	player_block_version = 4;
 	ret = rd_player();
-	player_block_version = 6;
+	player_block_version = 7;
 	return ret;
 }
 
@@ -1086,7 +1104,6 @@ int rd_artifacts(void)
 {
 	int i;
 	uint16_t tmp16u;
-	const struct artifact *crown = lookup_artifact_name("of Morgoth");
 
 	/* Load the Artifacts */
 	rd_u16b(&tmp16u);
@@ -1123,14 +1140,8 @@ int rd_artifacts(void)
 		rd_byte(&tmp8u);
 	}
 
-	/* Change Morgoth's stats if his crown has been knocked off */
-	if (is_artifact_created(crown)) {
-		struct monster_race *race = lookup_monster("Morgoth, Lord of Darkness");
-		race->pd -= 1;
-		race->light = 0;
-		race->wil += 5;
-		race->per += 5;
-	}
+	/* Give Morgoth the stats he had when the game was saved */
+	reset_morgoth(player);
 
 	/* Count the artefacts generated at random */
 	recount_artefacts(player);

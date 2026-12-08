@@ -555,6 +555,8 @@ void wr_player(void)
 	wr_byte(player->oath_type);
 	wr_byte(player->oaths_broken);
 	wr_byte(player->thrall_quest);
+	wr_s16b(player->morgoth_state);
+	wr_byte(player->morgoth_crown_anger);
 }
 
 
