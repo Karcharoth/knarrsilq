@@ -2123,7 +2123,7 @@ static void make_confused_move(struct monster *mon, struct loc grid)
             monster_swap(mon->grid, grid);
         }
     } else if (square_iswall(cave, grid)) {
-		if (square_isdoor(cave, grid)) {
+		if (square_isdoor(cave, grid) && !square_issecretdoor(cave, grid)) {
 			if (seen)
 				add_monster_message(mon, MON_MSG_STAGGER_DOOR, true);
 		} else if (square_isrubble(cave, grid)) {
@@ -2563,15 +2563,6 @@ static void process_move_grab_objects(struct monster *mon, struct loc new)
 	bool visible = monster_is_visible(mon);
 	char m_name[80];
 
-	/*
-	 * Don't allow item pickup or smashing in the tutorial:  items on the
-	 * floor are likely specially placed and having them disappear
-	 * because a monster happened by is inconvenient.
-	 */
-	if (in_tutorial()) {
-		return;
-	}
-
 	/* Abort if can't pickup */
 	if (!rf_has(mon->race->flags, RF_TAKE_ITEM)) return;
 
@@ -2599,13 +2590,15 @@ static void process_move_grab_objects(struct monster *mon, struct loc new)
 			struct object *taken = object_new();
 
 			/* Learn about item pickup behavior */
-			rf_on(lore->flags, RF_TAKE_ITEM);
+			if (visible) {
+				rf_on(lore->flags, RF_TAKE_ITEM);
+			}
 
 			object_copy(taken, obj);
 			taken->oidx = 0;
 
 			/* Describe observable situations */
-			if (square_isseen(cave, new)) {
+			if (visible && square_isview(cave, new)) {
 				msg("%s picks up %s.", m_name, o_name);
 			}
 
@@ -2721,8 +2714,11 @@ static void process_move(struct monster *mon, struct loc tgrid, bool bash)
 				/* Noise distance depends on monster "dangerousness"  XXX */
 				int noise_dist = 10;
 
+				/* Forget the wall */
+				square_unmark(cave, next);
+
 				/* Note that the monster killed the wall */
-				if (square_isview(cave, next)) {
+				if (square_isseen(cave, next)) {
 					do_view = true;
 					did_kill_wall = true;
 				} else if (mon->cdis <= noise_dist) {
@@ -2762,11 +2758,14 @@ static void process_move(struct monster *mon, struct loc tgrid, bool bash)
 				/* Noise distance depends on monster "dangerousness"  XXX */
 				int noise_dist = 10;
                 
+				/* Forget the wall */
+				square_unmark(cave, next);
+
 				/* Do not move */
 				do_move = false;
                 
 				/* Note that the monster killed the wall */
-				if (square_isview(cave, next)) {
+				if (square_isseen(cave, next)) {
 					do_view = true;
 					did_tunnel_wall = true;
 				} else if (mon->cdis <= noise_dist) {
@@ -2800,13 +2799,20 @@ static void process_move(struct monster *mon, struct loc tgrid, bool bash)
 					mon->noise += 15;
 				}
 			} else if (square_iscloseddoor(cave, next)) {
+				bool ward = square_ward_power(cave, next) > 0;
+
+				/* Describe observable breakage of a ward */
+				if (ward && square_isseen(cave, next)) {
+					msg("Your ward on the door is broken!");
+				}
+
 				/* Monster passes through doors */
 				if (rf_has(race->flags, RF_PASS_DOOR)) {
 					/* Monster went through a door */
 					did_pass_door = true;
 				} else if (bash) {
 					/* Monster bashes the door down */
-					if (square_isview(cave, next)) {
+					if (square_isseen(cave, next)) {
 						/* Handle doors in sight */
 						disturb(player, false);
 						msg("The door bursts open!");
@@ -2830,8 +2836,10 @@ static void process_move(struct monster *mon, struct loc tgrid, bool bash)
 						square_set_feat(cave, next, FEAT_OPEN);
 					}
 				} else {
-					/* Monster opens the door */
-					if (square_islockeddoor(cave, next)) {
+					/* Monster opens the door; locked, warded and secret
+					 * doors first become plain closed doors */
+					if (square_islockeddoor(cave, next) || ward ||
+						square_issecretdoor(cave, next)) {
 						/* Note that the monster unlocked the door */
 						did_unlock_door = true;
 
@@ -2857,7 +2865,7 @@ static void process_move(struct monster *mon, struct loc tgrid, bool bash)
 					}
 
 					/* Handle doors in sight */
-					if (square_isview(cave, next)) {
+					if (square_isseen(cave, next)) {
 						/* Do not disturb automatically */
 						do_view = true;
 					}
@@ -2867,13 +2875,13 @@ static void process_move(struct monster *mon, struct loc tgrid, bool bash)
 				return;
 			}
 		} else if (square_iswarded(cave, next)) {
-			/* Describe observable breakage */
-			if (square_isseen(cave, next)) {
+			/* Describe breakage the player knows about */
+			if (square_ismark(cave, next)) {
 				msg("The glyph of warding is broken!");
-
-				/* Forget the rune */
-				square_unmark(cave, next);
 			}
+
+			/* Forget the rune */
+			square_unmark(cave, next);
 
 			/* Break the rune */
 			square_destroy_trap(cave, next);
@@ -2959,11 +2967,11 @@ static void process_move(struct monster *mon, struct loc tgrid, bool bash)
 				/* Ignore dead monsters */
 				if (!mon1->race) continue;
 
-				/* Ignore monsters with the wrong base */
-				if (race->base != mon1->race->base) continue;
+				/* Ignore monsters with the wrong symbol */
+				if (race->d_char != mon1->race->d_char) continue;
 
 				/* Ignore monsters with specific orders */
-				if (!loc_eq(mon->target.grid, loc(0, 0))) continue;
+				if (!loc_eq(mon1->target.grid, loc(0, 0))) continue;
 
 				/* Ignore monsters picking up a good scent */
 				if (get_scent(cave, mon1->grid) < SMELL_STRENGTH - 10)
@@ -3092,8 +3100,8 @@ static bool monster_has_sleeping_kin(struct monster *mon)
 		/* Ignore dead monsters */
 		if (!mon1->race) continue;
 
-		/* Ignore monsters with the wrong base */
-		if (mon->race->base != mon1->race->base) continue;
+		/* Ignore monsters with the wrong symbol */
+		if (mon->race->d_char != mon1->race->d_char) continue;
 
 		/* Determine line of sight between the monsters */
 		if (!los(cave, mon->grid, mon1->grid)) continue;
@@ -3125,8 +3133,8 @@ void tell_allies(struct monster *mon, int flag)
 		/* Ignore dead monsters */
 		if (!mon1->race) continue;
 
-		/* Ignore monsters with the wrong base */
-		if (mon->race->base != mon1->race->base) continue;
+		/* Ignore monsters with the wrong symbol */
+		if (mon->race->d_char != mon1->race->d_char) continue;
 
 		/* Ignore monsters that already know */
 		if ((mon1->alertness >= ALERTNESS_ALERT) &&
