@@ -276,6 +276,40 @@ static int test_warning(void *state) {
 	ok;
 }
 
+static int test_stair_destination(void *state) {
+	struct monster *orc, *wolf;
+	struct monster_group *group;
+	struct loc stair = loc(6, 6);
+	int i, hits = 0;
+
+	start();
+	square_set_feat(cave, stair, FEAT_MORE);
+	orc = add(loc(10, 2), "Orc soldier");
+	group = monster_group_by_index(cave, orc->group_info.index);
+
+	/* A monster on the stairs does not stop them being a destination */
+	wolf = add(stair, "Wolf");
+	notnull(wolf);
+	for (i = 0; i < 200; i++) {
+		group->flow.centre = loc(0, 0);
+		monster_group_new_wandering_flow(cave, orc, loc(0, 0));
+		if (loc_eq(group->flow.centre, stair)) hits++;
+	}
+	require(hits > 0);
+
+	/* The player's stairs are never chosen */
+	delete_monster(cave, stair);
+	monster_swap(player->grid, stair);
+	for (i = 0; i < 200; i++) {
+		group->flow.centre = loc(0, 0);
+		monster_group_new_wandering_flow(cave, orc, loc(0, 0));
+		require(!loc_eq(group->flow.centre, stair));
+	}
+
+	finish();
+	ok;
+}
+
 const char *suite_name = "monster/move";
 struct test tests[] = {
 	{ "player grid", test_player_grid },
@@ -286,5 +320,6 @@ struct test tests[] = {
 	{ "wandering", test_wandering },
 	{ "challenge", test_challenge },
 	{ "warning", test_warning },
+	{ "stair destination", test_stair_destination },
 	{ NULL, NULL }
 };

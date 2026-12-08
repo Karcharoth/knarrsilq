@@ -772,6 +772,7 @@ int16_t place_monster(struct chunk *c, struct loc grid, struct monster *mon,
 
 	/* Give the monster a place to wander towards */
 	new_wandering_destination(c, new_mon);
+	if (loading) new_mon->wandering_dist = mon->wandering_dist;
 
 	/* Update the monster */
 	update_mon(new_mon, c, true);

@@ -231,6 +231,7 @@ static void wr_monster(const struct monster *mon)
 	wr_s16b(mon->tmp_morale);
 	wr_byte(mon->noise);
 	wr_byte(mon->encountered);
+	wr_byte(mon->wandering_dist);
 	wr_byte(MON_TMD_MAX);
 
 	for (j = 0; j < MON_TMD_MAX; j++)

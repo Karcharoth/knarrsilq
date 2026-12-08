@@ -313,6 +313,7 @@ static bool rd_monster(struct chunk *c, struct monster *mon)
 	rd_s16b(&mon->tmp_morale);
 	rd_byte(&mon->noise);
 	rd_byte(&mon->encountered);
+	rd_byte(&mon->wandering_dist);
 	rd_byte(&tmp8u);
 
 	for (j = 0; j < tmp8u; j++)

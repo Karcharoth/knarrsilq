@@ -2621,9 +2621,11 @@ static void process_move_grab_objects(struct monster *mon, struct loc new)
 					player);
 
 		/* Try to pick up */
-		if (useless && visible && square_isview(cave, new)) {
+		if (useless) {
 			/* Dump a message */
-			msg("%s looks at %s, but moves on.", m_name, o_name);
+			if (visible && square_isview(cave, new)) {
+				msg("%s looks at %s, but moves on.", m_name, o_name);
+			}
 		} else {
 			/* Make a copy so the original can remain as a placeholder if
 			 * the player remembers seeing the object. */
