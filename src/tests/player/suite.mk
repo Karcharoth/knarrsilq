@@ -16,6 +16,7 @@ TESTPROGS += player/birth \
              player/obj-props \
              player/ranged \
              player/thrall \
+             player/morgoth \
              player/will \
              player/smithing \
              player/oaths \
