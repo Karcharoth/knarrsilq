@@ -52,6 +52,7 @@ void monster_find_range(struct monster *mon);
 int adj_mon_count(struct loc grid);
 void tell_allies(struct monster *mon, int flag);
 bool multiply_monster(const struct monster *mon);
+bool reproduce_monster(const struct monster *mon, struct monster_race *race);
 void process_monsters(int minimum_energy);
 void reset_monsters(void);
 void restore_monsters(void);

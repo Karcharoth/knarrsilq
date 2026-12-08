@@ -2378,3 +2378,21 @@ bool effect_handler_DIM(effect_handler_context_t *context)
 	context->ident = true;
 	return true;
 }
+
+/**
+ * An egg on a monster's back hatches into a spider hatchling beside it, and
+ * the monster gets to act again sooner.
+ */
+bool effect_handler_HATCH_SPIDER(effect_handler_context_t *context)
+{
+	struct monster *mon;
+
+	if (context->origin.what != SRC_MONSTER) return true;
+	mon = cave_monster(cave, context->origin.which.monster);
+	if (!mon) return true;
+
+	(void) reproduce_monster(mon, lookup_monster("Spider hatchling"));
+	mon->energy += 50;
+	context->ident = true;
+	return true;
+}

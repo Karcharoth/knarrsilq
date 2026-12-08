@@ -556,6 +556,8 @@ will:2
 prot:6
 blow:BITE:POISON:12:2d8
 flags:RES_POIS
+ranged-freq:10
+spells:HATCH_SPIDER
 desc:A huge ponderous spider with clusters of eggs on its back.
 desc: Its hairy mandibles are wet with a dark fluid.
 

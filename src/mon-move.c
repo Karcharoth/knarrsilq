@@ -3271,18 +3271,43 @@ static void monster_turn_hit_by_melee(struct monster *mon)
  */
 bool multiply_monster(const struct monster *mon)
 {
-	struct loc grid;
-	struct monster_group_info info = { 0, 0 };
+	return reproduce_monster(mon, mon->race);
+}
 
-	/* Pick an empty location. */
-	if (scatter_ext(cave, &grid, 1, mon->grid, 1, true,	square_isempty) > 0) {
-		/* Create a new monster (awake, no groups) */
-		return place_new_monster(cave, grid, mon->race, false, false,
-								 info, ORIGIN_DROP_BREED);
+/**
+ * Places a new monster of the given race next to the given monster, on one
+ * of the adjacent grids where that race could stand, chosen at random.
+ *
+ * Returns true if the new monster was placed.
+ */
+bool reproduce_monster(const struct monster *mon, struct monster_race *race)
+{
+	struct monster_group_info info = { 0, 0 };
+	struct monster body;
+	struct loc grids[8];
+	int i, n = 0;
+
+	/* Test the grids for the new race */
+	memset(&body, 0, sizeof(body));
+	body.race = race;
+
+	/* Note the adjacent grids the new monster could occupy */
+	for (i = 0; i < 8; i++) {
+		struct loc grid = loc_sum(mon->grid, ddgrid_ddd[i]);
+
+		if (!square_in_bounds_fully(cave, grid)) continue;
+		if (square(cave, grid)->mon) continue;
+		if (monster_can_exist(cave, &body, grid, false, false)) {
+			grids[n++] = grid;
+		}
 	}
 
-	/* Fail */
-	return false;
+	/* No grids available */
+	if (!n) return false;
+
+	/* Create a new monster (awake, no groups) on one of them */
+	return place_new_monster(cave, grids[randint0(n)], race, false, false,
+							 info, ORIGIN_DROP_BREED);
 }
 
 /**
@@ -3298,7 +3323,7 @@ static bool monster_turn_multiply(struct monster *mon)
 	if (!rf_has(mon->race->flags, RF_MULTIPLY)) return false;
 
 	/* Too many monsters on the level already */
-	if (cave_monster_count(cave) > z_info->level_monster_max - 50) return false;
+	if (cave_monster_count(cave) >= z_info->level_monster_max - 50) return false;
 
 	/* Count the adjacent monsters */
 	for (y = mon->grid.y - 1; y <= mon->grid.y + 1; y++) {

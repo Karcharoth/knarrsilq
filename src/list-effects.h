@@ -74,3 +74,4 @@ EFFECT(SELF_KNOWLEDGE,				false,	NULL,		0,		EFINFO_NONE,	"lets you know all of y
 EFFECT(MIND_REEL,					false,	NULL,		0,		EFINFO_NONE,	"stuns you unless you are already heavily stunned",	"stun")
 EFFECT(RALLY,						false,	NULL,		0,		EFINFO_NONE,	"rallies nearby orcs and men",	"rally")
 EFFECT(DIM,							false,	NULL,		0,		EFINFO_NONE,	"drains the fuel of your light",	"dim light")
+EFFECT(HATCH_SPIDER,				false,	NULL,		0,		EFINFO_NONE,	"hatches a spider",	"hatch spider")

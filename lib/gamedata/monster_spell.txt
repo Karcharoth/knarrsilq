@@ -438,6 +438,7 @@ best-range:0
 desire:50
 disturb:-1
 use-past-range:100
+effect:HATCH_SPIDER
 lore:hatch spider
 message-vis:An egg on {name}'s back hatches.
 message-invis:
