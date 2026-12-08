@@ -296,8 +296,8 @@ struct monster_race *get_mon_num(int level, bool special, bool allow_non_smart,
 		/* Even in special generation ignore monsters before 1/2 the level */
 		if (special && (table[i].level <= generation_level / 2)) continue;
 
-		/* Only one copy of a unique must be around at the same time */
-		if (rf_has(race->flags, RF_UNIQUE) && (race->cur_num >= race->max_num))
+		/* No more than the maximum number of each race */
+		if (race->cur_num >= race->max_num)
 			continue;
 
 		/* Some monsters never appear out of depth */
@@ -822,11 +822,14 @@ bool place_new_monster_one(struct chunk *c, struct loc grid,
 	 * other feature types */
 	if (!square_is_monster_walkable(c, grid)) return false;
 
+	/* No monster is placed on a chasm */
+	if (square_ischasm(c, grid)) return false;
+
 	/* No creation on glyphs */
 	if (square_iswarded(c, grid)) return false;
 
-	/* "unique" monsters must be "unique" */
-	if (rf_has(race->flags, RF_UNIQUE) && (race->cur_num >= race->max_num))
+	/* No more than the maximum number of each race */
+	if (race->cur_num >= race->max_num)
 		return false;
 
 	/* Check for depth issues except where we're ignoring that */
@@ -838,21 +841,6 @@ bool place_new_monster_one(struct chunk *c, struct loc grid,
 		/* Special generation may NOT normally be created */
 		if (rf_has(race->flags, RF_SPECIAL_GEN))
 			return false;
-	}
-
-	/* Check out-of-depth-ness */
-	if (OPT(player, cheat_hear)) {
-		if (race->level > c->depth) {
-			if (rf_has(race->flags, RF_UNIQUE)) {
-				/* OOD unique */
-				msg("Deep unique (%s).", race->name);
-			} else {
-				/* Normal monsters but OOD */
-				msg("Deep monster (%s).", race->name);
-			}
-		} else if (rf_has(race->flags, RF_UNIQUE)) {
-			msg("Unique (%s).", race->name);
-		}
 	}
 
 	/* Get local monster */
@@ -907,6 +895,9 @@ bool place_new_monster_one(struct chunk *c, struct loc grid,
 		}
 
 		mon->alertness = ALERTNESS_ALERT - amount;
+	} else if (player->depth > 0) {
+		/* Awake monsters are unwary below the surface */
+		mon->alertness = ALERTNESS_ALERT - 1;
 	}
 
 	/* Uniques get a fixed amount of HP */
@@ -914,6 +905,11 @@ bool place_new_monster_one(struct chunk *c, struct loc grid,
 		mon->maxhp = race->hdice * (1 + race->hside) / 2;
 	} else {
 		mon->maxhp = damroll(race->hdice, race->hside);
+	}
+
+	/* Uniques the player has seen before are already encountered */
+	if (rf_has(race->flags, RF_UNIQUE) && (get_lore(race)->psights > 0)) {
+		mon->encountered = true;
 	}
 
 	/* Initialize mana */
@@ -949,6 +945,15 @@ bool place_new_monster_one(struct chunk *c, struct loc grid,
 	/* Place the monster in the dungeon */
 	if (!place_monster(c, grid, mon, origin))
 		return (false);
+
+	/* Note out-of-depth and unique monsters */
+	if (OPT(player, cheat_hear)) {
+		if (race->level > c->depth + 2) {
+			msg("(+%d: %s).", race->level - c->depth, race->name);
+		} else if (rf_has(race->flags, RF_UNIQUE)) {
+			msg("Unique (%s).", race->name);
+		}
+	}
 
 	/* Monsters that don't pursue you drop their treasure upon being created */
 	if (rf_has(mon->race->flags, RF_TERRITORIAL)) {
@@ -1024,19 +1029,6 @@ static void place_monster_unique_friend(struct chunk *c, struct loc grid,
 }
 
 /**
- * True if the square is a patch of sunlight that would otherwise count as
- * empty.  Group members and escorts may be placed there, leaders may not.
- */
-static bool square_isemptysunlight(struct chunk *c, struct loc grid)
-{
-	if (!square_in_bounds(c, grid)) return false;
-	if (square(c, grid)->feat != FEAT_SUNLIGHT) return false;
-	if (square(c, grid)->mon) return false;
-	if (square_isplayertrap(c, grid) || square_iswebbed(c, grid)) return false;
-	return !square_object(c, grid);
-}
-
-/**
  * Attempts to place a group of monsters of race `r_idx` around
  * the given location. The number of monsters to place is `total`.
  *
@@ -1072,12 +1064,11 @@ static bool place_new_monster_group(struct chunk *c, struct loc grid,
 		int start = randint0(8);
 
 		/* Check each direction, up to total */
-		for (i = start; (i < 8) && (loc_num < total); i++) {
+		for (i = start; (i < 8 + start) && (loc_num < total); i++) {
 			struct loc try = loc_sum(loc_list[n], ddgrid_ddd[i % 8]);
 
-			/* Walls and Monsters block flow */
-			if (!square_isempty(c, try) && !square_isemptysunlight(c, try))
-				continue;
+			/* Stay in bounds */
+			if (!square_in_bounds(c, try)) continue;
 
 			/* Attempt to place another monster */
 			if (place_new_monster_one(c, try, race, sleep, false, group_info,
@@ -1125,7 +1116,7 @@ static void place_monster_escort(struct chunk *c, struct loc grid,
 	} else {
 		escort_size = rand_range(4, 7);
 	}
-	escort_size = MIN(escort_size, z_info->monster_group_max);
+	escort_size = MIN(escort_size, z_info->monster_group_max - 1);
 
 	/* Use the leader's monster type to restrict the escorts. */
 	place_escort_race = race;
@@ -1161,16 +1152,15 @@ static void place_monster_escort(struct chunk *c, struct loc grid,
 	loc_list[0] = grid;
 
 	/* Puddle monsters, breadth first, up to escort size */
-	for (n = 0; (n < loc_num) && (loc_num < escort_size); n++) {
+	for (n = 0; (n < loc_num) && (loc_num <= escort_size); n++) {
 		int start = randint0(8);
 
 		/* Check each direction, up to escort size */
-		for (i = start; (i < 8) && (loc_num < escort_size); i++) {
+		for (i = start; (i < 8 + start) && (loc_num <= escort_size); i++) {
 			struct loc try = loc_sum(loc_list[n], ddgrid_ddd[i % 8]);
 
-			/* Walls and Monsters block flow */
-			if (!square_isempty(c, try) && !square_isemptysunlight(c, try))
-				continue;
+			/* Stay in bounds */
+			if (!square_in_bounds(c, try)) continue;
 
 			/* Attempt to place another monster */
 			if (place_new_monster_one(c, try, escort_race, sleep, false, group_info,
@@ -1206,9 +1196,10 @@ static void place_monster_escort(struct chunk *c, struct loc grid,
  * `origin` is the item origin to use for any monster drops (e.g. ORIGIN_DROP,
  * ORIGIN_DROP_PIT, etc.)
  */
-bool place_new_monster(struct chunk *c, struct loc grid,
+static bool place_new_monster_aux(struct chunk *c, struct loc grid,
 					   struct monster_race *race, bool sleep, bool group_ok,
-					   struct monster_group_info group_info, uint8_t origin)
+					   struct monster_group_info group_info, uint8_t origin,
+					   int level)
 {
 	assert(c);
 	assert(race);
@@ -1238,10 +1229,10 @@ bool place_new_monster(struct chunk *c, struct loc grid,
 		/*              0  |    3                        */
 		/*             +1  |  3 / 4                      */
 		/*             +2  |    4                        */
-		int amount = (rand_range(6,7) + (c->depth - race->level)) / 2;
+		int amount = (rand_range(6,7) + (level - race->level)) / 2;
 		amount = MIN(MAX(amount, 2), 4);
 		group_info.role = MON_GROUP_MEMBER;
-		return place_new_monster_group(c, grid, race, sleep, group_info,
+		(void) place_new_monster_group(c, grid, race, sleep, group_info,
 									   amount, origin);
 	} else if (rf_has(race->flags, RF_FRIEND)) {
 		/* relative depth  |  chance of having a companion  (FRIEND) */
@@ -1251,9 +1242,9 @@ bool place_new_monster(struct chunk *c, struct loc grid,
 		/*             +1  |   75%                                   */
 		/*             +2  |  100%                                   */
 		int amount = 1;
-		if (randint1(4) <= c->depth - race->level + 2) amount++;
+		if (randint1(4) <= level - race->level + 2) amount++;
 		group_info.role = MON_GROUP_MEMBER;
-		return place_new_monster_group(c, grid, race, sleep, group_info,
+		(void) place_new_monster_group(c, grid, race, sleep, group_info,
 									   amount, origin);
 	} else if (rf_has(race->flags, RF_ESCORT) ||
 			   rf_has(race->flags, RF_ESCORTS)) {
@@ -1263,6 +1254,18 @@ bool place_new_monster(struct chunk *c, struct loc grid,
 
 	/* Success */
 	return true;
+}
+
+/**
+ * Attempts to place a monster of the given race at the given location, with
+ * any group it brings sized for the current depth.
+ */
+bool place_new_monster(struct chunk *c, struct loc grid,
+					   struct monster_race *race, bool sleep, bool group_ok,
+					   struct monster_group_info group_info, uint8_t origin)
+{
+	return place_new_monster_aux(c, grid, race, sleep, group_ok, group_info,
+								 origin, c->depth);
 }
 
 
@@ -1291,8 +1294,8 @@ bool pick_and_place_monster(struct chunk *c, struct loc grid, int depth,
 	struct monster_group_info info = { 0, 0 };
 
 	if (race) {
-		return place_new_monster(c, grid, race, sleep, group_okay, info,
-								 origin);
+		return place_new_monster_aux(c, grid, race, sleep, group_okay, info,
+									 origin, depth);
 	} else {
 		return false;
 	}
@@ -1386,6 +1389,14 @@ void place_monster_by_letter(struct chunk *c, struct loc grid, char ch,
 }
 
 /**
+ * True if the square is a staircase or a shaft
+ */
+static bool square_isstairorshaft(struct chunk *c, struct loc grid)
+{
+	return square_isstairs(c, grid) || square_isshaft(c, grid);
+}
+
+/**
  * Picks a monster race, makes a new monster of that race, then attempts to
  * place it in the dungeon at least `dis` away from the player. The monster
  * race chosen will be appropriate for dungeon level equal to `depth`.
@@ -1409,7 +1420,7 @@ bool pick_and_place_monster_on_stairs(struct chunk *c, struct player *p,
 	if (in_tutorial() || p->game_type > 0)	return false;
 
 	/* Get a stair location */
-	if (!cave_find(c, &stair, square_isstairs))	return false;
+	if (!cave_find(c, &stair, square_isstairorshaft))	return false;
 
 	/* Default the new location to this location */
 	grid = stair;
@@ -1433,9 +1444,10 @@ bool pick_and_place_monster_on_stairs(struct chunk *c, struct player *p,
 			/* Check Bounds */
 			if (!square_in_bounds(c, grid1)) continue;
 
-			/* Check Empty Square */
-			if (!(square_isempty(c, grid1) ||
-				  square_isplayer(c, grid1))) {
+			/* Check Empty Square: no wall, door, rubble, chasm,
+			 * monster or player */
+			if (!square_is_monster_walkable(c, grid1) ||
+				square_ischasm(c, grid1) || square(c, grid1)->mon) {
 				continue;
 			}
 
@@ -1510,7 +1522,7 @@ bool pick_and_place_monster_on_stairs(struct chunk *c, struct player *p,
 			} else {
 				char m_name[80];
 				monster_desc(m_name, sizeof(m_name), mon1,
-					MDESC_STANDARD);
+					MDESC_DIED_FROM | MDESC_CAPITAL);
 				strnfmt(message, sizeof(message),
 					"%s comes %s the stair", m_name, dir);
 			}

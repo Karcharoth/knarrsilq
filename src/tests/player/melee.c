@@ -10,6 +10,7 @@
 #include "generate.h"
 #include "init.h"
 #include "mon-make.h"
+#include "mon-move.h"
 #include "mon-util.h"
 #include "obj-gear.h"
 #include "obj-knowledge.h"
@@ -300,6 +301,7 @@ static int test_whirlwind_walls(void *state) {
 	m2 = t_add_monster(cave, b, "Wolf");
 	m1->hp = m1->maxhp = 30000;
 	m2->hp = m2->maxhp = 30000;
+	m1->alertness = m2->alertness = ALERTNESS_ALERT;
 	reset_counts();
 	player->state.skill_use[SKILL_MELEE] = 200;
 	py_attack(player, a, ATT_MAIN);
