@@ -15,6 +15,7 @@ TESTPROGS += player/birth \
              player/melee \
              player/obj-props \
              player/ranged \
+             player/thrall \
              player/will \
              player/smithing \
              player/oaths \
