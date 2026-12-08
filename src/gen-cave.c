@@ -1193,7 +1193,7 @@ struct chunk *cave_gen(struct player *p)
 				!loc_eq(grid, p->grid) && !los(c, p->grid, grid) &&
 				!square_isvault(c, grid)) {
 				struct monster_group_info info = {0, 0};
-				place_new_monster_one(c, grid, lookup_monster("Morgoth"),
+				place_new_monster_one(c, grid, lookup_monster("Morgoth, Lord of Darkness"),
 									  false, true, info, ORIGIN_DROP);
 				break;
 			}
