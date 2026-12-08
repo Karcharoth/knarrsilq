@@ -467,6 +467,10 @@ void set_alertness(struct monster *mon, int alertness)
 
 			/* Morgoth drops his iron crown if he falls asleep, seen or not */
 			if (rf_has(mon->race->flags, RF_QUESTOR)) {
+				/* Show the falling asleep before the crown */
+				add_monster_message(mon, alert_msg, true);
+				alert_msg = MON_MSG_NONE;
+				show_monster_messages();
 				drop_iron_crown(mon, "His crown slips from off his brow and falls to the ground nearby.");
 			}
 		} else if ((mon->alertness >= ALERTNESS_ALERT) &&

@@ -16,6 +16,7 @@
 #include "player-birth.h"
 #include "player-calcs.h"
 #include "player-util.h"
+#include "message.h"
 
 int setup_tests(void **state) {
 	set_file_paths();
@@ -106,6 +107,23 @@ static int test_thrall_alertness(void *state) {
 	mon->alertness = ALERTNESS_MIN;
 	set_alertness(mon, ALERTNESS_MAX);
 	eq(mon->alertness, ALERTNESS_MAX);
+
+	finish();
+	ok;
+}
+
+static int test_morgoth_sleep_order(void *state) {
+	struct monster *mon;
+
+	start();
+	mon = add_special(loc(10, 5), "Morgoth, Lord of Darkness");
+	notnull(mon);
+	mflag_off(mon->mflag, MFLAG_VISIBLE);
+	mon->alertness = ALERTNESS_ALERT;
+	set_alertness(mon, ALERTNESS_MIN);
+	require(streq(message_str(1), "It falls asleep."));
+	require(streq(message_str(0),
+		"His crown slips from off his brow and falls to the ground nearby."));
 
 	finish();
 	ok;
@@ -221,6 +239,7 @@ static int test_doors_hold_no_scent(void *state) {
 const char *suite_name = "monster/perception";
 struct test tests[] = {
 	{ "thrall_alertness", test_thrall_alertness },
+	{ "morgoth_sleep_order", test_morgoth_sleep_order },
 	{ "unseen_wake_no_disturb", test_unseen_wake_no_disturb },
 	{ "fearless_aggravated", test_fearless_aggravated },
 	{ "noise_through_door", test_noise_through_door },
