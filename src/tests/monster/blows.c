@@ -29,6 +29,16 @@
 static char last_msg[256];
 static int n_msgs;
 static int n_hunger;
+static int n_reel;
+static int last_dd, last_dam, last_prt;
+
+static void damage_handler(game_event_type type, game_event_data *data,
+		void *user)
+{
+	last_dd = data->combat_damage.dd;
+	last_dam = data->combat_damage.dam;
+	last_prt = data->combat_damage.prot;
+}
 
 static void msg_handler(game_event_type type, game_event_data *data,
 		void *user)
@@ -37,6 +47,7 @@ static void msg_handler(game_event_type type, game_event_data *data,
 	if (!m) return;
 	my_strcpy(last_msg, m, sizeof(last_msg));
 	if (streq(m, "You feel an unnatural hunger...")) n_hunger++;
+	if (streq(m, "You reel in pain!")) n_reel++;
 	n_msgs++;
 }
 
@@ -45,6 +56,8 @@ static void reset_msgs(void)
 	last_msg[0] = '\0';
 	n_msgs = 0;
 	n_hunger = 0;
+	n_reel = 0;
+	last_dd = last_dam = last_prt = -1;
 }
 
 static bool always_yes(const char *prompt)
@@ -81,11 +94,13 @@ int setup_tests(void **state) {
 	monster_swap(player->grid, start);
 	get_check_hook = always_yes;
 	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
+	event_add_handler(EVENT_COMBAT_DAMAGE, damage_handler, NULL);
 	return 0;
 }
 
 int teardown_tests(void *state) {
 	event_remove_handler(EVENT_MESSAGE, msg_handler, NULL);
+	event_remove_handler(EVENT_COMBAT_DAMAGE, damage_handler, NULL);
 	wipe_mon_list(cave, player);
 	cleanup_angband();
 	return 0;
@@ -295,6 +310,141 @@ static int test_pain(void *state) {
 	ok;
 }
 
+/* Kind of outcome watched by crit_run() */
+enum { WATCH_CUT, WATCH_STUN, WATCH_CONF };
+
+/*
+ * Make many strong HIT blows against an armoured player and check every
+ * cut, stun or Cruel Blow confusion against the rolled damage, protection
+ * and critical dice reported for that blow.  Returns the number of blows
+ * that produced the watched outcome, or -1 on a mismatch.
+ */
+static int crit_run(int watch, int will, int mon_will, int *with_prt)
+{
+	struct monster *mon = wolf();
+	struct monster_race *race = mon->race;
+	struct monster_blow saved0 = race->blow[0];
+	struct blow_method *saved1 = race->blow[1].method;
+	int saved_wil = race->wil;
+	struct object_kind *kind = lookup_kind(TV_MAIL,
+		lookup_sval(TV_MAIL, "Mail Corslet"));
+	struct object *armour = object_new();
+	int i, n = 0, bad = 0;
+
+	object_prep(armour, kind, 0, MINIMISE);
+	object_know(armour);
+	gear_insert_end(player, armour);
+	player->body.slots[slot_by_name(player, "body")].obj = armour;
+	player->upkeep->equip_cnt++;
+	player->upkeep->update |= (PU_BONUS | PU_INVEN);
+	update_stuff(player);
+
+	race->blow[0].method = &blow_methods[1];
+	while (race->blow[0].method && !streq(race->blow[0].method->name, "HIT"))
+		race->blow[0].method = race->blow[0].method->next;
+	race->blow[0].effect = &blow_effects[1];
+	while (!streq(race->blow[0].effect->name, "HURT"))
+		race->blow[0].effect = race->blow[0].effect->next;
+	race->blow[0].dice.base = 60;
+	race->blow[0].dice.dice = 4;
+	race->blow[0].dice.sides = 6;
+	race->blow[1].method = NULL;
+	race->wil = mon_will;
+	if (watch == WATCH_CONF) rf_on(race->flags, RF_CRUEL_BLOW);
+	cave->mon_current = mon->midx;
+
+	*with_prt = 0;
+	for (i = 0; i < 3000; i++) {
+		int net, crit;
+
+		player->chp = player->mhp = 30000;
+		player->state.skill_use[SKILL_EVASION] = -50;
+		player->state.skill_use[SKILL_WILL] = will;
+		player->state.flags[OF_PROT_BLEED] = 0;
+		player->state.flags[OF_PROT_STUN] = 0;
+		player->state.flags[OF_PROT_CONF] = 0;
+		player->timed[TMD_CUT] = 0;
+		player->timed[TMD_STUN] = 0;
+		player->timed[TMD_CONFUSED] = 0;
+		player->timed[TMD_AFRAID] = 0;
+		reset_msgs();
+		make_attack_normal(mon, player);
+		if (last_dam < 0) continue;
+		net = MAX(last_dam - last_prt, 0);
+		crit = last_dd - 4;
+		if (watch == WATCH_CUT && player->timed[TMD_CUT]) {
+			n++;
+			if (last_prt > 0) (*with_prt)++;
+			if (player->timed[TMD_CUT] != net / 2) bad++;
+		} else if (watch == WATCH_STUN && player->timed[TMD_STUN]) {
+			n++;
+			if (last_prt > 0) (*with_prt)++;
+			if (player->timed[TMD_STUN] != net) bad++;
+		} else if (watch == WATCH_CONF && n_reel) {
+			n++;
+			if (player->timed[TMD_CONFUSED] != crit) bad++;
+		}
+	}
+
+	cave->mon_current = -1;
+	rf_off(race->flags, RF_CRUEL_BLOW);
+	race->blow[0] = saved0;
+	race->blow[1].method = saved1;
+	race->wil = saved_wil;
+	player->timed[TMD_CUT] = 0;
+	player->timed[TMD_STUN] = 0;
+	player->timed[TMD_CONFUSED] = 0;
+	player->timed[TMD_AFRAID] = 0;
+	player->body.slots[slot_by_name(player, "body")].obj = NULL;
+	pile_excise(&player->gear, armour);
+	object_delete(NULL, &armour);
+	player->upkeep->equip_cnt--;
+	player->upkeep->update |= (PU_BONUS | PU_INVEN);
+	update_stuff(player);
+	return bad ? -1 : n;
+}
+
+/* Cuts from monster criticals are half the net damage (melee1.c:1687-1702) */
+static int test_crit_cut(void *state) {
+	int with_prt;
+	int n = crit_run(WATCH_CUT, -100, 0, &with_prt);
+
+	require(n > 0);
+	require(with_prt > 0);
+	ok;
+}
+
+/* Stuns from monster criticals are the net damage (melee1.c:1704-1714) */
+static int test_crit_stun(void *state) {
+	int with_prt;
+	int n = crit_run(WATCH_STUN, -100, 0, &with_prt);
+
+	require(n > 0);
+	require(with_prt > 0);
+	ok;
+}
+
+/* The stun save is against difficulty 10, not the attacker's Will
+ * (xtra2.c:1181-1184): Will 40 always saves even against a monster of
+ * Will 200 */
+static int test_crit_stun_save(void *state) {
+	int with_prt;
+
+	eq(crit_run(WATCH_STUN, 40, 200, &with_prt), 0);
+	ok;
+}
+
+/* Cruel Blow confusion rises by the critical dice with no further save
+ * (melee1.c:1717-1740): the attacker's Will is too low for its own save
+ * ever to work, yet every "You reel in pain!" confuses */
+static int test_cruel_blow(void *state) {
+	int with_prt;
+	int n = crit_run(WATCH_CONF, 0, -100, &with_prt);
+
+	require(n > 0);
+	ok;
+}
+
 const char *suite_name = "monster/blows";
 struct test tests[] = {
 	{ "never_blow", test_never_blow },
@@ -306,5 +456,9 @@ struct test tests[] = {
 	{ "terrify", test_terrify },
 	{ "disarm", test_disarm },
 	{ "pain", test_pain },
+	{ "crit_cut", test_crit_cut },
+	{ "crit_stun", test_crit_stun },
+	{ "crit_stun_save", test_crit_stun_save },
+	{ "cruel_blow", test_cruel_blow },
 	{ NULL, NULL }
 };
