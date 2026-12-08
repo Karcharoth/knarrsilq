@@ -824,7 +824,8 @@ static enum parser_error parse_mon_spell_disturb(struct parser *p) {
 	if (!s) {
 		return PARSE_ERROR_MISSING_RECORD_HEADER;
 	}
-	s->disturb_stealth = parser_getuint(p, "value") > 0;
+	s->disturb_stealth = parser_getint(p, "value") > 0;
+	s->no_disturb = parser_getint(p, "value") < 0;
 	return PARSE_ERROR_NONE;
 }
 
@@ -1265,7 +1266,7 @@ static struct parser *init_parse_mon_spell(void) {
 	parser_reg(p, "best-range uint range", parse_mon_spell_best_range);
 	parser_reg(p, "max-range uint range", parse_mon_spell_max_range);
 	parser_reg(p, "desire uint desire", parse_mon_spell_desire);
-	parser_reg(p, "disturb uint value", parse_mon_spell_disturb);
+	parser_reg(p, "disturb int value", parse_mon_spell_disturb);
 	parser_reg(p, "use-past-range uint value", parse_mon_spell_use_past_range);
 	parser_reg(p, "effect sym eff ?sym type ?int radius ?int other",
 			   parse_mon_spell_effect);

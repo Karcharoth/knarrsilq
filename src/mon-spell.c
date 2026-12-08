@@ -189,8 +189,7 @@ static void spell_message(struct monster *mon,
 			switch (spell_tag_lookup(tag)) {
 				case SPELL_TAG_NAME: {
 					char m_name[80];
-					int mdesc_mode = (MDESC_IND_HID |
-						MDESC_PRO_HID);
+					int mdesc_mode = MDESC_DEFAULT;
 
 					if (is_leading) {
 						mdesc_mode |= MDESC_CAPITAL;
@@ -256,6 +255,12 @@ int monster_cast_chance(struct monster *mon)
 	/* Stunned monsters use ranged attacks half as often. */
 	if (mon->m_timed[MON_TMD_STUN]) chance /= 2;
 
+	/* Song of Challenge keeps aggressive monsters from ranged attacks */
+	if (player_is_singing(player, lookup_song("Challenge")) &&
+			(mon->stance == STANCE_AGGRESSIVE)) {
+		chance = 0;
+	}
+
 	return chance;
 }
 
@@ -280,9 +285,10 @@ static bool spell_check_for_save(const struct monster_spell *spell)
 	bool save = false;
 	while (effect) {
 		if ((effect->index == EF_TIMED_INC) ||
-			(effect->index == EF_TIMED_INC_NO_RES)) {
+			(effect->index == EF_TIMED_INC_NO_RES) ||
+			(effect->index == EF_TIMED_SET)) {
 			/* Timed effects */
-			save = player_inc_check(player, effect->subtype, false);
+			save = !player_inc_check(player, effect->subtype, false);
 		} else {
 			/* Direct call to player_saving_throw() */
 			struct monster *mon = cave->mon_current > 0 ?
@@ -294,26 +300,54 @@ static bool spell_check_for_save(const struct monster_spell *spell)
 	return save;
 }
 
+/**
+ * Decide whether a spell's message is the one for a seen caster.
+ *
+ * Most spells only depend on the player being blind; an unseen caster is
+ * then named "it".  The screech and the shriek need the monster to be
+ * visible, and the screech is only heard by a stunned player; the
+ * terrifying cry is used by an unseen monster and one time in two otherwise.
+ */
+static bool spell_message_seen(int index, struct monster *mon)
+{
+	bool blind = player->timed[TMD_BLIND] > 0;
+	bool visible = monster_is_visible(mon);
+
+	switch (index) {
+		case RSF_SCREECH:
+			return !player->timed[TMD_STUN] && !blind && visible;
+		case RSF_SCARE:
+			return visible && !one_in_(2);
+		case RSF_SHRIEK:
+			return visible;
+		default:
+			return !blind;
+	}
+}
 
 /**
  * Process a monster spell 
  *
  * \param index is the monster spell flag (RSF_FOO)
  * \param mon is the attacking monster
- * \param seen is whether the player can see the monster at this moment
  */
-void do_mon_spell(int index, struct monster *mon, bool seen)
+void do_mon_spell(int index, struct monster *mon)
 {
 	const struct monster_spell *spell = monster_spell_by_index(index);
 	struct monster_spell_level *level = spell->level;
 	bool ident = false;
+	bool seen = spell_message_seen(index, mon);
+	bool saved;
 
-	/* Hacks for SCARE spell - NRM */
+	/* Hacks for SCARE and HOLD: an existing state is kept or extended */
 	bool afraid = player->timed[TMD_AFRAID] && (spell->index == RSF_SCARE);
-	if (spell->effect_xtra && seen && one_in_(2)) seen = false;
+	bool entranced = player->timed[TMD_ENTRANCED] &&
+		(spell->index == RSF_HOLD);
 
 	/* Tell the player what's going on */
-	disturb(player, spell->disturb_stealth);
+	if (!spell->no_disturb) {
+		disturb(player, spell->disturb_stealth);
+	}
 	spell_message(mon, spell, seen);
 
 	/* Get the right level of save message */
@@ -328,8 +362,15 @@ void do_mon_spell(int index, struct monster *mon, bool seen)
 	}
 
 	/* Try a saving throw if available */
-	if (level->save_message && spell_check_for_save(spell) && !afraid) {
-		msg("%s", level->save_message);
+	saved = level->save_message && spell_check_for_save(spell);
+	if (saved && !afraid) {
+		if (!entranced) {
+			msg("%s", level->save_message);
+		}
+	} else if ((spell->index == RSF_HOLD) &&
+			   (entranced || player->upkeep->was_entranced)) {
+		/* No chaining of entrancement */
+		return;
 	} else {
 		if (level->no_save_message) {
 			msg("%s", level->no_save_message);
@@ -381,7 +422,7 @@ static bool mon_spell_is_distant(int index)
 	return (mon_spell_types[index].type & RST_DISTANT) ? true : false;
 }
 
-static bool mon_spell_is_song(int index)
+bool mon_spell_is_song(int index)
 {
 	return (mon_spell_types[index].type & RST_SONG) ? true : false;
 }
@@ -418,10 +459,16 @@ void remove_bad_spells(struct monster *mon, bitflag f[RSF_SIZE])
 	monster_get_target_dist_grid(mon, &tdist, &tgrid);
 
 	/* Do we have the player in sight at all? */
-	path = projectable(cave, mon->grid, tgrid, PROJECT_STOP);
+	path = projectable(cave, mon->grid, tgrid, PROJECT_NONE);
 	if (path == PROJECT_PATH_NO) {
 		rsf_wipe(f);
 		return;
+	}
+
+	/* Note whether a monster blocks the shot */
+	path = projectable(cave, mon->grid, tgrid, PROJECT_STOP);
+	if (path == PROJECT_PATH_NO) {
+		path = PROJECT_PATH_NOT_CLEAR;
 	}
 
 	/* Iterate through the spells */
@@ -500,7 +547,7 @@ void remove_bad_spells(struct monster *mon, bitflag f[RSF_SIZE])
 		}
 
 		/* Darkness is only useful if the player's square is lit */
-		if ((i == RSF_DARKNESS) && !square_islit(cave, player->grid)) {
+		if ((i == RSF_DARKNESS) && !square_isglow(cave, player->grid)) {
 			rsf_off(f, i);
 		}
 	}

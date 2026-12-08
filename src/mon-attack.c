@@ -190,18 +190,34 @@ static int choose_ranged_attack(struct monster *mon)
  */
 bool make_ranged_attack(struct monster *mon)
 {
-	struct monster_lore *lore = get_lore(mon->race);
-	bool seen = (player->timed[TMD_BLIND] == 0) && monster_is_visible(mon);
-
 	/* Choose attack, or give up */
 	int choice = choose_ranged_attack(mon);
 	if (!choice) return false;
+
+	return make_ranged_attack_spell(mon, choice);
+}
+
+/**
+ * Cast the given monster spell, and do the bookkeeping that goes with it.
+ *
+ * Returns "true" if the spell was cast.
+ */
+bool make_ranged_attack_spell(struct monster *mon, int choice)
+{
+	struct monster_lore *lore = get_lore(mon->race);
+	bool seen = (player->timed[TMD_BLIND] == 0) && monster_is_visible(mon);
+
+	/* Spend mana, except for songs */
+	if (!mon_spell_is_song(choice)) {
+		const struct monster_spell *spell = monster_spell_by_index(choice);
+		mon->mana -= MIN(mon->mana, spell->mana);
+	}
 
 	/* Monster has cast a spell*/
 	mflag_off(mon->mflag, MFLAG_ALWAYS_CAST);
 
 	/* Cast the spell. */
-	do_mon_spell(choice, mon, seen);
+	do_mon_spell(choice, mon);
 
 	/* Mark minimum desired range for recalculation */
 	mon->min_range = 0;

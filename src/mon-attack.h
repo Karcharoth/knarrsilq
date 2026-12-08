@@ -26,6 +26,7 @@ int choose_attack_spell(bitflag *f, bool innate, bool non_innate);
 int chance_of_monster_hit_base(const struct monster_race *race,
 	const struct blow_effect *effect);
 bool make_ranged_attack(struct monster *mon);
+bool make_ranged_attack_spell(struct monster *mon, int choice);
 int adjust_dam_armor(int damage, int ac);
 bool make_attack_normal(struct monster *mon, struct player *p);
 bool monster_attack_monster(struct monster *mon, struct monster *t_mon);

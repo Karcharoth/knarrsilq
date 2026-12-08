@@ -835,6 +835,15 @@ bool effect_handler_BREATH(effect_handler_context_t *context)
 	int flg = PROJECT_ARC | PROJECT_GRID | PROJECT_ITEM | PROJECT_KILL
 		| PROJECT_PLAY | PROJECT_RANGE_DAM;
 
+	/* A monster breathes as far as half its spell power, or without limit */
+	if (!rad && (context->origin.what == SRC_MONSTER)) {
+		struct monster *mon = cave_monster(cave,
+			context->origin.which.monster);
+
+		rad = mon->race->spell_power / 2;
+		if (!rad) rad = z_info->max_sight;
+	}
+
 	/* Breathe at the target */
 	if (project(context->origin, rad, target, context->value.dice,
 				context->value.sides, context->value.m_bonus, type, flg,

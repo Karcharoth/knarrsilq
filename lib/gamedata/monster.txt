@@ -643,6 +643,9 @@ prot:4:3d4
 blow:HIT:HURT:6:3d7
 flags:UNIQUE | NAME_COMMA | ESCORT
 flags:DROP_100 | DROP_GOOD | BASH_DOOR | UNLOCK_DOOR
+ranged-freq:5
+spell-power:12
+spells:RALLY
 desc:A captain of an orcish band, Gorgol keeps his troop in
 desc: order with displays of violence.
 
@@ -725,6 +728,8 @@ blow:TOUCH:TERRIFY:15
 flags:INVISIBLE
 flags:RAND_50 | UNDEAD | HURT_LIGHT | RES_COLD
 flags:NO_FEAR | RES_POIS | NO_CONF | NO_SLEEP | FRIEND
+ranged-freq:50
+spells:DIM
 desc:A faded presence that perhaps once was man or elf,
 desc: but is now an insubstantial thing of necromancy and shadow.
 
@@ -744,6 +749,8 @@ will:1
 prot:1:2d4
 blow:CLAW:WOUND:6:2d4
 flags:DROP_100 | OPEN_DOOR | UNLOCK_DOOR | BASH_DOOR | SMART
+ranged-freq:15
+spells:DIM
 desc:An evil swamp dwelling creature that feeds on the bones
 desc: of those who draw near.
 
@@ -766,6 +773,9 @@ will:3
 prot:10:1d4
 blow:BITE:ENTRANCE:6:1d8
 flags:RES_POIS | FRIENDS | SMART
+ranged-freq:5
+spell-power:8
+spells:THROW_WEB
 desc:A spider as big as a dog, covered in thick bristles, with the light
 desc: reflecting off its pale bulbous eyes.
 
@@ -1003,6 +1013,9 @@ will:6
 prot:7:3d4
 blow:HIT:HURT:10:2d8
 flags:ESCORT | DROP_1D2 | BASH_DOOR | UNLOCK_DOOR
+ranged-freq:5
+spell-power:10
+spells:RALLY
 desc:An armoured orc that walks with confidence. His curved blade
 desc: has many notches along its edge.
 
@@ -1085,6 +1098,9 @@ prot:8:3d4
 blow:HIT:HURT:10:3d10
 flags:UNIQUE | NAME_COMMA | ESCORT
 flags:DROP_1D2 | DROP_GOOD | BASH_DOOR
+ranged-freq:5
+spell-power:14
+spells:RALLY
 desc:The chief champion of the orcs of Morgoth.
 
 
@@ -1196,6 +1212,9 @@ blow:HIT:HURT:15:2d9
 blow:WHIP:DISARM:12:2d4
 flags:UNIQUE | NAME_COMMA | ESCORTS
 flags:DROP_1D2 | DROP_GREAT | BASH_DOOR | UNLOCK_DOOR
+ranged-freq:5
+spell-power:16
+spells:RALLY
 desc:The cruelty in the eyes of this massive orc belies
 desc: the intelligence that has kept him a favourite
 desc: of the black enemy for many years.
@@ -1457,6 +1476,9 @@ blow:HIT:HURT:19:2d8
 flags:UNIQUE | MAN | MALE | DROP_2D2 | ESCORT | SMART
 flags:DROP_GOOD | OPEN_DOOR | BASH_DOOR | TAKE_ITEM
 flags:OPPORTUNIST
+ranged-freq:5
+spell-power:18
+spells:RALLY
 desc:Ulfang was a great leader of the Easterlings and led them in
 desc: their treachery. He and his sons once openly swore allegiance
 desc: to the High Elves, but were secretly in the pay of Morgoth.

@@ -205,6 +205,33 @@ static void project_player_handler_KILL_TRAP(project_player_handler_context_t *c
 
 static void project_player_handler_WEB(project_player_handler_context_t *context)
 {
+	struct monster *mon = context->mon;
+	struct trap *web;
+	int hit_result;
+
+	if (!mon) return;
+
+	/* The web needs an attack roll against full evasion */
+	hit_result = hit_roll(total_monster_attack(player, mon,
+			mon->race->spell_power),
+		total_player_evasion(player, mon, false),
+		source_monster(mon->midx), source_player(), true);
+	if (hit_result <= 0) return;
+
+	if (player->timed[TMD_BLIND]) {
+		msg("Something sticky falls over you.");
+	} else {
+		msg("You are enveloped in a thick web.");
+	}
+
+	/* A visible web replaces any trap, but not the terrain */
+	square_remove_all_traps(cave, context->grid);
+	square_add_web(cave, context->grid);
+	web = square_trap(cave, context->grid);
+	if (web) {
+		trf_on(web->flags, TRF_VISIBLE);
+		square_light_spot(cave, context->grid);
+	}
 }
 
 static void project_player_handler_DISP_ALL(project_player_handler_context_t *context)
@@ -424,7 +451,13 @@ bool project_p(struct source origin, struct loc grid, int dd, int ds, int typ)
 	}
 
 	/* Let player know what is going on */
-	if (!seen) {
+	if (origin.what == SRC_MONSTER) {
+		/* Missiles and webs describe themselves when they hit */
+		if (blind && (typ != PROJ_ARROW) && (typ != PROJ_BOULDER) &&
+				(typ != PROJ_WEB) && (typ != PROJ_DARK_WEAK)) {
+			msg("You are hit by %s!", projections[typ].blind_desc);
+		}
+	} else if (!seen) {
 		msg("You are hit by %s!", projections[typ].blind_desc);
 	}
 
@@ -450,8 +483,10 @@ bool project_p(struct source origin, struct loc grid, int dd, int ds, int typ)
 		player_handler(&context);
 	}
 
-	/* Disturb */
-	disturb(player, true);
+	/* Disturb, unless it is a monster's harmless darkness */
+	if ((origin.what != SRC_MONSTER) || (typ != PROJ_DARK_WEAK)) {
+		disturb(player, true);
+	}
 
 	/* Return "Anything seen?" */
 	return true;

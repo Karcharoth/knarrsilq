@@ -2285,3 +2285,96 @@ bool effect_handler_FORCE_BLAST(effect_handler_context_t *context)
 	}
 	return true;
 }
+
+/**
+ * Stun the player with a monster's screech, unless he saves or is already
+ * knocked out.
+ */
+bool effect_handler_MIND_REEL(effect_handler_context_t *context)
+{
+	int amount = effect_calculate_value(context);
+
+	if (!player_inc_check(player, TMD_STUN, false)) return true;
+	if (player->timed[TMD_STUN] >= 100) return true;
+	msg("Your mind reels.");
+	player_inc_timed(player, TMD_STUN, MAX(amount, 0), true, true, false);
+	context->ident = true;
+	return true;
+}
+
+/**
+ * A monster's rallying cry raises the morale of every other orc, man and
+ * rauko on the level, more for those nearby.
+ */
+bool effect_handler_RALLY(effect_handler_context_t *context)
+{
+	struct monster *caster;
+	int spower, i;
+
+	if (context->origin.what != SRC_MONSTER) return true;
+	caster = cave_monster(cave, context->origin.which.monster);
+	spower = MAX(1, caster->race->spell_power);
+
+	for (i = cave_monster_max(cave) - 1; i >= 1; i--) {
+		struct monster *mon = cave_monster(cave, i);
+		int d;
+
+		if (!mon->race || (mon == caster)) continue;
+		if (!rf_has(mon->race->flags, RF_ORC) &&
+				!rf_has(mon->race->flags, RF_MAN) &&
+				!rf_has(mon->race->flags, RF_RAUKO)) {
+			continue;
+		}
+		d = distance(caster->grid, mon->grid);
+		mon->tmp_morale += (spower * 10 / (d + 4)) * 10;
+	}
+	context->ident = true;
+	return true;
+}
+
+/**
+ * A monster whispers of darkness, draining the fuel of the player's light.
+ */
+bool effect_handler_DIM(effect_handler_context_t *context)
+{
+	struct object *light = equipped_item_by_slot_name(player, "light");
+
+	if (context->origin.what == SRC_MONSTER) {
+		struct monster *mon = cave_monster(cave,
+			context->origin.which.monster);
+		char m_name[80];
+
+		monster_desc(m_name, sizeof(m_name), mon, MDESC_CAPITAL);
+		switch (randint1(4)) {
+			case 1:
+				msg("%s whispers of the cold beneath the earth.",
+					m_name);
+				break;
+			case 2:
+				msg("%s whispers of dusk turning into night.", m_name);
+				break;
+			case 3:
+				msg("%s whispers of flames burning low in a gathering darkness.",
+					m_name);
+				break;
+			default:
+				msg("%s whispers of an ancient gloom.", m_name);
+		}
+	}
+
+	if (light && tval_is_light(light) && (light->timeout > 0)) {
+		if ((light->sval == lookup_sval(TV_LIGHT, "Wooden Torch")) ||
+				(light->sval == lookup_sval(TV_LIGHT, "Mallorn Torch"))) {
+			msg("Your torch sputters.");
+		} else if (light->sval == lookup_sval(TV_LIGHT, "Brass Lantern")) {
+			msg("Your lantern sputters.");
+		}
+		event_signal(EVENT_MESSAGE_FLUSH);
+
+		light->timeout -= damroll(20, 20);
+		if (light->timeout < 1) light->timeout = 1;
+		player->upkeep->redraw |= (PR_EQUIP);
+	}
+	context->ident = true;
+	return true;
+}

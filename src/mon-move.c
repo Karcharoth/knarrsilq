@@ -415,11 +415,16 @@ void monster_find_range(struct monster *mon)
 			mon->min_range += 3;
 		}
 
+		/* Spellcasters that don't strike never like to get too close */
+		if (rf_has(mon->race->flags, RF_NEVER_BLOW)) {
+			mon->min_range += 6;
+		}
+
 		/* Spies have a high minimum range */
 		if (rf_has(mon->race->flags, RF_SMART) &&
 			rsf_has(mon->race->spell_flags, RSF_SHRIEK) &&
 			(mon->stance != STANCE_AGGRESSIVE)) {
-			mon->min_range = 10;
+			mon->min_range = 5 + player->depth / 2;
 		}
 	}
 
@@ -438,16 +443,16 @@ void monster_find_range(struct monster *mon)
 			mon->best_range = 2;
 		} else if (mon->mana >= z_info->mana_max / 5) {
 			/* Specialized ranged attackers will sit back */
-			mon->best_range = MAX(1, MIN(8, mon->best_range +
-				(mon->race->freq_ranged - 15) / 5));
-			mon->min_range = MAX(1, mon->best_range - 1);
+			mon->best_range = MIN(8, mon->best_range +
+				(mon->race->freq_ranged - 15) / 5);
+			mon->min_range = mon->best_range - 1;
 		}
 	}
 	
 	/* Deal with the 'truce' on Morgoth's level (overrides everything else) */
-	if (player->truce && (mon->min_range < 5)) { 
-		mon->min_range = 5;
-		mon->best_range = 5;
+	if (player->truce && (mon->min_range < 25)) { 
+		mon->min_range = 25;
+		mon->best_range = 25;
 	}
 }
 
@@ -963,7 +968,7 @@ static bool get_move_retreat(struct monster *mon, struct loc *tgrid)
 	/* If it can call for help, then it might */
 	if (rf_has(race->spell_flags, RSF_SHRIEK) &&
 		(randint0(100) < race->freq_ranged)) {
-		do_mon_spell(RSF_SHRIEK, mon, square_isview(cave, mon->grid));
+		do_mon_spell(RSF_SHRIEK, mon);
 		return false;
 	}
 
@@ -3004,7 +3009,7 @@ static void monster_turn_wander(struct monster *mon)
 		(mon->alertness < ALERTNESS_ALERT) &&
 		(mon->mana >= z_info->mana_cost) &&
 		is_artifact_created(crown)) {
-		do_mon_spell(RSF_SNG_PIERCE, mon, square_isview(cave, mon->grid));
+		make_ranged_attack_spell(mon, RSF_SNG_PIERCE);
     }
 
     /* Occasionally update the flow to take account of changes in the dungeon
@@ -3498,7 +3503,8 @@ static void monster_turn(struct monster *mon)
 
 		/* If the square is non-adjacent to the player,
 		 * then allow a ranged attack instead of a move */
-		if ((mon->cdis > 1) && mon->race->freq_ranged) {
+		if ((mon->cdis > 1) && mon->race->freq_ranged &&
+				(randint0(100) < monster_cast_chance(mon))) {
 			make_ranged_attack(mon);
 		}
 

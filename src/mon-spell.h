@@ -61,9 +61,10 @@ enum mon_spell_type {
 /** Functions **/
 const struct monster_spell *monster_spell_by_index(int index);
 int monster_cast_chance(struct monster *mon);
-void do_mon_spell(int index, struct monster *mon, bool seen);
+void do_mon_spell(int index, struct monster *mon);
 void remove_bad_spells(struct monster *mon, bitflag f[RSF_SIZE]);
 void create_mon_spell_mask(bitflag *f, ...);
+bool mon_spell_is_song(int index);
 const char *mon_spell_lore_description(int index,
 									   const struct monster_race *race);
 random_value mon_spell_lore_damage(int index);
