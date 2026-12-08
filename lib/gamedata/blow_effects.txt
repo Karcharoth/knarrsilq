@@ -35,7 +35,7 @@ desc:stun
 name:SHATTER
 power:60
 eval:300
-desc:cause eqrthquakes
+desc:cause earthquakes
 
 name:EAT_ITEM
 power:0
@@ -148,7 +148,7 @@ resist:SUST_GRA
 name:LOSE_STR_CON
 power:0
 eval:20
-desc:reduce strngth and constitution
+desc:reduce strength and constitution
 effect-type:flag
 
 name:LOSE_ALL

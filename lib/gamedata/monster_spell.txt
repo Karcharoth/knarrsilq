@@ -189,7 +189,7 @@ use-past-range:100
 effect:BOLT:BOULDER
 dice:6d4m$M
 expr:M:ZERO: - 1
-lore:throw rocks
+lore:throw boulders
 message-vis:{name} hurls a rock at you.
 message-invis:You hear something grunt with exertion.
 power-cutoff:8
@@ -408,7 +408,7 @@ use-past-range:100
 effect:SONG_OF_BINDING
 message-vis:
 message-invis:
-lore:binding
+lore:song of binding
 
 name:SNG_PIERCE
 mana:10
@@ -419,7 +419,7 @@ use-past-range:0
 effect:SONG_OF_PIERCING
 message-vis:
 message-invis:
-lore:piercing
+lore:song of piercing
 
 name:SNG_OATHS
 mana:10
@@ -430,7 +430,7 @@ use-past-range:100
 effect:SONG_OF_OATHS
 message-vis:
 message-invis:
-lore:oaths
+lore:song of oaths
 
 name:HATCH_SPIDER
 mana:10

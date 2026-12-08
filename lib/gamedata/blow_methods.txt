@@ -27,7 +27,7 @@ miss:1
 prt:0
 msg:MON_TOUCH
 act:touches {target}
-desc:touch
+desc:touch (ignoring armour)
 
 name:CLAW
 cut:1
