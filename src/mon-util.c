@@ -794,8 +794,10 @@ static int mon_create_drop(struct chunk *c, struct monster *mon,
 			obj->origin = visible || stats ? mon->origin : ORIGIN_DROP_UNKNOWN;
 			obj->origin_depth = convert_depth_to_origin(c->depth);
 			obj->origin_race = mon->race;
-			if (!obj->artifact) number--;
-			count++;
+			if (!obj->artifact) {
+				number--;
+				count++;
+			}
 
 			drop_near(c, &obj, 0, grid, true, false);
 		}
@@ -896,7 +898,7 @@ void drop_loot(struct chunk *c, struct monster *mon, struct loc grid,
 	dump_item = mon_create_drop(c, mon, grid, stats);
 
 	/* Take note of any dropped treasure */
-	if (visible && dump_item && stats) {
+	if (visible && dump_item) {
 		lore_treasure(mon, dump_item);
 	}
 }

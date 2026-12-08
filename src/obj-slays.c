@@ -216,9 +216,10 @@ int slay_bonus(struct player *p, struct object *obj, const struct monster *mon,
 			if (b->vuln_flag && rf_has(mon->race->flags, b->vuln_flag)) {
 				dice += b->vuln_dice;
 				scare = true;
+				rf_on(lore->flags, b->vuln_flag);
 			}
 			*brand = i;
-		} else {
+		} else if (monster_is_visible(mon)) {
 			rf_on(lore->flags, b->resist_flag);
 		}
 	}
@@ -235,8 +236,9 @@ int slay_bonus(struct player *p, struct object *obj, const struct monster *mon,
 			dice += s->dice;
 			scare = true;
 			*slay = i;
-		} else {
-			rf_on(lore->flags, s->race_flag);
+			if (monster_is_visible(mon)) {
+				rf_on(lore->flags, s->race_flag);
+			}
 		}
 	}
 
