@@ -323,20 +323,22 @@ static bool summon_specific_okay(struct monster_race *race)
  */
 int summon_specific(struct loc grid, int lev, int type)
 {
-	int d;
+	int i;
 	struct loc near = grid;
 	struct monster_race *race;
 	struct monster_group_info info = { 0, 0 };
 
-	/* Look for a location, allow up to 4 squares away */
-	for (d = 1; d < 5; ++d) {
-		/* Pick a location. */
-		if (scatter_ext(cave, &near, 1, grid, d, true,
-				square_allows_summon) > 0) break;
+	/* Look for a location: 15 tries adjacent, then 5 within 2 squares */
+	for (i = 0; i < 20; ++i) {
+		/* Pick a location */
+		scatter(cave, &near, grid, (i / 15) + 1, true);
+
+		/* Require a grid a monster may be summoned to */
+		if (square_allows_summon(cave, near)) break;
 	}
 
 	/* Failure */
-	if (d == 5) return 0;
+	if (i == 20) return 0;
 
 	/* Save the "summon" type */
 	summon_specific_type = type;
@@ -353,8 +355,8 @@ int summon_specific(struct loc grid, int lev, int type)
 	/* Handle failure */
 	if (!race) return 0;
 
-	/* Attempt to place the monster (awake, don't allow groups) */
-	if (!place_new_monster(cave, near, race, false, false, info,
+	/* Attempt to place the monster (awake, allow groups) */
+	if (!place_new_monster(cave, near, race, false, true, info,
 						   ORIGIN_DROP_SUMMON)) {
 		return 0;
 	}

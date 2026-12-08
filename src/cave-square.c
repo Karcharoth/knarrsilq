@@ -857,7 +857,8 @@ bool square_suits_stairs(struct chunk *c, struct loc grid)
  */
 bool square_allows_summon(struct chunk *c, struct loc grid)
 {
-	return square_isempty(c, grid) && !square_iswarded(c, grid);
+	return square_is_monster_walkable(c, grid) && !square_ischasm(c, grid) &&
+		!square(c, grid)->mon && !square_iswarded(c, grid);
 }
 
 /**
