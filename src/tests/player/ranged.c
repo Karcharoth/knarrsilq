@@ -282,10 +282,15 @@ static int test_peaceful(void *state) {
 	eq(mon->hp, 30000);
 	eq(n_hit, 0);
 
-	/* Aimed at the peaceful monster: refused, no turn, nothing thrown */
+	/* A peaceful monster cannot be targeted as a monster */
+	target_set_monster(mon);
+	require(!target_okay(10));
+
+	/* Aimed at the peaceful monster's grid: refused, no turn, nothing
+	 * thrown */
 	dagger = make_obj(TV_SWORD, "Dagger", 1);
 	gear_insert_end(player, dagger);
-	target_set_monster(mon);
+	target_set_location(mon->grid);
 	require(target_okay(10));
 	reset_counts();
 	throw_at(dagger, DIR_TARGET);
