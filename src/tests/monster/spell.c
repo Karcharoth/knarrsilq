@@ -78,6 +78,7 @@ int setup_tests(void **state) {
 		for (i = -1; i <= 1; i++) {
 			struct loc grid = loc_sum(start, loc(x, i));
 			square_set_feat(cave, grid, FEAT_FLOOR);
+			square_remove_all_traps(cave, grid);
 		}
 	}
 	monster_swap(player->grid, start);
@@ -92,17 +93,47 @@ int teardown_tests(void *state) {
 	return 0;
 }
 
+/* Make the area east of the player plain floor (an earthquake changes it) */
+static void clear_arena(void)
+{
+	int x, y;
+
+	for (x = -3; x <= 10; x++) {
+		for (y = -1; y <= 1; y++) {
+			struct loc grid = loc_sum(start, loc(x, y));
+			square_set_feat(cave, grid, FEAT_FLOOR);
+			square_remove_all_traps(cave, grid);
+		}
+	}
+}
+
+/* Place a monster, making its grid fit for it first */
+static struct monster *add_monster(struct loc grid, const char *name)
+{
+	struct monster_race *race = lookup_monster(name);
+	struct monster *mon = square_monster(cave, grid);
+
+	if (mon) delete_monster(cave, grid);
+	square_set_feat(cave, grid, FEAT_FLOOR);
+	square_remove_all_traps(cave, grid);
+	if (rf_has(race->flags, RF_UNIQUE)) race->cur_num = 0;
+	return t_add_monster(cave, grid, name);
+}
+
 /* Place a fresh, visible monster dx grids east of the player */
 static struct monster *caster(const char *race, int dx)
 {
 	struct loc grid = loc_sum(start, loc(dx, 0));
-	struct monster *mon = square_monster(cave, grid);
+	struct monster *mon;
 
-	if (mon) delete_monster(cave, grid);
-	mon = t_add_monster(cave, grid, race);
+	clear_arena();
+	mon = add_monster(grid, race);
 	mon->hp = mon->maxhp = 30000;
 	mflag_on(mon->mflag, MFLAG_VISIBLE);
 	mon->mana = z_info->mana_max;
+	mon->cdis = distance(player->grid, grid);
+	update_view(cave, player);
+	mflag_on(mon->mflag, MFLAG_VISIBLE);
 	cave->mon_current = mon->midx;
 	return mon;
 }
@@ -124,8 +155,10 @@ static void restore_player(void)
 
 	for (i = 0; i < TMD_MAX; i++) player->timed[i] = 0;
 	player->upkeep->was_entranced = false;
-	player->upkeep->update |= (PU_BONUS);
+	player->is_dead = false;
+	player->upkeep->update |= (PU_BONUS | PU_HP);
 	update_stuff(player);
+	player->chp = player->mhp;
 }
 
 /* A player who fails the save is terrified; one who saves is unafraid,
@@ -249,6 +282,7 @@ static int test_unseen_name(void *state) {
 	struct monster *mon = caster("Easterling warrior", 3);
 
 	mflag_off(mon->mflag, MFLAG_VISIBLE);
+	player->chp = player->mhp = 30000;
 	reset_msgs();
 	do_mon_spell(RSF_EARTHQUAKE, mon);
 	require(strstr(all_msgs, "It slams his hammer into the ground.|") ==
@@ -278,9 +312,9 @@ static int test_mana(void *state) {
  * (melee1.c:2573-2598) */
 static int test_rally(void *state) {
 	struct monster *gorgol = caster("Gorgol, the Butcher", 2);
-	struct monster *orc = t_add_monster(cave, loc_sum(start, loc(8, 0)),
+	struct monster *orc = add_monster(loc_sum(start, loc(8, 0)),
 		"Orc soldier");
-	struct monster *wolf = t_add_monster(cave, loc_sum(start, loc(7, 0)),
+	struct monster *wolf = add_monster(loc_sum(start, loc(7, 0)),
 		"Wolf");
 	int16_t morale = orc->tmp_morale, wmorale = wolf->tmp_morale;
 
@@ -373,7 +407,7 @@ static int test_spell_filter(void *state) {
 	require(rsf_has(f, RSF_DARKNESS));
 	sqinfo_off(square(cave, player->grid)->info, SQUARE_GLOW);
 
-	t_add_monster(cave, loc_sum(start, loc(2, 0)), "Wolf");
+	add_monster(loc_sum(start, loc(2, 0)), "Wolf");
 	rsf_wipe(f);
 	rsf_on(f, RSF_ARROW1);
 	rsf_on(f, RSF_SCARE);
@@ -392,6 +426,7 @@ static int test_web(void *state) {
 	int i;
 
 	square_set_feat(cave, player->grid, FEAT_LESS);
+	player->state.skill_use[SKILL_EVASION] = -100;
 	for (i = 0; i < 200 && !square_iswebbed(cave, player->grid); i++) {
 		reset_msgs();
 		project_p(source_monster(mon->midx), player->grid, 0, 0,
@@ -405,6 +440,18 @@ static int test_web(void *state) {
 	square_remove_all_traps(cave, player->grid);
 	square_set_feat(cave, player->grid, FEAT_FLOOR);
 	clear_monsters();
+	restore_player();
+	ok;
+}
+
+/* Knocking the player out through the timed-effect code is safe */
+static int test_knockout(void *state) {
+	player->timed[TMD_STUN] = 0;
+	player_set_timed(player, TMD_STUN, 110, true, true);
+	eq(player->timed[TMD_STUN], 105);
+	require(player->timed[TMD_BLIND] >= 2);
+	player_set_timed(player, TMD_STUN, 0, true, true);
+	eq(player->timed[TMD_STUN], 0);
 	restore_player();
 	ok;
 }
@@ -423,5 +470,6 @@ struct test tests[] = {
 	{ "challenge", test_challenge },
 	{ "spell_filter", test_spell_filter },
 	{ "web", test_web },
+	{ "knockout", test_knockout },
 	{ NULL, NULL }
 };
