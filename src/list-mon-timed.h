@@ -14,7 +14,7 @@
  * - message_increase - the argument to the message code when the effect increases
  */
 /*     name  	save  	stack  	resist_flag  	time  	message_begin           message_end             message_increase       */
-MON_TMD(STUN,	false,	MAX,	RF_NO_STUN,		200,	MON_MSG_DAZED,			MON_MSG_NOT_DAZED,		MON_MSG_MORE_DAZED)
+MON_TMD(STUN,	false,	MAX,	RF_NO_STUN,		255,	MON_MSG_DAZED,			MON_MSG_NOT_DAZED,		MON_MSG_MORE_DAZED)
 MON_TMD(CONF,	true,	MAX,	RF_NO_CONF,		200,	MON_MSG_CONFUSED,		MON_MSG_NOT_CONFUSED,	MON_MSG_MORE_CONFUSED)
 MON_TMD(SLOW,	true,	INCR,	RF_NO_SLOW,		5000,	MON_MSG_SLOWED,			MON_MSG_NOT_SLOWED,		MON_MSG_MORE_SLOWED)
 MON_TMD(FAST,	false,	INCR,	0,				5000,	MON_MSG_HASTED,			MON_MSG_NOT_HASTED,		MON_MSG_MORE_HASTED)

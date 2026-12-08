@@ -1,0 +1,310 @@
+/* monster/blows */
+/* Monster blow effects on the player and pain messages (melee1.c,
+ * monster2.c message_pain). */
+#include "unit-test.h"
+#include "test-utils.h"
+#include "cave.h"
+#include "game-event.h"
+#include "game-input.h"
+#include "game-world.h"
+#include "generate.h"
+#include "init.h"
+#include "mon-attack.h"
+#include "mon-blows.h"
+#include "mon-make.h"
+#include "mon-move.h"
+#include "mon-msg.h"
+#include "mon-util.h"
+#include "obj-gear.h"
+#include "obj-knowledge.h"
+#include "obj-make.h"
+#include "obj-pile.h"
+#include "obj-tval.h"
+#include "obj-util.h"
+#include "player-birth.h"
+#include "player-calcs.h"
+#include "player-timed.h"
+#include "player-util.h"
+
+static char last_msg[256];
+static int n_msgs;
+static int n_hunger;
+
+static void msg_handler(game_event_type type, game_event_data *data,
+		void *user)
+{
+	const char *m = data->message.msg;
+	if (!m) return;
+	my_strcpy(last_msg, m, sizeof(last_msg));
+	if (streq(m, "You feel an unnatural hunger...")) n_hunger++;
+	n_msgs++;
+}
+
+static void reset_msgs(void)
+{
+	last_msg[0] = '\0';
+	n_msgs = 0;
+	n_hunger = 0;
+}
+
+static bool always_yes(const char *prompt)
+{
+	return true;
+}
+
+static struct loc start;
+
+int setup_tests(void **state) {
+	int i;
+
+	set_file_paths();
+	init_angband();
+#ifdef UNIX
+	create_needed_dirs();
+#endif
+	if (!player_make_simple(NULL, NULL, "Tester")) {
+		cleanup_angband();
+		return 1;
+	}
+	prepare_next_level(player);
+	on_new_level();
+	for (i = 0; i < player->body.count; i++) {
+		player->body.slots[i].obj = NULL;
+	}
+	start = loc(cave->width / 2, cave->height / 2);
+	for (i = 0; i < 9; i++) {
+		struct loc grid = loc_sum(start, ddgrid_ddd[i]);
+
+		if (square_monster(cave, grid)) delete_monster(cave, grid);
+		square_set_feat(cave, grid, FEAT_FLOOR);
+	}
+	monster_swap(player->grid, start);
+	get_check_hook = always_yes;
+	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
+	return 0;
+}
+
+int teardown_tests(void *state) {
+	event_remove_handler(EVENT_MESSAGE, msg_handler, NULL);
+	wipe_mon_list(cave, player);
+	cleanup_angband();
+	return 0;
+}
+
+static struct monster *wolf(void)
+{
+	struct loc grid = loc_sum(start, loc(1, 0));
+	struct monster *mon = square_monster(cave, grid);
+
+	if (!mon) mon = t_add_monster(cave, grid, "Wolf");
+	mon->hp = mon->maxhp = 30000;
+	mflag_on(mon->mflag, MFLAG_VISIBLE);
+	return mon;
+}
+
+/* Run the named blow effect with the given gross and net damage */
+static bool blow(const char *name, int dam, int net)
+{
+	melee_effect_handler_context_t context = {
+		player, wolf(), 1, NULL, "a wolf", false, false, false, dam, net
+	};
+	melee_effect_handler_f handler = melee_handler_for_blow_effect(name);
+
+	if (!handler) return false;
+	player->chp = player->mhp = 1000;
+	reset_msgs();
+	handler(&context);
+	return true;
+}
+
+/* A NEVER_BLOW monster makes no attack (melee1.c:503-505) */
+static int test_never_blow(void *state) {
+	struct monster *mon = wolf();
+	int16_t chp;
+
+	rf_on(mon->race->flags, RF_NEVER_BLOW);
+	player->chp = player->mhp = 1000;
+	chp = player->chp;
+	reset_msgs();
+	eq(make_attack_normal(mon, player), false);
+	rf_off(mon->race->flags, RF_NEVER_BLOW);
+	eq(player->chp, chp);
+	eq(n_msgs, 0);
+	ok;
+}
+
+/* Poison blows poison by net damage only (spells1.c:1325-1336) */
+static int test_poison(void *state) {
+	player->timed[TMD_POISONED] = 0;
+	require(blow("POISON", 8, 5));
+	eq(player->timed[TMD_POISONED], 5);
+	eq(player->chp, 1000);
+	player->timed[TMD_POISONED] = 0;
+	require(blow("POISON", 8, 0));
+	eq(player->timed[TMD_POISONED], 0);
+	ok;
+}
+
+/* Fire and cold say nothing and do nothing at net 0 (melee1.c:1340-1372) */
+static int test_fire_cold(void *state) {
+	require(blow("FIRE", 6, 0));
+	eq(n_msgs, 0);
+	eq(player->chp, 1000);
+	require(blow("COLD", 6, 0));
+	eq(n_msgs, 0);
+	require(blow("FIRE", 6, 4));
+	require(streq(last_msg, "You are enveloped in flames!"));
+	eq(player->chp, 996);
+	ok;
+}
+
+/* Acid is always announced, but harms only at net > 0 (melee1.c:1275-1290) */
+static int test_acid(void *state) {
+	require(blow("ACID", 6, 0));
+	eq(n_msgs, 1);
+	require(streq(last_msg, "You are covered in acid!"));
+	eq(player->chp, 1000);
+	require(blow("ACID", 6, 3));
+	eq(player->chp, 997);
+	ok;
+}
+
+/* Hunger applies for a dice-less blow, not for an absorbed one
+ * (melee1.c:1236-1272) */
+static int test_hunger(void *state) {
+	int food = PY_FOOD_FULL;
+
+	player->state.skill_use[SKILL_WILL] = -100;
+	player->timed[TMD_FOOD] = food;
+	require(blow("HUNGER", 0, 0));
+	require(player->timed[TMD_FOOD] < food);
+	eq(n_hunger, 1);
+	player->timed[TMD_FOOD] = food;
+	require(blow("HUNGER", 5, 0));
+	eq(player->timed[TMD_FOOD], food);
+	player->upkeep->update |= (PU_BONUS);
+	update_stuff(player);
+	ok;
+}
+
+/* An absorbed LOSE_STR_CON blow drains neither stat (melee1.c:1484-1527) */
+static int test_lose_str_con(void *state) {
+	int str = player->stat_drain[STAT_STR];
+	int con = player->stat_drain[STAT_CON];
+
+	player->state.skill_use[SKILL_WILL] = -100;
+	require(blow("LOSE_STR_CON", 5, 0));
+	eq(player->stat_drain[STAT_STR], str);
+	eq(player->stat_drain[STAT_CON], con);
+	player->upkeep->update |= (PU_BONUS);
+	update_stuff(player);
+	ok;
+}
+
+/* TERRIFY: rage or a save gives "You stand your ground!", otherwise 2d4
+ * fear (melee1.c:1424-1442) */
+static int test_terrify(void *state) {
+	player->timed[TMD_AFRAID] = 0;
+	player->timed[TMD_RAGE] = 1;
+	require(blow("TERRIFY", 0, 0));
+	require(streq(last_msg, "You stand your ground!"));
+	eq(player->timed[TMD_AFRAID], 0);
+	player->timed[TMD_RAGE] = 0;
+	player->state.skill_use[SKILL_WILL] = -100;
+	require(blow("TERRIFY", 0, 0));
+	require(player->timed[TMD_AFRAID] >= 2);
+	require(player->timed[TMD_AFRAID] <= 8);
+	player->timed[TMD_AFRAID] = 0;
+	player->upkeep->update |= (PU_BONUS);
+	update_stuff(player);
+	ok;
+}
+
+/* A disarmed weapon lands around the player, not only underfoot
+ * (melee1.c:1600-1613) */
+static int test_disarm(void *state) {
+	struct object_kind *kind = lookup_kind(TV_SWORD,
+		lookup_sval(TV_SWORD, "Dagger"));
+	bool seen[9] = { false };
+	int i, j, n = 0;
+
+	require(kind);
+	for (i = 0; i < 200; i++) {
+		struct object *obj = object_new();
+		bool found = false;
+
+		object_prep(obj, kind, 0, MINIMISE);
+		object_know(obj);
+		gear_insert_end(player, obj);
+		player->body.slots[slot_by_name(player, "weapon")].obj = obj;
+		player->upkeep->equip_cnt++;
+		player->state.stat_use[STAT_STR] = -20;
+		require(blow("DISARM", 0, 0));
+		for (j = 0; j < 9; j++) {
+			struct loc grid = loc_sum(start, ddgrid_ddd[j]);
+
+			while (square_object(cave, grid)) {
+				struct object *o = square_object(cave, grid);
+				square_excise_object(cave, grid, o);
+				delist_object(cave, o);
+				object_delete(cave, &o);
+				seen[j] = true;
+				found = true;
+			}
+		}
+		if (player->body.slots[slot_by_name(player, "weapon")].obj) {
+			/* Kept a grip; take it off again */
+			struct object *o = player->body.slots[slot_by_name(player,
+				"weapon")].obj;
+			player->body.slots[slot_by_name(player, "weapon")].obj = NULL;
+			pile_excise(&player->gear, o);
+			object_delete(NULL, &o);
+			player->upkeep->equip_cnt--;
+		} else {
+			require(found);
+		}
+	}
+	for (j = 0; j < 9; j++) {
+		if (seen[j]) n++;
+	}
+	require(n >= 5);
+	player->upkeep->update |= (PU_BONUS | PU_INVEN);
+	update_stuff(player);
+	ok;
+}
+
+/* Pain cries: unseen only, first cry at 0 damage, printed at once
+ * (monster2.c:3559-3660) */
+static int test_pain(void *state) {
+	struct monster *mon = wolf();
+
+	reset_msgs();
+	message_pain(mon, 0);
+	eq(n_msgs, 0);
+	mflag_off(mon->mflag, MFLAG_VISIBLE);
+	message_pain(mon, 0);
+	eq(n_msgs, 1);
+	require(streq(last_msg, mon->race->base->pain->messages[0]));
+	message_pain(mon, 0);
+	eq(n_msgs, 2);
+	mon->hp = 10;
+	message_pain(mon, 90);
+	require(streq(last_msg, mon->race->base->pain->messages[2]));
+	mon->hp = mon->maxhp;
+	mflag_on(mon->mflag, MFLAG_VISIBLE);
+	ok;
+}
+
+const char *suite_name = "monster/blows";
+struct test tests[] = {
+	{ "never_blow", test_never_blow },
+	{ "poison", test_poison },
+	{ "fire_cold", test_fire_cold },
+	{ "acid", test_acid },
+	{ "hunger", test_hunger },
+	{ "lose_str_con", test_lose_str_con },
+	{ "terrify", test_terrify },
+	{ "disarm", test_disarm },
+	{ "pain", test_pain },
+	{ NULL, NULL }
+};

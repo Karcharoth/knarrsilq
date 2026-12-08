@@ -708,6 +708,27 @@ spells:SHRIEK
 desc:A type of crow, specially bred by the forces of evil as spies.
 
 
+# Index 64
+name:Phantom
+base:ghost
+depth:6
+rarity:3
+color:s
+speed:1
+health:2d4
+sleep:0
+percept:8
+stealth:3
+will:8
+prot:5
+blow:TOUCH:TERRIFY:15
+flags:INVISIBLE
+flags:RAND_50 | UNDEAD | HURT_LIGHT | RES_COLD
+flags:NO_FEAR | RES_POIS | NO_CONF | NO_SLEEP | FRIEND
+desc:A faded presence that perhaps once was man or elf,
+desc: but is now an insubstantial thing of necromancy and shadow.
+
+
 # Index 23
 name:Mewlip
 base:horror

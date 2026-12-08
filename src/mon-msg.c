@@ -88,32 +88,30 @@ static const struct {
 };
 
 /**
- * Adds to the message queue a message describing a monster's reaction
- * to damage.
+ * Prints a message describing an unseen monster's reaction to damage.
  */
 void message_pain(struct monster *mon, int dam)
 {
-	int msg_code = MON_MSG_UNHARMED;
-	struct monster_race *race = player->timed[TMD_IMAGE] ? mon->image_race :
-		mon->race;
+	struct monster_race *race = mon->race;
+	long newhp = (long)(mon->hp);
+	long oldhp = newhp + (long)(dam);
+	int percentage = 100;
+
+	/* Only unseen monsters are heard */
+	if (monster_is_visible(mon)) return;
 
 	/* Return now for monsters with no pain messages */
 	if (race->base->pain == NULL) return;
 
 	/* Calculate damage levels */
-	if (dam > 0) {
+	if (oldhp > 0) {
 		/* Note -- subtle fix -CFT */
-		long newhp = (long)(mon->hp);
-		long oldhp = newhp + (long)(dam);
-		long tmp = (newhp * 100L) / oldhp;
-		int percentage = (int)(tmp);
-
-		if (percentage > 66)		msg_code = MON_MSG_66;
-		else if (percentage > 33)	msg_code = MON_MSG_33;
-		else						msg_code = MON_MSG_0;
+		percentage = (int)((newhp * 100L) / oldhp);
 	}
 
-	add_monster_message(mon, msg_code, false);
+	if (percentage > 66)		msg("%s", race->base->pain->messages[0]);
+	else if (percentage > 33)	msg("%s", race->base->pain->messages[1]);
+	else						msg("%s", race->base->pain->messages[2]);
 }
 
 /**

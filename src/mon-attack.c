@@ -333,7 +333,7 @@ static void cruel_blow(struct monster *mon, struct player *p, int dice)
 		msg("You reel in pain!");
 
 		/* Confuse the player */
-		player_inc_timed(p, TMD_CONFUSED, dice, true, true, true);
+		player_inc_timed(p, TMD_CONFUSED, dice, true, true, false);
 	}
 }
 
@@ -380,7 +380,7 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 	struct blow_method *method;
 	int att, dd, ds;
 	int total_attack_mod, total_evasion_mod;
-	bool visible = monster_is_visible(mon) || (mon->race->light > 0);
+	bool visible = monster_is_visible(mon);
 	bool obvious = false;
 
 	bool do_cut, do_stun, do_prt;
@@ -390,9 +390,13 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 
 	char *act = NULL;
 	bool act_allocated = false;
+	int old_mon_current = cave->mon_current;
+
+	/* Not allowed to attack */
+	if (rf_has(mon->race->flags, RF_NEVER_BLOW)) return false;
 
 	/* Get the monster name (or "it") */
-	monster_desc(m_name, sizeof(m_name), mon, MDESC_STANDARD);
+	monster_desc(m_name, sizeof(m_name), mon, MDESC_CAPITAL | MDESC_COMMA);
 
 	/* Get the "died from" information (i.e. "a kobold") */
 	monster_desc(ddesc, sizeof(ddesc), mon, MDESC_SHOW | MDESC_IND_VIS);
@@ -508,12 +512,12 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 				/* Remember that the monster can do this */
 				if (monster_is_visible(mon)) {
 					rf_on(lore->flags, RF_CHARGE);
-					if (act_allocated) {
-						string_free(act);
-					}
-					act = (char *) "charges you";
-					act_allocated = false;
                 }
+				if (act_allocated) {
+					string_free(act);
+				}
+				act = (char *) "charges you";
+				act_allocated = false;
 			}
                 
 			msgt(sound_msg, "%s %s%s", m_name, act, punct);
@@ -538,7 +542,10 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 				net_dam,
 			};
 
+			/* Saving throws against the effect use the attacker */
+			cave->mon_current = mon->midx;
 			effect_handler(&context);
+			cave->mon_current = old_mon_current;
 
 			/* Save any changes made in the handler for later use. */
 			obvious = context.obvious;
@@ -564,10 +571,13 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 			msg("ERROR: Effect handler not found for %s.", effect->name);
 		}
 
-		/* Don't cut or stun if player is dead */
+		/* The player's death ends the blow */
 		if (p->is_dead) {
-			do_cut = false;
-			do_stun = false;
+			if (lore) {
+				if (lore->deaths < SHRT_MAX) lore->deaths++;
+				lore_update(mon->race, lore);
+			}
+			return true;
 		}
 
 		/* Only one of cut or stun */
@@ -584,7 +594,7 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 		/* Handle cut */
 		if ((do_cut) && monster_cut_or_stun(crit_bonus_dice, net_dam, effect)) {
 			/* Apply the cut, slowed by protection from bleeding */
-			int bleeding = dam / 2;
+			int bleeding = net_dam / 2;
 
 			if (p->state.flags[OF_PROT_BLEED] > 0) {
 				bleeding = 1;
@@ -596,9 +606,15 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 
 		/* Handle stun */
 		if ((do_stun) && monster_cut_or_stun(crit_bonus_dice, net_dam, effect)){
-			/* Apply the stun */
-			(void)player_inc_timed(p, TMD_STUN, dam,
-				true, true, true);
+			/* Save against difficulty 10, whoever the attacker */
+			int resistance = p->state.flags[OF_PROT_STUN];
+
+			if (resistance) ident_flag(p, OF_PROT_STUN);
+			if (!player_saving_throw(p, NULL, resistance)) {
+				/* Apply the stun */
+				(void)player_inc_timed(p, TMD_STUN, net_dam,
+					true, true, false);
+			}
 		}
 
 		/* Deal with Cruel Blow */
@@ -640,7 +656,12 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 		if ((p->state.flags[OF_COWARDICE] > 0) &&
 			(net_dam >= 10 / p->state.flags[OF_COWARDICE])) {
 			if (!p->timed[TMD_AFRAID]) {
-				if (player_inc_check(p, TMD_AFRAID, false)) {
+				bool afraid;
+
+				cave->mon_current = mon->midx;
+				afraid = player_inc_check(p, TMD_AFRAID, false);
+				cave->mon_current = old_mon_current;
+				if (afraid) {
 					/* Give the player a chance to identify what's causing it */
 					ident_cowardice(p);
 
@@ -656,29 +677,37 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 		/* Visible monster missed player, so notify if appropriate. */
 		if (monster_is_visible(mon) && !p->timed[TMD_CONFUSED] &&
 			method->miss) {
+			/* Extra earthquakes as the monster is more damaged */
+			bool quake_anyway = (mon->maxhp - mon->hp) > damroll(20, 50);
+
 			/* Disturbing */
 			disturb(p, true);
 
 			/* Deal with earthquakes if they miss you by 1 or 2 or 3 points */
-			if (streq(effect->name, "SHATTER") && (hit_result > -3)) {
+			if (streq(effect->name, "SHATTER") &&
+				((hit_result > -3) || quake_anyway)) {
 				/* Message */
 				msg("%s just misses you.", m_name);
 
-				/* Morgoth */
-				if (rf_has(mon->race->flags, RF_QUESTOR)) {
+				if (rf_has(mon->race->flags, RF_FEMALE)) {
+					msg("Her blow slams into the floor where you stood, and the "
+						"ground shakes violently!");
+				} else if (rf_has(mon->race->flags, RF_MALE)) {
+					/* Morgoth */
 					msg("You leap aside as his great hammer slams into the floor.");
 					msg("The ground shakes violently with the force of the blow!");
 
-					/* Radius 5 earthquake centered on the monster */
-					effect_simple(EF_EARTHQUAKE, source_monster(mon->midx), "0",
-								  0, 5, 1, NULL);
+					/* Radius 5 earthquake centered on the monster, pit
+					 * where the player stood */
+					effect_simple(EF_EARTHQUAKE, source_monster(mon->midx), "5",
+								  0, 5, 0, NULL);
 				} else {
 					/* Kemenrauko */
 					msg("You leap aside as its stony fist slams into the floor.");
 					msg("The ground shakes violently with the force of the blow!");
 
 					/* Radius 4 earthquake centered on the monster */
-					effect_simple(EF_EARTHQUAKE, source_monster(mon->midx), "0",
+					effect_simple(EF_EARTHQUAKE, source_monster(mon->midx), "4",
 								  0, 4, 1, NULL);
 				}
 			} else {

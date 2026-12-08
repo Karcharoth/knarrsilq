@@ -446,7 +446,7 @@ static int test_add_stun(void *state) {
 	require(mon_add_stun(mon, 7));
 	eq(mon->m_timed[MON_TMD_STUN], 17);
 	mon_add_stun(mon, 500);
-	eq(mon->m_timed[MON_TMD_STUN], 200);
+	eq(mon->m_timed[MON_TMD_STUN], 255);
 	make_strip();
 	ok;
 }

@@ -272,27 +272,28 @@ static void melee_effect_elemental(melee_effect_handler_context_t *context,
 	/* Obvious */
 	context->obvious = true;
 
-	if (!context->damage) return;
+	/* Acid is always felt; fire and cold only if they get through */
+	if (type == PROJ_ACID) {
+		msg("You are covered in acid!");
+	}
+
+	if (context->net_dam <= 0) return;
 
 	switch (type) {
-		case PROJ_ACID: msg("You are covered in acid!");
-			break;
 		case PROJ_FIRE: msg("You are enveloped in flames!");
 			break;
 		case PROJ_COLD: msg("You are covered with frost!");
 			break;
 	}
 
-	take_hit(context->p, context->net_dam, context->ddesc);
-	if (!context->p->is_dead) {
-		if (type == PROJ_ACID) {
-			minus_ac(context->p);
-		}
-		inven_damage(context->p, type, MIN((context->net_dam / 10) + 1, 3), res);
-		if (context->net_dam > 0) {
-			ident_element(context->p, type);
-		}
+	/* Acid damages armour and always threatens the pack */
+	if (type == PROJ_ACID) {
+		minus_ac(context->p);
+		res = 1;
 	}
+	take_hit(context->p, context->net_dam, context->ddesc);
+	inven_damage(context->p, type, MIN((context->net_dam / 10) + 1, 3), res);
+	ident_element(context->p, type);
 }
 
 /**
@@ -334,10 +335,11 @@ static void melee_effect_stat(melee_effect_handler_context_t *context, int stat,
 	/* Take damage */
 	if (damage) {
 		if (monster_damage_target(context, true)) return;
-
-		/* No stat effect if tried and failed to damage */
-		if (context->damage && !context->net_dam) return;
 	}
+
+	/* No stat effect if dead, or if tried and failed to damage */
+	if (context->p->is_dead) return;
+	if (context->damage && !context->net_dam) return;
 
 	/* Drain stat */
 	effect_simple(EF_DRAIN_STAT,
@@ -466,7 +468,8 @@ static void melee_effect_handler_HUNGER(melee_effect_handler_context_t *context)
 	int amount = 500;
 
 	/* Take damage */
-	if (!monster_damage_target(context, true) && (context->damage > 0)) {
+	if (!monster_damage_target(context, true) &&
+		((context->net_dam > 0) || (context->damage == 0))) {
 		/* Message -- only if appropriate */
 		if (!player_saving_throw(context->p, context->mon, 0)) {
 			msg("You feel an unnatural hunger...");
@@ -497,10 +500,10 @@ static void melee_effect_handler_HUNGER(melee_effect_handler_context_t *context)
  */
 static void melee_effect_handler_POISON(melee_effect_handler_context_t *context)
 {
-	if (!context->damage) return;
+	if (context->net_dam <= 0) return;
 	
 	/* Take "poison" effect */
-	if (player_inc_timed(context->p, TMD_POISONED, context->damage, true,
+	if (player_inc_timed(context->p, TMD_POISONED, context->net_dam, true,
 			true, true))
 		context->obvious = true;
 	if (context->net_dam > 0) {
@@ -586,6 +589,24 @@ static void melee_effect_handler_HALLU(melee_effect_handler_context_t *context)
 }
 
 /**
+ * Melee effect handler: Terrify the player.
+ */
+static void melee_effect_handler_TERRIFY(melee_effect_handler_context_t *context)
+{
+	/* Take damage */
+	take_hit(context->p, context->net_dam, context->ddesc);
+
+	/* Increase fear */
+	if (!player_inc_check(context->p, TMD_AFRAID, false)) {
+		msg("You stand your ground!");
+		context->obvious = true;
+	} else if (player_inc_timed(context->p, TMD_AFRAID, damroll(2, 4), true,
+			true, false)) {
+		context->obvious = true;
+	}
+}
+
+/**
  * Melee effect handler: Drain the player's strength.
  */
 static void melee_effect_handler_LOSE_STR(melee_effect_handler_context_t *context)
@@ -659,7 +680,8 @@ static void melee_effect_handler_DISARM(melee_effect_handler_context_t *context)
 	object_desc(o_name, sizeof(o_name), obj, ODESC_BASE, context->p);
 
 	/* Get the monster name (or "it") */
-	monster_desc(m_name, sizeof(m_name), context->mon, MDESC_STANDARD);
+	monster_desc(m_name, sizeof(m_name), context->mon,
+		MDESC_CAPITAL | MDESC_COMMA);
 
 	/* Adjustment for two handed weapons */
 	if (two_handed_melee(context->p)) {
@@ -675,6 +697,8 @@ static void melee_effect_handler_DISARM(melee_effect_handler_context_t *context)
 	} else {
 		struct object *dislodged;
 		bool none_left = false;
+		struct loc grid = context->p->grid;
+		int i;
 
 		/* Oops */
 		msg("%s disarms you! Your %s falls to the ground nearby.", m_name,
@@ -686,7 +710,17 @@ static void melee_effect_handler_DISARM(melee_effect_handler_context_t *context)
 		/* Get the original object */
 		dislodged = gear_object_for_use(context->p, obj, 1, false, &none_left);
 
-		drop_near(cave, &dislodged, 0, context->p->grid, false, false);
+		/* It lands on a random open grid next to (or under) the player */
+		for (i = 0; i < 1000; i++) {
+			grid = loc_sum(context->p->grid,
+				loc(rand_range(-1, 1), rand_range(-1, 1)));
+			if (square_in_bounds(cave, grid) &&
+				square_ispassable(cave, grid)) {
+				break;
+			}
+		}
+		if (!square_in_bounds(cave, grid)) grid = context->p->grid;
+		drop_near(cave, &dislodged, 0, grid, false, false);
 	}
 }
 
@@ -723,6 +757,7 @@ melee_effect_handler_f melee_handler_for_blow_effect(const char *name)
 		{ "LOSE_STR_CON", melee_effect_handler_LOSE_STR_CON },
 		{ "LOSE_ALL", melee_effect_handler_LOSE_ALL },
 		{ "DISARM", melee_effect_handler_DISARM },
+		{ "TERRIFY", melee_effect_handler_TERRIFY },
 		{ NULL, NULL },
 	};
 	const struct effect_handler_s *current = effect_handlers;
