@@ -63,6 +63,12 @@ void lore_update(const struct monster_race *race, struct monster_lore *lore)
 	/* Assume some "obvious" flags */
 	create_mon_flag_mask(mask, RFT_OBV, RFT_ABIL_OBV, RFT_MAX);
 	rf_union(lore->flags, mask);
+	rf_on(lore->flags, RF_FRIEND);
+	rf_on(lore->flags, RF_FRIENDS);
+	rf_on(lore->flags, RF_ESCORT);
+	rf_on(lore->flags, RF_ESCORTS);
+	rf_on(lore->flags, RF_NO_CRIT);
+	rf_on(lore->flags, RF_RES_CRIT);
 
 	/* Blows */
 	for (i = 0; i < z_info->mon_blows_max; i++) {
@@ -80,7 +86,7 @@ void lore_update(const struct monster_race *race, struct monster_lore *lore)
 	if ((lore->tkills > 0) || lore->all_known) {
 		lore->armour_known = true;
 		lore->drop_known = true;
-		create_mon_flag_mask(mask, RFT_RACE_A, RFT_RACE_N, RFT_DROP, RFT_MAX);
+		create_mon_flag_mask(mask, RFT_RACE_A, RFT_RACE_N, RFT_MAX);
 		rf_union(lore->flags, mask);
 		rf_on(lore->flags, RF_FORCE_DEPTH);
 	}
@@ -101,6 +107,27 @@ void lore_update(const struct monster_race *race, struct monster_lore *lore)
 		rf_setall(lore->flags);
 		rsf_copy(lore->spell_flags, race->spell_flags);
 	}
+}
+
+/**
+ * Work out, for a copy of the lore about to be displayed, what the current
+ * knowledge and the player's current Perception reveal.
+ */
+void lore_update_display(const struct monster_race *race,
+		struct monster_lore *lore)
+{
+	if (!race || !lore) return;
+
+	lore_update(race, lore);
+
+	/* Toughness */
+	lore->armour_known = (lore->tkills > 0) || (lore->tsights == SHRT_MAX) ||
+		(lore->ranged == UCHAR_MAX) || lore->all_known;
+
+	/* Skills */
+	lore->sleep_known = (lore->ranged == UCHAR_MAX) || lore->all_known ||
+		(player && (lore->tsights > 1) &&
+		(10 - lore->tsights < player->state.skill_use[SKILL_PERCEPTION]));
 }
 
 /**
@@ -333,8 +360,8 @@ static const char *lore_describe_speed(uint8_t speed)
 		current++;
 	}
 
-	/* Return a weird description, since the value wasn't found in the table */
-	return "erroneously";
+	/* Values zero and less are slow too */
+	return "slowly";
 }
 
 /**
@@ -454,51 +481,59 @@ static const char *lore_pronoun_possessive(monster_sex_t sex, bool title_case)
 }
 
 /**
- * Append a clause containing a list of descriptions of monster flags from
- * list-mon-race-flags.h to a textblock.
+ * Append a clause containing a list of descriptions to a textblock.
  *
  * The text that joins the list is drawn using the default attributes. The list
- * uses a serial comma ("a, b, c, and d").
+ * has no serial comma ("a, b, c and d").
  *
  * \param tb is the textblock we are adding to.
- * \param f is the set of flags to be described.
+ * \param items is the list of descriptions.
+ * \param count is the number of descriptions.
  * \param attr is the attribute each list item will be drawn with.
  * \param start is a string to start the clause.
  * \param conjunction is a string that is added before the last item.
  * \param end is a string that is added after the last item.
  */
-static void lore_append_clause(textblock *tb, bitflag *f, int attr,
-							   const char *start, const char *conjunction,
-							   const char *end)
+static void lore_append_clause(textblock *tb, const char **items, int count,
+							   int attr, const char *start,
+							   const char *conjunction, const char *end)
 {
-	int count = rf_count(f);
-	bool comma = count > 2;
+	int i;
 
-	if (count) {
-		int start_flag = rf_next(f, FLAG_START), flag, next_flag;
+	if (!count) return;
 
-		textblock_append(tb, "%s", start);
-		for (flag = start_flag; flag; flag = next_flag) {
-			next_flag = rf_next(f, flag + 1);
-			/* First entry starts immediately */
-			if (flag != start_flag) {
-				if (comma) {
-					textblock_append(tb, ",");
-				}
-				/* Last entry */
-				if (next_flag == FLAG_END) {
-					textblock_append(tb, " ");
-					textblock_append(tb, "%s",
-						conjunction);
-				}
-				textblock_append(tb, " ");
+	textblock_append(tb, "%s", start);
+	for (i = 0; i < count; i++) {
+		if (i > 0) {
+			if (i < count - 1) {
+				textblock_append(tb, ", ");
+			} else {
+				textblock_append(tb, " %s ", conjunction);
 			}
-			textblock_append_c(tb, attr, "%s", describe_race_flag(flag));
 		}
-		textblock_append(tb, "%s", end);
+		textblock_append_c(tb, attr, "%s", items[i]);
 	}
+	textblock_append(tb, "%s", end);
 }
 
+/**
+ * Collect the descriptions of those of the given flags (terminated by
+ * FLAG_END) which are set in `f`, in the given order.
+ *
+ * \return the number of descriptions collected.
+ */
+static int lore_collect_flags(const bitflag *f, const int *flags,
+							  const char **items, int count)
+{
+	int i;
+
+	for (i = 0; flags[i] != FLAG_END; i++) {
+		if (rf_has(f, flags[i])) {
+			items[count++] = describe_race_flag(flags[i]);
+		}
+	}
+	return count;
+}
 
 /**
  * Append a list of spell descriptions.
@@ -510,24 +545,20 @@ static void lore_append_clause(textblock *tb, bitflag *f, int attr,
  * \param race is the monster race.
  * \param attr is the color index to use for the text from monster_spell.txt's
  * lore directive for each spell
- * \param dam_attr is the color index to use for the text describing each
- * spell's damage
+ * \return the last spell described
  */
-static void lore_append_spell_clause(textblock *tb, bitflag *f,
+static int lore_append_spell_clause(textblock *tb, bitflag *f,
 									 const struct monster_race *race,
-									 int attr, int dam_attr)
+									 int attr)
 {
 	int count = rsf_count(f);
 	bool comma = count > 2;
+	int spell = FLAG_END, last = FLAG_END;
 
 	if (count) {
-		int start_spell = rsf_next(f, FLAG_START), spell, next_spell;
+		int start_spell = rsf_next(f, FLAG_START), next_spell;
 
 		for (spell = start_spell; spell; spell = next_spell) {
-			random_value damage = mon_spell_lore_damage(spell);
-			int archery_bonus = mon_spell_lore_archery_bonus(spell,
-				race);
-
 			next_spell = rsf_next(f, spell + 1);
 			/* First entry starts immediately */
 			if (spell != start_spell) {
@@ -542,18 +573,10 @@ static void lore_append_spell_clause(textblock *tb, bitflag *f,
 			}
 			textblock_append_c(tb, attr, "%s",
 							   mon_spell_lore_description(spell, race));
-
-            /* If it's not an archery spell, archery_bonus is 0 */
-            if (damage.dice && damage.sides && archery_bonus) {
-                textblock_append_c(tb, dam_attr, " (+%d, %dd%d)",
-								   archery_bonus, damage.dice, damage.sides);
-            } else if (damage.dice && damage.sides) {
-				textblock_append_c(tb, dam_attr, " (%dd%d)", damage.dice,
-								   damage.sides);
-			}
+			last = spell;
 		}
-		textblock_append(tb, ".  ");
 	}
+	return last;
 }
 
 /**
@@ -572,7 +595,6 @@ void lore_append_kills(textblock *tb, const struct monster_race *race,
 					   const bitflag known_flags[RF_SIZE])
 {
 	monster_sex_t msex;
-	bool out = true;
 
 	assert(tb && race && lore);
 
@@ -587,7 +609,7 @@ void lore_append_kills(textblock *tb, const struct monster_race *race,
 		/* We've been killed... */
 		if (lore->deaths) {
 			/* Killed ancestors */
-			textblock_append(tb, "%s has slain %d of your ancestors",
+			textblock_append(tb, "%s has slain %d of your predecessors",
 							 lore_pronoun_nominative(msex, true), lore->deaths);
 
 			/* But we've also killed it */
@@ -601,9 +623,6 @@ void lore_append_kills(textblock *tb, const struct monster_race *race,
 												"remain"));
 		} else if (dead) { /* Dead unique who never hurt us */
 			textblock_append(tb, "You have slain this foe.  ");
-		} else {
-			/* Alive and never killed us */
-			out = false;
 		}
 		if (!dead) {
 			if (lore->psights) {
@@ -622,9 +641,15 @@ void lore_append_kills(textblock *tb, const struct monster_race *race,
 		} else if (lore->tkills) {
 			/* Some kills past lives */
 			textblock_append(tb, "and your predecessors have slain %d in return.  ", lore->tkills);
+			if (lore->psights) {
+				textblock_append(tb, "You have encountered %d.  ",
+								 lore->psights);
+			} else {
+				textblock_append(tb, "You are yet to encounter one.  ");
+			}
 		} else {
 			/* No kills */
-			textblock_append_c(tb, COLOUR_RED, "and %s is not ever known to have been defeated.  ", lore_pronoun_nominative(msex, false));
+			textblock_append_c(tb, COLOUR_RED, "and it is not known to have been defeated.  ");
 			if (lore->psights) {
 				textblock_append(tb, "You have encountered %d.  ",
 								 lore->psights);
@@ -666,8 +691,7 @@ void lore_append_kills(textblock *tb, const struct monster_race *race,
 	}
 
 	/* Separate */
-	if (out)
-		textblock_append(tb, "\n");
+	textblock_append(tb, "\n");
 }
 
 /**
@@ -698,24 +722,28 @@ void lore_append_movement(textblock *tb, const struct monster_race *race,
 						  const struct monster_lore *lore,
 						  bitflag known_flags[RF_SIZE])
 {
-	int f;
-	bitflag flags[RF_SIZE];
+	static const int nouns[] = { RF_DRAGON, RF_SERPENT, RF_RAUKO, RF_TROLL,
+		RF_ORC, RF_WOLF, RF_SPIDER, RF_MAN, RF_ELF };
+	int f, i;
 
 	assert(tb && race && lore);
 
 	textblock_append(tb, "This");
 
 	/* Get adjectives */
-	create_mon_flag_mask(flags, RFT_RACE_A, RFT_MAX);
-	rf_inter(flags, race->flags);
-	for (f = rf_next(flags, FLAG_START); f; f = rf_next(flags, f + 1)) {
-		textblock_append_c(tb, COLOUR_L_BLUE, " %s", describe_race_flag(f));
+	if (rf_has(known_flags, RF_UNDEAD)) {
+		textblock_append_c(tb, COLOUR_L_BLUE, " %s",
+			describe_race_flag(RF_UNDEAD));
 	}
 
 	/* Get noun */
-	create_mon_flag_mask(flags, RFT_RACE_N, RFT_MAX);
-	rf_inter(flags, race->flags);
-	f = rf_next(flags, FLAG_START);
+	f = FLAG_END;
+	for (i = 0; i < (int) N_ELEMENTS(nouns); i++) {
+		if (rf_has(known_flags, nouns[i])) {
+			f = nouns[i];
+			break;
+		}
+	}
 	if (f) {
 		textblock_append_c(tb, COLOUR_L_BLUE, " %s", describe_race_flag(f));
 	} else {
@@ -746,37 +774,40 @@ void lore_append_movement(textblock *tb, const struct monster_race *race,
 		}
 	}
 
-	textblock_append(tb, ", and");
-
 	if (rf_has(known_flags, RF_NEVER_MOVE)) {
-		textblock_append(tb, " cannot move");
+		textblock_append(tb, ", and cannot move");
 	} else if (rf_has(known_flags, RF_HIDDEN_MOVE)) {
-		textblock_append(tb, " never moves when you are looking");
-	} else {
-		textblock_append(tb, " moves");
+		textblock_append(tb, ", and never moves when you are looking");
+	} else if ((race->speed != 2) ||
+			flags_test(known_flags, RF_SIZE, RF_RAND_50, RF_RAND_25,
+				FLAG_END)) {
+		textblock_append(tb, ", and moves");
+
+		/* Random-ness */
+		if (flags_test(known_flags, RF_SIZE, RF_RAND_50, RF_RAND_25,
+				FLAG_END)) {
+			/* Adverb */
+			if (rf_has(known_flags, RF_RAND_50) &&
+				rf_has(known_flags, RF_RAND_25))
+				textblock_append(tb, " extremely");
+			else if (rf_has(known_flags, RF_RAND_50))
+				textblock_append(tb, " somewhat");
+			else if (rf_has(known_flags, RF_RAND_25))
+				textblock_append(tb, " a bit");
+
+			/* Adjective */
+			textblock_append(tb, " erratically");
+
+			/* Occasional conjunction */
+			if (race->speed != 2) textblock_append(tb, ", and");
+		}
+
+		/* Speed */
+		if (race->speed != 2) {
+			textblock_append(tb, " ");
+			lore_adjective_speed(tb, race);
+		}
 	}
-
-	/* Random-ness */
-	if (flags_test(known_flags, RF_SIZE, RF_RAND_50, RF_RAND_25, FLAG_END)){
-		/* Adverb */
-		if (rf_has(known_flags, RF_RAND_50) &&
-			rf_has(known_flags, RF_RAND_25))
-			textblock_append(tb, " extremely");
-		else if (rf_has(known_flags, RF_RAND_50))
-			textblock_append(tb, " somewhat");
-		else if (rf_has(known_flags, RF_RAND_25))
-			textblock_append(tb, " a bit");
-
-		/* Adjective */
-		textblock_append(tb, " erratically");
-
-		/* Occasional conjunction */
-		if (race->speed != 2) textblock_append(tb, ", and");
-	}
-
-	/* Speed */
-	textblock_append(tb, " ");
-	lore_adjective_speed(tb, race);
 
 	/* End this sentence */
 	textblock_append(tb, ".  ");
@@ -826,7 +857,7 @@ void lore_append_toughness(textblock *tb, const struct monster_race *race,
 		textblock_append(tb, "health");
 
 		/* Armor */
-		textblock_append(tb, ", and a defence of ");
+		textblock_append(tb, " and a defence of ");
 		if ((race->pd > 0) && (race->ps > 0)) {
 			textblock_append_c(tb, COLOUR_SLATE, "[%+d, %dd%d]", race->evn,
 							   race->pd, race->ps);
@@ -857,10 +888,9 @@ void lore_append_exp(textblock *tb, const struct monster_race *race,
 
 	/* Check legality and that this is a placeable monster */
 	assert(tb && race && lore);
-	if (!race->rarity) return;
 
 	/* Must have a kill or sighting */
-	if (!lore->tkills && !lore->tsights) return;
+	if (!lore->tkills && !lore->tsights && !lore->all_known) return;
 
 	/* Extract a gender (if applicable) */
 	msex = lore_monster_sex(race);
@@ -887,6 +917,9 @@ void lore_append_exp(textblock *tb, const struct monster_race *race,
 
 	/* Mention the experience */
 	textblock_append(tb, " %ld experience.  ", (long) exp);
+
+	/* Nothing is gained by killing peaceful monsters */
+	if (rf_has(race->flags, RF_PEACEFUL)) return;
 
 	/* Introduction for Kills */
 	if (lore->pkills) {
@@ -930,10 +963,13 @@ void lore_append_drop(textblock *tb, const struct monster_race *race,
 	int n = 0;
 
 	assert(tb && race && lore);
-	if (!lore->drop_known) return;
 
-	/* Count maximum drop */
-	n = mon_create_drop_count(race, true);
+	/* Count the largest drop seen, or the maximum drop when all is known */
+	if (lore->all_known) {
+		n = mon_create_drop_count(race, true);
+	} else {
+		n = lore->drop_item;
+	}
 
 	/* Drops gold and/or items */
 	if (n > 0) {
@@ -992,11 +1028,27 @@ void lore_append_abilities(textblock *tb, const struct monster_race *race,
 						   const struct monster_lore *lore,
 						   bitflag known_flags[RF_SIZE])
 {
-	int flag;
+	static const int ability_flags[] = { RF_CHARGE, RF_KNOCK_BACK, RF_CRIPPLING,
+		RF_CRUEL_BLOW, RF_OPPORTUNIST, RF_ZONE, RF_EXCHANGE, RF_RIPOSTE,
+		RF_FLANKING, FLAG_END };
+	static const int ability_spells[] = { RSF_SNG_BIND, RSF_SNG_PIERCE,
+		RSF_SNG_OATHS, RSF_HATCH_SPIDER, RSF_RALLY };
+	static const int moves[] = { RF_FLYING, RF_OPEN_DOOR, RF_PASS_DOOR,
+		RF_UNLOCK_DOOR, RF_BASH_DOOR, RF_PASS_WALL, RF_KILL_WALL,
+		RF_TUNNEL_WALL, RF_TAKE_ITEM, RF_KILL_ITEM, FLAG_END };
+	static const int vulns[] = { RF_STONE, RF_HURT_LIGHT, RF_HURT_FIRE,
+		RF_HURT_COLD, FLAG_END };
+	static const int resists[] = { RF_RES_FIRE, RF_RES_COLD, RF_RES_POIS,
+		FLAG_END };
+	static const int prots[] = { RF_NO_SLOW, RF_NO_STUN, RF_NO_FEAR,
+		RF_NO_CONF, RF_NO_SLEEP, FLAG_END };
+	const char *items[32];
+	int flag, i, count;
 	char start[40];
 	const char *initial_pronoun;
 	bitflag current_flags[RF_SIZE];
 	monster_sex_t msex;
+	const struct monster_race *old_ref;
 
 	assert(tb && race && lore);
 
@@ -1005,33 +1057,41 @@ void lore_append_abilities(textblock *tb, const struct monster_race *race,
 	msex = lore_monster_sex(race);
 	initial_pronoun = lore_pronoun_nominative(msex, true);
 
-	/* Describe abilities. */
-	create_mon_flag_mask(current_flags, RFT_ABIL, RFT_ABIL_OBV, RFT_MAX);
-	rf_inter(current_flags, known_flags);
-	strnfmt(start, sizeof(start), "%s has the abilities: ",
-		initial_pronoun);
-	lore_append_clause(tb, current_flags, COLOUR_RED, start, "and", ".  ");
+	/* Describe abilities: elf-bane is obvious, songs are spells */
+	count = 0;
+	if (rf_has(race->flags, RF_ELFBANE)) {
+		items[count++] = describe_race_flag(RF_ELFBANE);
+	}
+	count = lore_collect_flags(known_flags, ability_flags, items, count);
+	old_ref = ref_race;
+	ref_race = race;
+	for (i = 0; i < (int) N_ELEMENTS(ability_spells); i++) {
+		if (rsf_has(lore->spell_flags, ability_spells[i])) {
+			items[count++] = mon_spell_lore_description(ability_spells[i],
+				race);
+		}
+	}
+	ref_race = old_ref;
+	strnfmt(start, sizeof(start), "%s has the %s: ", initial_pronoun,
+		(count > 1) ? "abilities" : "ability");
+	lore_append_clause(tb, items, count, COLOUR_RED, start, "and", ".  ");
 
-	/* Describe light */
+	/* Describe light and movement abilities */
+	count = 0;
 	if (race->light > 0) {
 		/* Humanoids carry torches, others glow */
 		if (streq(race->base->name, "person") ||
 			streq(race->base->name, "giant")) {
-			textblock_append(tb, "%s can use a light source.  ",
-							 initial_pronoun);
+			items[count++] = "use a light source";
 		} else {
-			textblock_append(tb, "%s radiate light.  ", initial_pronoun);
+			items[count++] = "radiate light";
 		}
 	} else if (race->light < 0) {
-		textblock_append(tb, "%s can produce an unnatural darkness.  ",
-						 initial_pronoun);
+		items[count++] = "produce an unnatural darkness";
 	}
-
-	/* Describe movement abilities. */
-	create_mon_flag_mask(current_flags, RFT_MOVE, RFT_MAX);
-	rf_inter(current_flags, known_flags);
+	count = lore_collect_flags(known_flags, moves, items, count);
 	strnfmt(start, sizeof(start), "%s can ", initial_pronoun);
-	lore_append_clause(tb, current_flags, COLOUR_WHITE, start, "and", ".  ");
+	lore_append_clause(tb, items, count, COLOUR_WHITE, start, "and", ".  ");
 
 	/* Describe special things */
 	create_mon_flag_mask(current_flags, RFT_NOTE, RFT_MAX);
@@ -1042,37 +1102,42 @@ void lore_append_abilities(textblock *tb, const struct monster_race *race,
 						 describe_race_flag(flag));
 	}
 
-	/* Describe detection traits */
-	create_mon_flag_mask(current_flags, RFT_MIND, RFT_MAX);
-	rf_inter(current_flags, known_flags);
-	strnfmt(start, sizeof(start), "%s is ", initial_pronoun);
-	lore_append_clause(tb, current_flags, COLOUR_WHITE, start, "and", ".  ");
+	/* Describe intelligence */
+	if (rf_has(race->flags, RF_MINDLESS)) {
+		textblock_append(tb, "%s is mindless.  ", initial_pronoun);
+	} else if (!rf_has(race->flags, RF_SMART)) {
+		textblock_append(tb, "%s is unintelligent.  ", initial_pronoun);
+	}
 
 	/* Describe susceptibilities */
-	create_mon_flag_mask(current_flags, RFT_VULN, RFT_VULN_I, RFT_MAX);
-	rf_inter(current_flags, known_flags);
+	count = lore_collect_flags(known_flags, vulns, items, 0);
 	strnfmt(start, sizeof(start), "%s is vulnerable to ", initial_pronoun);
-	lore_append_clause(tb, current_flags, COLOUR_L_BLUE, start, "and", ".  ");
+	lore_append_clause(tb, items, count, COLOUR_L_BLUE, start, "and", ".  ");
 
 	/* Describe resistances */
-	create_mon_flag_mask(current_flags, RFT_RES, RFT_MAX);
-	rf_inter(current_flags, known_flags);
+	count = lore_collect_flags(known_flags, resists, items, 0);
 	strnfmt(start, sizeof(start), "%s resists ", initial_pronoun);
-	lore_append_clause(tb, current_flags, COLOUR_WHITE, start, "and", ".  ");
+	lore_append_clause(tb, items, count, COLOUR_WHITE, start, "and", ".  ");
 
 	/* Describe non-effects */
-	create_mon_flag_mask(current_flags, RFT_PROT, RFT_MAX);
-	rf_inter(current_flags, known_flags);
+	count = lore_collect_flags(known_flags, prots, items, 0);
 	strnfmt(start, sizeof(start), "%s cannot be ", initial_pronoun);
-	lore_append_clause(tb, current_flags, COLOUR_YELLOW, start, "or", ".  ");
+	lore_append_clause(tb, items, count, COLOUR_YELLOW, start, "or", ".  ");
 
 	/* Describe groups */
-	create_mon_flag_mask(current_flags, RFT_GROUP, RFT_MAX);
-	rf_inter(current_flags, known_flags);
-	for (flag = rf_next(current_flags, FLAG_START); flag;
-		 flag = rf_next(current_flags, flag + 1)) {
+	if (rf_has(known_flags, RF_ESCORT)) {
 		textblock_append(tb, "%s %s.  ", initial_pronoun,
-						 describe_race_flag(flag));
+						 describe_race_flag(RF_ESCORT));
+	}
+	if (rf_has(known_flags, RF_ESCORTS)) {
+		textblock_append(tb, "%s %s.  ", initial_pronoun,
+						 describe_race_flag(RF_ESCORTS));
+	} else if (rf_has(known_flags, RF_FRIEND)) {
+		textblock_append(tb, "%s %s.  ", initial_pronoun,
+						 describe_race_flag(RF_FRIEND));
+	} else if (rf_has(known_flags, RF_FRIENDS)) {
+		textblock_append(tb, "%s %s.  ", initial_pronoun,
+						 describe_race_flag(RF_FRIENDS));
 	}
 }
 
@@ -1145,29 +1210,52 @@ void lore_append_spells(textblock *tb, const struct monster_race *race,
 
 	/* Collect innate attacks */
 	create_mon_spell_mask(current_flags, RST_INNATE, RST_NONE);
+	rsf_on(current_flags, RSF_THROW_WEB);
 	rsf_inter(current_flags, lore->spell_flags);
 	if (!rsf_is_empty(current_flags)) {
+		int last;
+		random_value damage;
+
 		textblock_append(tb, "%s may ", initial_pronoun);
-		lore_append_spell_clause(tb, current_flags, race, COLOUR_L_RED,
-								 COLOUR_UMBER);
+		last = lore_append_spell_clause(tb, current_flags, race,
+			COLOUR_L_RED);
+
+		/* Note for the last attack listed */
+		damage = mon_spell_lore_damage(last);
+		if (damage.dice && damage.sides) {
+			textblock_append_c(tb, COLOUR_UMBER, " (%+d, %dd%d)",
+				race->spell_power, damage.dice, damage.sides);
+		} else {
+			textblock_append_c(tb, COLOUR_UMBER, " (%+d)",
+				race->spell_power);
+		}
+		textblock_append(tb, ".  ");
 	}
 
 	/* Collect breaths */
 	create_mon_spell_mask(current_flags, RST_BREATH, RST_NONE);
 	rsf_inter(current_flags, lore->spell_flags);
 	if (!rsf_is_empty(current_flags)) {
+		int last;
+		random_value damage;
+
 		textblock_append(tb, "%s may breathe ", initial_pronoun);
-		lore_append_spell_clause(tb, current_flags, race, COLOUR_L_RED,
-								 COLOUR_WHITE);
+		last = lore_append_spell_clause(tb, current_flags, race,
+			COLOUR_L_RED);
+
+		/* One damage note for all breaths */
+		damage = mon_spell_lore_damage(last);
+		textblock_append(tb, " (%dd%d).  ", damage.dice, damage.sides);
 	}
 
 	/* Collect spell information */
 	create_mon_spell_mask(current_flags, RST_SPELL, RST_NONE);
+	rsf_on(current_flags, RSF_DIM);
 	rsf_inter(current_flags, lore->spell_flags);
 	if (!rsf_is_empty(current_flags)) {
 		textblock_append(tb, "%s may attempt to ", initial_pronoun);
-		lore_append_spell_clause(tb, current_flags, race, COLOUR_ORANGE,
-								 COLOUR_WHITE);
+		lore_append_spell_clause(tb, current_flags, race, COLOUR_ORANGE);
+		textblock_append(tb, ".  ");
 	}
 
 	/* Restore the previous reference. */
@@ -1208,6 +1296,11 @@ void lore_append_attack(textblock *tb, const struct monster_race *race,
 
 	/* Describe the lack of knowledge */
 	if (known_attacks == 0) {
+		if (rf_has(known_flags, RF_NEVER_BLOW)) {
+			textblock_append(tb, "%s has no physical attacks.  ",
+							 lore_pronoun_nominative(msex, true));
+			return;
+		}
 		textblock_append(tb, "Nothing is known about %s attack.  ",
 						 lore_pronoun_possessive(msex, false));
 		return;
@@ -1245,13 +1338,11 @@ void lore_append_attack(textblock *tb, const struct monster_race *race,
 
 			textblock_append(tb, " (");
 			/* Describe damage */
-			if (dice.base || (dice.dice && dice.sides)) {
-				textblock_append_c(tb, COLOUR_L_WHITE, "%+d", dice.base);
-				if (dice.dice && dice.sides) {
-					textblock_append(tb, ", %dd%d", dice.dice, dice.sides);
-				}
-				textblock_append(tb, ")");
+			textblock_append_c(tb, COLOUR_L_WHITE, "%+d", dice.base);
+			if (dice.dice && dice.sides) {
+				textblock_append(tb, ", %dd%d", dice.dice, dice.sides);
 			}
+			textblock_append(tb, ")");
 		}
 
 		described_count++;

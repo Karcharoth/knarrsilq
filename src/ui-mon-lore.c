@@ -96,9 +96,22 @@ void lore_description(textblock *tb, const struct monster_race *race,
 	/* Create a copy of the monster-memory that we can modify */
 	memcpy(lore, original_lore, sizeof(struct monster_lore));
 
-	/* Spoilers -- know everything */
-	if (spoilers)
+	/* The copy gets its own blow knowledge, so cheating leaves no trace */
+	lore->blows = mem_alloc(z_info->mon_blows_max * sizeof(*lore->blows));
+	memcpy(lore->blows, original_lore->blows,
+		z_info->mon_blows_max * sizeof(*lore->blows));
+	lore->blow_known = mem_alloc(z_info->mon_blows_max *
+		sizeof(*lore->blow_known));
+	memcpy(lore->blow_known, original_lore->blow_known,
+		z_info->mon_blows_max * sizeof(*lore->blow_known));
+
+	/* Spoilers or the monster knowledge options -- know everything */
+	if (spoilers || (player && (OPT(player, cheat_know) ||
+			OPT(player, know_monster_info))))
 		cheat_monster_lore(race, lore);
+
+	/* Work out what the current knowledge reveals */
+	lore_update_display(race, lore);
 
 	/* Now get the known monster flags */
 	monster_flags_known(race, lore, known_flags);
@@ -136,12 +149,16 @@ void lore_description(textblock *tb, const struct monster_race *race,
 	lore_append_skills(tb, race, lore, known_flags);
 
 	/* Describe experience */
-	lore_append_exp(tb, race, lore, known_flags);
+	if (!spoilers)
+		lore_append_exp(tb, race, lore, known_flags);
 
 	/* Describe the monster drop */
 	lore_append_drop(tb, race, lore, known_flags);
 
 	textblock_append(tb, "\n");
+
+	mem_free(lore->blow_known);
+	mem_free(lore->blows);
 }
 
 /**

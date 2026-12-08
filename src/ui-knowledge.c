@@ -1354,6 +1354,22 @@ static void mon_summary(int gid, const int *item_list, int n, int top,
 	}
 }
 
+/**
+ * Decide whether a monster race is listed for recall: it must have been seen,
+ * or the monster knowledge options be on, and it must be one that can be
+ * generated.
+ */
+static bool monster_race_recallable(const struct monster_race *race,
+		const struct monster_lore *lore)
+{
+	if (!lore->all_known && !lore->tsights && !OPT(player, cheat_know) &&
+			!OPT(player, know_monster_info)) {
+		return false;
+	}
+	if (race->level > 25) return false;
+	return true;
+}
+
 static int count_known_monsters(void)
 {
 	int m_count = 0, i;
@@ -1363,7 +1379,7 @@ static int count_known_monsters(void)
 		bool classified = false;
 		int j;
 
-		if (!l_list[i].all_known && !l_list[i].tsights) {
+		if (!monster_race_recallable(race, &l_list[i])) {
 			continue;
 		}
 		if (!race->name) continue;
@@ -1432,7 +1448,7 @@ static void do_cmd_knowledge_monsters(const char *name, int row)
 		bool classified = false;
 		int j;
 
-		if (!l_list[i].all_known && !l_list[i].tsights) {
+		if (!monster_race_recallable(race, &l_list[i])) {
 			continue;
 		}
 		if (!race->name) continue;
@@ -3473,7 +3489,7 @@ void do_cmd_query_symbol(void)
 		struct monster_lore *lore = &l_list[idx];
 
 		/* Nothing to recall */
-		if (!lore->all_known && !lore->psights)
+		if (!monster_race_recallable(race, lore))
 			continue;
 
 		/* Require non-unique monsters if needed */

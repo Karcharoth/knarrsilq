@@ -106,6 +106,8 @@ void lore_learn_spell_if_visible(struct monster_lore *lore, const struct monster
 void lore_learn_flag_if_visible(struct monster_lore *lore, const struct monster *mon, int flag);
 
 void lore_update(const struct monster_race *race, struct monster_lore *lore);
+void lore_update_display(const struct monster_race *race,
+		struct monster_lore *lore);
 void cheat_monster_lore(const struct monster_race *race,
 						struct monster_lore *lore);
 void wipe_monster_lore(const struct monster_race *race,
