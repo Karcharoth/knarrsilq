@@ -421,6 +421,34 @@ static int distance_squared(struct loc grid1, struct loc grid2)
  * Also other diverse things, need to re-org
  * ------------------------------------------------------------------------ */
 /**
+ * Test whether a monster is affected by the Song of Challenge, and how
+ * seriously.
+ */
+static int challenge_check(struct monster *mon)
+{
+	struct song *challenge = lookup_song("Challenge");
+	int score, resistance;
+
+	if (!player_is_singing(player, challenge) ||
+		(mon->stance != STANCE_AGGRESSIVE) ||
+		rf_has(mon->race->flags, RF_NO_CONF) ||
+		rf_has(mon->race->flags, RF_QUESTOR)) {
+		return 0;
+	}
+
+	score = song_bonus(player, player->state.skill_use[SKILL_SONG], challenge);
+
+	/* Adjust to work best against lower-will monsters */
+	resistance = monster_skill(mon, SKILL_WILL);
+	resistance = (resistance * resistance) / 10;
+
+	/* Adjust difficulty by the distance to the monster */
+	return skill_check(source_player(), score,
+		resistance + flow_dist(cave->player_noise, mon->grid),
+		source_monster(mon->midx));
+}
+
+/**
  * Calculate minimum and desired combat ranges.  -BR-
  *
  * Afraid monsters will set this to their maximum flight distance.
@@ -467,8 +495,20 @@ void monster_find_range(struct monster *mon)
 	/* Now find preferred range */
 	mon->best_range = mon->min_range;
 
-	/* Breathers like range 2 */
-	if ((mon->race->freq_ranged > 15) && !rf_has(mon->race->flags, RF_QUESTOR)){
+	if (challenge_check(mon) > 0) {
+		/* Agitated monsters close to melee */
+		if (monster_is_visible(mon)) {
+			char m_name[80];
+
+			monster_desc(m_name, sizeof(m_name), mon, MDESC_CAPITAL);
+			msg("%s is agitated by your song.", m_name);
+		}
+		mon->mana = 0;
+		mon->best_range = 0;
+		mon->min_range = 0;
+	} else if ((mon->race->freq_ranged > 15) &&
+			   !rf_has(mon->race->flags, RF_QUESTOR)) {
+		/* Breathers like range 2 */
 		if (monster_breathes(mon) && (mon->best_range < 6)) {
 			mon->best_range = 2;
 		} else if (mon->mana >= z_info->mana_max / 5) {
