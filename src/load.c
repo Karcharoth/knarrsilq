@@ -630,6 +630,7 @@ int rd_object_memory(void)
  * Version of the player block being read
  */
 static int player_block_version = 7;
+static bool morgoth_state_missing = false;
 
 /**
  * Read the player information
@@ -897,6 +898,7 @@ int rd_player(void)
 	if (player_block_version >= 6) {
 		rd_byte(&player->thrall_quest);
 	}
+	morgoth_state_missing = (player_block_version < 7);
 	if (player_block_version >= 7) {
 		rd_s16b(&player->morgoth_state);
 		rd_byte(&tmp8u);
@@ -1138,6 +1140,13 @@ int rd_artifacts(void)
 		rd_byte(&tmp8u);
 		aup_info[i].everseen = tmp8u ? true : false;
 		rd_byte(&tmp8u);
+	}
+
+	/* Older savefiles: a crown already off means his anger at losing it */
+	if (morgoth_state_missing && is_artifact_created(
+			lookup_artifact_name("of Morgoth"))) {
+		player->morgoth_state = 1;
+		player->morgoth_crown_anger = true;
 	}
 
 	/* Give Morgoth the stats he had when the game was saved */
