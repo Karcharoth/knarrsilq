@@ -952,10 +952,11 @@ int rd_ignore(void)
 	rd_byte(&tmp8u);
 
 	/* Check against current number */
-	if (tmp8u != ignore_size) {
+	if (tmp8u > ignore_size) {
 		strip_bytes(tmp8u);
 	} else {
-		for (i = 0; i < ignore_size; i++)
+		/* Ignore types are only ever added at the end */
+		for (i = 0; i < tmp8u; i++)
 			rd_byte(&ignore_level[i]);
 	}
 

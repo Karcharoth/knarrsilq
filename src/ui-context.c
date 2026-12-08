@@ -166,7 +166,6 @@ static int context_menu_player_2(int mx, int my)
 			Term_keypress(KTRL('p'), 0);
 			break;
 
-
 		case MENU_VALUE_HELP:
 			context_menu_command(mx, my);
 			break;

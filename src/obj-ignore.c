@@ -137,6 +137,9 @@ void ignore_birth_init(void)
 	for (i = 0; i < z_info->e_max; i++)
 		for (j = ITYPE_NONE; j < ITYPE_MAX; j++)
 			ego_ignore_types[i][j] = 0;
+
+	/* Opened chests are kept */
+	OPT(player, squelch_opened_chests) = false;
 }
 
 

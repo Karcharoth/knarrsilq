@@ -533,6 +533,33 @@ static int test_drop_no_room(void *state) {
 	ok;
 }
 
+/* The Iron Crown is never lost for want of room, whatever its Silmarils */
+static int test_drop_crown(void *state) {
+	struct chunk *c = arena(11);
+	struct loc start = loc(5, 5), g;
+	const struct artifact *art = lookup_artifact_name("of Morgoth");
+	struct object *crown = object_new();
+	bool found = false;
+
+	for (g.y = 1; g.y < 10; g.y++) {
+		for (g.x = 1; g.x < 10; g.x++) put_filler(c, g);
+	}
+	require(art);
+	make_fake_artifact(crown, art);
+	crown->pval = 1;
+	drop_near(c, &crown, 0, start, false, false);
+	for (g.y = 1; g.y < 10; g.y++) {
+		for (g.x = 1; g.x < 10; g.x++) {
+			struct object *obj;
+
+			for (obj = square_object(c, g); obj; obj = obj->next)
+				if (obj->artifact == art) found = true;
+		}
+	}
+	eq(found, true);
+	ok;
+}
+
 /* Opening a chest that yields nothing: 100 tries per item, then "The chest
  * is empty." and the chest is known (cmd2.c:677-718) */
 static int test_chest_empty(void *state) {
@@ -588,6 +615,7 @@ struct test tests[] = {
 	{ "drop-peaceful", test_drop_peaceful },
 	{ "drop-ties", test_drop_ties },
 	{ "drop-no-room", test_drop_no_room },
+	{ "drop-crown", test_drop_crown },
 	{ "chest-empty", test_chest_empty },
 	{ NULL, NULL }
 };

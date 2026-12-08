@@ -883,13 +883,12 @@ static void floor_carry_fail(struct chunk *c, struct object *drop, bool broke)
 }
 
 /**
- * Check whether a dropped object must never be lost: the Iron Crown with all
- * its Silmarils, or a Silmaril
+ * Check whether a dropped object must never be lost: the Iron Crown, or a
+ * Silmaril
  */
 static bool drop_is_indestructible(const struct object *obj)
 {
-	if (obj->artifact && (obj->artifact == lookup_artifact_name("of Morgoth"))
-		&& (obj->pval == 3)) {
+	if (obj->artifact && (obj->artifact == lookup_artifact_name("of Morgoth"))) {
 		return true;
 	}
 	return tval_is_light(obj)
