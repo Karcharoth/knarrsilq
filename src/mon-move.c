@@ -395,7 +395,7 @@ int adj_mon_count(struct loc grid)
 	int d, count = 0;
 
 	for (d = 0; d < 8; d++) {
-		if (square_monster(cave, loc_sum(grid, ddgrid_ddd[d]))) {
+		if (attacker_at(loc_sum(grid, ddgrid_ddd[d]))) {
 			count++;
 		}
 	}
@@ -1378,12 +1378,12 @@ static int get_move_calc_vulnerability(struct loc mgrid)
 		/* Increase for monsters already engaged with the player
 		 * (but not the one directly between)... */
 		for (i = 1; i < 5; i++) {
-			if (square_monster(cave, grid[i])) vulnerability++;
+			if (attacker_at(grid[i])) vulnerability++;
 		}
 
 		/* ...especially if they are behind the player */
 		for (i = 5; i < 8; i++) {
-			if (square_monster(cave, grid[i])) vulnerability += 2;
+			if (attacker_at(grid[i])) vulnerability += 2;
 		}
 	} else {
 		/* If monster in a diagonal direction   875 
@@ -1410,12 +1410,12 @@ static int get_move_calc_vulnerability(struct loc mgrid)
 		/* Increase for monsters already engaged with the player
 		 * (but not the one directly between)... */
 		for (i = 1; i < 5; i++) {
-			if (square_monster(cave, grid[i])) vulnerability++;
+			if (attacker_at(grid[i])) vulnerability++;
 		}
 
 		/* ...especially if they are behind the player */
 		for (i = 5; i < 8; i++) {
-			if (square_monster(cave, grid[i])) vulnerability += 2;
+			if (attacker_at(grid[i])) vulnerability += 2;
 		}
 	}
 	
@@ -1554,10 +1554,17 @@ static bool get_move(struct monster *mon, struct loc *tgrid, bool *fear,
 
 		/* Is character in range? */
 		if (mon->cdis <= 1) {
-			/* Kill. */
-			*fear = false;
-			*tgrid = player->grid;
-			return true;
+			if (rf_has(race->flags, RF_NEVER_BLOW)) {
+				/* Hack -- memorize lack of attacks after a while */
+				if (monster_is_visible(mon) && one_in_(10)) {
+					rf_on(lore->flags, RF_NEVER_BLOW);
+				}
+			} else {
+				/* Kill. */
+				*fear = false;
+				*tgrid = player->grid;
+				return true;
+			}
 		}
 
 		/* If we can't hit anything, do not move */
@@ -1613,7 +1620,15 @@ static bool get_move(struct monster *mon, struct loc *tgrid, bool *fear,
 	}
 
 	/* If the character is adjacent, back off, surround the player, or attack */
-	if (!*fear && (mon->cdis <= 1)) {
+	if (!*fear && (mon->cdis <= 1) && rf_has(race->flags, RF_NEVER_BLOW)) {
+		/* Hack -- memorize lack of attacks after a while */
+		if (monster_is_visible(mon) && one_in_(10)) {
+			rf_on(lore->flags, RF_NEVER_BLOW);
+		}
+
+		/* Monsters that cannot attack back off */
+		*fear = true;
+	} else if (!*fear && (mon->cdis <= 1)) {
 		/* Smart monsters try harder to surround the player */
 		if (rf_has(race->flags, RF_SMART)) {
 			struct loc mgrid = mon->grid;
@@ -1653,8 +1668,8 @@ static bool get_move(struct monster *mon, struct loc *tgrid, bool *fear,
 				/* If walls on either side of monster (#) */
 				struct loc wall1 = loc(mgrid.x + dy, mgrid.y + dx);
 				struct loc wall2 = loc(mgrid.x - dy, mgrid.y - dx);
-				if (!square_isprojectable(cave, wall1) &&
-					!square_isprojectable(cave, wall2)) {
+				if (square_isrock(cave, wall1) &&
+					square_isrock(cave, wall2)) {
 					/* If there is a monster in 1 of the 3 squares behind (X) */
 					struct loc grid1 = loc_diff(wall1, loc(dx, dy));
 					struct loc grid2 = loc_diff(mgrid, loc(dx, dy));
@@ -1693,8 +1708,8 @@ static bool get_move(struct monster *mon, struct loc *tgrid, bool *fear,
 				struct loc gridw = loc_sum(mgrid, loc(-1, 0));
 
 				/* If walls north and south of monster ('#') */
-				if (!square_isprojectable(cave, gridn) &&
-					!square_isprojectable(cave, grids)) {
+				if (square_isrock(cave, gridn) &&
+					square_isrock(cave, grids)) {
 					/* If there is a monster in 1 of the 3 squares behind (X) */
 					struct loc grid1 = loc_diff(mgrid, loc(dx, -1));
 					struct loc grid2 = loc_diff(mgrid, loc(dx, 0));
@@ -1711,8 +1726,8 @@ static bool get_move(struct monster *mon, struct loc *tgrid, bool *fear,
 							return true;
 						}
 					}
-				} else if (!square_isprojectable(cave, gride) &&
-						   !square_isprojectable(cave, gridw)) {
+				} else if (square_isrock(cave, gride) &&
+						   square_isrock(cave, gridw)) {
 					/* If walls east and west of monster (#) and there is
 					 * a monster in one of the three squares behind (X) */
 					struct loc grid1 = loc_diff(mgrid, loc(-1, dy));
@@ -1924,10 +1939,10 @@ static int make_move_choose_direction(struct loc offset)
 		}
 	}
 
-	/* We want to move down and sideways */
-	else if (dy > 0) {
+	/* We want to move down and sideways (or stay still) */
+	else if (dy >= 0) {
 		/* Choose between directions '1' and '3' */
-		if (dx > 0) {
+		if (dx >= 0) {
 			/* We're heading down and right */
 			dir = 3;
 			if ((ay < ax) || (ay == ax && turn % 2 == 0))
@@ -2183,7 +2198,7 @@ static bool make_move(struct monster *mon, struct loc *tgrid, bool fear,
 	/* If the monster wants to stay still... */
 	if (loc_eq(*tgrid, mon->grid)) {
 		/* If it is adjacent to the player, then just attack */
-		if (mon->cdis == 1) {
+		if ((mon->cdis == 1) && !rf_has(mon->race->flags, RF_NEVER_BLOW)) {
 			*tgrid = player->grid;
 		} else {
 			/* Otherwise just do nothing */
@@ -2313,9 +2328,9 @@ static bool make_move(struct monster *mon, struct loc *tgrid, bool fear,
 				}
 			} else {
 				/* Monster can't be seen, and is not in a "seen" grid. */
-				if (!square_isview(cave, current)) {
-					/* Do not enter a grid in LOS */
-					if (square_isview(cave, next)) {
+				if (!square_isseen(cave, current)) {
+					/* Do not enter a grid the player can see */
+					if (square_isseen(cave, next)) {
 						moves_data[i].move_chance = 0;
 						continue;
 					}
@@ -2324,7 +2339,8 @@ static bool make_move(struct monster *mon, struct loc *tgrid, bool fear,
 		}
 
 		/* XXX XXX -- Sometimes attempt to break glyphs. */
-		if (square_iswarded(cave, next) && (!fear) && one_in_(5)) {
+		if ((square_iswarded(cave, next) || square_ward_power(cave, next)) &&
+			(!fear) && one_in_(5)) {
 			break;
 		}
 
@@ -2419,7 +2435,7 @@ static bool make_move(struct monster *mon, struct loc *tgrid, bool fear,
 
 	/* Try to move in the chosen direction.  If we fail, end turn. */
 	if ((moves_data[i].move_chance < 100) &&
-		(randint0(100) > moves_data[i].move_chance)) {
+		(randint0(100) >= moves_data[i].move_chance)) {
 		return false;
 	}
 
