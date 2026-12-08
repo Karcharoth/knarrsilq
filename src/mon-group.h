@@ -52,6 +52,11 @@ struct monster *group_monster_tracking(struct chunk *c,
 									   const struct monster *mon);
 int monster_group_leader_idx(struct monster_group *group);
 struct monster *monster_group_leader(struct chunk *c, struct monster *mon);
+bool monster_race_wanders(const struct monster_race *race);
+bool monster_has_wandering_destination(struct chunk *c,
+									   const struct monster *mon);
+bool monster_same_wandering_group(struct chunk *c, const struct monster *mon1,
+								  const struct monster *mon2);
 void monster_group_new_wandering_flow(struct chunk *c, struct monster *mon,
 									  struct loc tgrid);
 void monster_groups_verify(struct chunk *c);

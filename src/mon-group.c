@@ -305,6 +305,46 @@ struct monster *monster_group_leader(struct chunk *c, struct monster *mon)
 }
 
 /**
+ * Is this monster's race one that wanders towards destinations?
+ */
+bool monster_race_wanders(const struct monster_race *race)
+{
+	return !rf_has(race->flags, RF_NEVER_MOVE) &&
+		!rf_has(race->flags, RF_HIDDEN_MOVE) &&
+		(rf_has(race->flags, RF_SMART) ||
+		 rf_has(race->spell_flags, RSF_SHRIEK));
+}
+
+/**
+ * Does this monster have a wandering destination?
+ */
+bool monster_has_wandering_destination(struct chunk *c,
+									   const struct monster *mon)
+{
+	struct monster_group *group = monster_group_by_index(c,
+														 mon->group_info.index);
+
+	return monster_race_wanders(mon->race) && group &&
+		!loc_is_zero(group->flow.centre);
+}
+
+/**
+ * Do two monsters share a wandering destination?  Monsters without one
+ * count as sharing it with each other.
+ */
+bool monster_same_wandering_group(struct chunk *c, const struct monster *mon1,
+								  const struct monster *mon2)
+{
+	bool dest1 = monster_has_wandering_destination(c, mon1);
+	bool dest2 = monster_has_wandering_destination(c, mon2);
+
+	if (dest1 && dest2) {
+		return mon1->group_info.index == mon2->group_info.index;
+	}
+	return dest1 == dest2;
+}
+
+/**
  * Set the centre of a new flow for a monster group, and update the flow
  */
 void monster_group_new_wandering_flow(struct chunk *c, struct monster *mon,
@@ -314,19 +354,22 @@ void monster_group_new_wandering_flow(struct chunk *c, struct monster *mon,
 	struct monster_group *group = monster_group_by_index(c,
 														 mon->group_info.index);
 	struct monster *leader = cave_monster(c, group->leader);
-	struct monster_race *race = !!leader ? leader->race : NULL;
+	struct monster_race *race = mon->race;
 	struct loc grid;
 
 	/* On loading, the leader may not be loaded yet, so set this when it is */
 	if (!leader) return;
 
+	/* Only monsters that wander towards destinations get one */
+	if (!monster_race_wanders(race)) return;
+
 	/* Territorial monsters target their creation location; same with
 	 * the tutorial */
 	if (rf_has(race->flags, RF_TERRITORIAL) || in_tutorial()) {
-		/* They only pick a new location on creation.  Detect this using the
-		 * fact that speed hasn't been determined yet on creation */
-		if (mon->mspeed == 0) {
-			group->flow.centre = leader->grid;
+		/* They only pick a new location on creation, which asks for the
+		 * monster's own grid */
+		if (loc_eq(tgrid, mon->grid)) {
+			group->flow.centre = mon->grid;
 			update_flow(c, &group->flow, leader);
 		}
 	} else if (square_in_bounds_fully(c, tgrid)) {
@@ -339,7 +382,7 @@ void monster_group_new_wandering_flow(struct chunk *c, struct monster *mon,
 			!rf_has(race->flags, RF_TERRITORIAL) &&
 			(player->depth != z_info->dun_depth) && one_in_(5) &&
 			cave_find(c, &grid, square_isstairs) &&
-			!square_isplayer(c, grid) && !square_isvault(c, grid)) {
+			!square_monster(c, grid) && !square_isvault(c, grid)) {
 			/* Sometimes intelligent monsters want to pick a staircase and leave
 			 * the level */
 			group->flow.centre = grid;
@@ -351,7 +394,8 @@ void monster_group_new_wandering_flow(struct chunk *c, struct monster *mon,
 				grid.y = randint0(c->height);
 				grid.x = randint0(c->width);
 				if (square_in_bounds_fully(c, grid) &&
-					square_isfloor(c, grid) && 
+					(square(c, grid)->feat == FEAT_FLOOR) &&
+					!square_trap(c, grid) &&
 					square_isroom(c, grid) &&
 					!square_isvault(c, grid)) {
 					group->flow.centre = grid;

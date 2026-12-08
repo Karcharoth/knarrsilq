@@ -100,6 +100,19 @@ static bool monster_talks_to_friends(struct monster *mon)
 }
 
 /**
+ * Return the power (1 to 3) of a warded door, or 0 for any other grid
+ */
+static int square_ward_power(struct chunk *c, struct loc grid)
+{
+	int feat = square(c, grid)->feat;
+
+	if (feat == FEAT_WARDED) return 1;
+	if (feat == FEAT_WARDED2) return 2;
+	if (feat == FEAT_WARDED3) return 3;
+	return 0;
+}
+
+/**
  * Check if the monster can occupy a grid safely
  */
 static bool monster_can_exist(struct chunk *c, struct monster *mon,
@@ -113,8 +126,8 @@ static bool monster_can_exist(struct chunk *c, struct monster *mon,
 	/* The grid is already occupied. */
 	if (square_monster(c, grid) && !occupied_ok) return false;
 
-	/* Glyphs -- must break first */
-	if (square_iswarded(c, grid)) return false;
+	/* Glyphs and warded doors -- must break first */
+	if (square_iswarded(c, grid) || square_ward_power(c, grid)) return false;
 
     /* Only flying creatures can pass chasms */
     if (square_ischasm(c, grid)) {
@@ -201,6 +214,8 @@ int monster_entry_chance(struct chunk *c, struct monster *mon, struct loc grid,
 
 	/* The grid is occupied by the player or a monster. */
 	if (square_isplayer(c, grid)) {
+		/* Monsters with no melee blows cannot enter the player's grid */
+		if (rf_has(mon->race->flags, RF_NEVER_BLOW)) return 0;
 		return 100;
 	} else if (mon1) {
 		/* All monsters can attempt to push past monsters that can move */
@@ -208,8 +223,7 @@ int monster_entry_chance(struct chunk *c, struct monster *mon, struct loc grid,
 			!rf_has(mon1->race->flags, RF_HIDDEN_MOVE)) {
 			/* It is easy to push past unwary or sleeping monsters */
 			if ((mon1->alertness < ALERTNESS_ALERT) &&
-				(monster_group_leader(c, mon) !=
-				 monster_group_leader(c, mon1))) {
+				!monster_same_wandering_group(c, mon, mon1)) {
 				move_chance = 80;
 			} else if ((mon1->stance == STANCE_FLEEING) &&
 					   (mon->stance != STANCE_FLEEING)) {
@@ -255,6 +269,12 @@ int monster_entry_chance(struct chunk *c, struct monster *mon, struct loc grid,
         if (!rf_has(mon->race->flags, RF_FLYING)) {
 			return 0;
 		}
+	} else if (square(c, grid)->feat == FEAT_SUNLIGHT) {
+		/* Light sensitive creatures and undead cannot pass sunlight */
+		if (rf_has(mon->race->flags, RF_HURT_LIGHT) ||
+			rf_has(mon->race->flags, RF_UNDEAD)) {
+			return 0;
+		}
 	}
 
 	/* Feature is passable */
@@ -269,8 +289,9 @@ int monster_entry_chance(struct chunk *c, struct monster *mon, struct loc grid,
 				rf_has(mon->race->flags, RF_KILL_WALL)) {
 				return move_chance;
 			} else if (rf_has(mon->race->flags, RF_TUNNEL_WALL) &&
-					(mon->alertness >= ALERTNESS_ALERT)) {
-				/* Alert monsters can slowly tunnel through walls */
+					(mon->alertness >= ALERTNESS_ALERT) &&
+					(mon->stance != STANCE_FLEEING)) {
+				/* Alert unafraid monsters can slowly tunnel through walls */
 				return move_chance;
 			}
 			return 0;
@@ -280,10 +301,11 @@ int monster_entry_chance(struct chunk *c, struct monster *mon, struct loc grid,
 		if (square_isdoor(c, grid)) {
 			int unlock_chance = 0;
 			int bash_chance = 0;
+			int ward = square_ward_power(c, grid);
 
-			/* Some monsters can simply pass through doors */
-			if (rf_has(mon->race->flags, RF_PASS_DOOR) ||
-				rf_has(mon->race->flags, RF_PASS_WALL)) {
+			/* Some monsters can simply pass through unwarded doors */
+			if ((rf_has(mon->race->flags, RF_PASS_DOOR) ||
+				 rf_has(mon->race->flags, RF_PASS_WALL)) && !ward) {
 				return move_chance;
 			}
 
@@ -299,7 +321,11 @@ int monster_entry_chance(struct chunk *c, struct monster *mon, struct loc grid,
 			}
 
 			/* Monster can open doors that are not jammed */
-			if (rf_has(mon->race->flags, RF_OPEN_DOOR) &&
+			if (rf_has(mon->race->flags, RF_OPEN_DOOR) && ward) {
+				/* Warded doors need a simulated Will check */
+				unlock_chance = success_chance(10,
+					monster_skill(mon, SKILL_WILL), 15 + 5 * ward);
+			} else if (rf_has(mon->race->flags, RF_OPEN_DOOR) &&
 				!square_isjammeddoor(c, grid)) {
 				/* Closed doors and secret doors
 				 * Note:  This section will have to be rewritten if
@@ -322,7 +348,11 @@ int monster_entry_chance(struct chunk *c, struct monster *mon, struct loc grid,
 			}
 
 			/* Monster can bash doors */
-			if (rf_has(mon->race->flags, RF_BASH_DOOR)) {
+			if (rf_has(mon->race->flags, RF_BASH_DOOR) && ward) {
+				/* Warded doors need a simulated Will check */
+				bash_chance = success_chance(10,
+					monster_skill(mon, SKILL_WILL), 15 + 5 * ward);
+			} else if (rf_has(mon->race->flags, RF_BASH_DOOR)) {
 				/* Door difficulty (power + 2)
 				 * Just because a door is difficult to unlock
 				 * shouldn't mean that it's hard to bash.  Until the
@@ -507,7 +537,7 @@ static bool get_move_wander(struct monster *mon, struct loc *tgrid)
 	int closest = z_info->flow_max - 1;
 					
 	/* Deal with monsters that don't have a destination */
-	if (loc_eq(group->flow.centre, loc(0, 0))) {
+	if (!monster_has_wandering_destination(cave, mon)) {
 		/* Some monsters cannot move at all */
 		if (rf_has(race->flags, RF_NEVER_MOVE)) {
 			return false;
@@ -521,7 +551,7 @@ static bool get_move_wander(struct monster *mon, struct loc *tgrid)
 		}
 	} else {
 		/* Deal with some special cases for monsters that have a destination */
-		int group_size = monster_group_size(cave, mon);
+		int group_size = 0;
 		struct mon_group_list_entry *list_entry = group->member_list;
 		int group_furthest = 0;
 		int group_sleepers = 0;
@@ -535,6 +565,9 @@ static bool get_move_wander(struct monster *mon, struct loc *tgrid)
 		/* Check out monsters in the same group */
 		while (list_entry) {
 			struct monster *mon1 = cave_monster(cave, list_entry->midx);
+			list_entry = list_entry->next;
+			if (!monster_has_wandering_destination(cave, mon1)) continue;
+			group_size++;
 			if (mon1->alertness < ALERTNESS_UNWARY) {
 				group_sleepers++;
 				if (group_sleepers == 1) {
@@ -544,7 +577,6 @@ static bool get_move_wander(struct monster *mon, struct loc *tgrid)
 			if (mon1->wandering_dist > group_furthest) {
 				group_furthest = mon1->wandering_dist;
 			}
-			list_entry = list_entry->next;
 		}
 
 		/* No wandering on the Gates level */
@@ -622,7 +654,7 @@ static bool get_move_wander(struct monster *mon, struct loc *tgrid)
 		}
 
 		/* Update the wandering_dist */
-		group->dist = dist;
+		mon->wandering_dist = dist;
 	}
 
 	if (no_move) return false;
@@ -768,7 +800,7 @@ static bool get_move_find_safety(struct monster *mon, struct loc *tgrid)
 	/* Work outward from the monster's current position */
 	for (d = 0; d < range; d++) {
 		for (y = range - d; y <= range + d; y++) {
-			for (x = range - d; x <= range + d; x++) {
+			for (x = range - d; x <= range + d;) {
 				struct loc grid = loc(x, y);
 				int x_tmp;
 
@@ -841,7 +873,7 @@ static bool get_move_find_safety(struct monster *mon, struct loc *tgrid)
 							!rf_has(mon->race->flags, RF_TERRITORIAL);
 
 						/* Character can't see this grid, or it is a stair... */
-						if (!square_isview(cave, actual) || stair) {
+						if (!square_isseen(cave, actual) || stair) {
 							int this_cost = safe_cost[grid1.y][grid1.x];
 
 							/* Penalize grids that approach character */
@@ -869,14 +901,14 @@ static bool get_move_find_safety(struct monster *mon, struct loc *tgrid)
 								for (j = 0; j < 8; j++) {
 									/* Calculate real adjacent grids */
 									struct loc grid2 = loc_sum(actual,
-															   ddgrid_ddd[i]);
+															   ddgrid_ddd[j]);
 
 									/* Check bounds */
 									if (!square_in_bounds(cave, grid2))
 										continue;
 
 									/* Take any passable grid not in LOS */
-									if (!square_isview(cave, grid2) &&
+									if (!square_isseen(cave, grid2) &&
 									    monster_entry_chance(cave, mon, grid2,
 															 &dummy)) {
 										/* Not a one-grid cul-de-sac */

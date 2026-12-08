@@ -705,7 +705,12 @@ static void new_wandering_destination(struct chunk *c, struct monster *mon)
 	}
 
 	mon->wandering_dist = z_info->wander_range;
-	monster_group_new_wandering_flow(c, mon, loc(0, 0));
+	if (rf_has(race->flags, RF_TERRITORIAL) || in_tutorial()) {
+		/* Territorial monsters target their creation location */
+		monster_group_new_wandering_flow(c, mon, mon->grid);
+	} else {
+		monster_group_new_wandering_flow(c, mon, loc(0, 0));
+	}
 }
 
 /**
@@ -766,7 +771,7 @@ int16_t place_monster(struct chunk *c, struct loc grid, struct monster *mon,
 	monster_group_assign(c, new_mon, info, loading);
 
 	/* Give the monster a place to wander towards */
-	new_wandering_destination(c, mon);
+	new_wandering_destination(c, new_mon);
 
 	/* Update the monster */
 	update_mon(new_mon, c, true);
