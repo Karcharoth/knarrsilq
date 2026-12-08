@@ -351,7 +351,7 @@ void update_flow(struct chunk *c, struct flow *flow, struct monster *mon)
 			count--;
 
 			/* If it costs more the current value, put it back on the queue */
-			if (flow->grids[next.y][next.x] > value) {
+			if (flow->grids[next.y][next.x] >= value) {
 				q_push_int(queue, grid_to_i(next, c->width));
 				continue;
 			}
@@ -471,7 +471,7 @@ static void update_scent(void)
 			if (square_isnoscent(cave, scent)) continue;
 
 			/* Grid must not be blocked by walls from the character */
-			if (!los(cave, player->grid, loc(x, y))) continue;
+			if (!los(cave, player->grid, scent)) continue;
 
 			/* Note grids that are too far away */
 			if (scent_strength[y][x] == 250) continue;

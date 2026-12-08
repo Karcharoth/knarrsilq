@@ -261,7 +261,19 @@ void calc_stance(struct monster *mon)
 
 	/* Some monsters are immune to (non-magical) fear */
 	if (rf_has(race->flags, RF_NO_FEAR) && (mon->tmp_morale >= 0)) {
-		stances[0] = STANCE_CONFIDENT;
+		/* Aggravation makes them aggressive instead */
+		if (player->state.flags[OF_AGGRAVATE] &&
+			!rf_has(race->flags, RF_MINDLESS)) {
+			stances[0] = STANCE_AGGRESSIVE;
+		} else {
+			stances[0] = STANCE_CONFIDENT;
+		}
+	}
+
+	/* Song of Challenge makes monsters attack overconfidently */
+	if (player_is_singing(player, lookup_song("Challenge")) &&
+		(mon->morale > 50) && !rf_has(race->flags, RF_NO_CONF)) {
+		stances[1] = STANCE_AGGRESSIVE;
 	}
 
 	/* Mindless monsters just attack */
@@ -367,6 +379,13 @@ void set_alertness(struct monster *mon, int alertness)
 	
 	/* Bound the alertness value */
 	alertness = (MAX(MIN(alertness, ALERTNESS_MAX), ALERTNESS_MIN));
+
+	/* Dejected thralls can wake, but never become more than unwary */
+	if (((mon->race == lookup_monster("Dejected human thrall")) ||
+		 (mon->race == lookup_monster("Dejected elven thrall"))) &&
+		(alertness >= ALERTNESS_UNWARY)) {
+		alertness = ALERTNESS_UNWARY;
+	}
 	
 	/* First deal with cases where the monster becomes more alert */
 	if (mon->alertness < alertness) {
@@ -379,25 +398,25 @@ void set_alertness(struct monster *mon, int alertness)
 				if (monster_is_visible(mon)) {
 					/* Dump a message */
 					alert_msg = MON_MSG_WAKE_AND_NOTICE;
+
+					/* Disturb the player */
+					disturb(player, true);
+
+					/* Redisplay the monster */
+					redisplay = true;
 				}
-
-				/* Disturb the player */
-				disturb(player, true);
-
-				/* Redisplay the monster */
-				redisplay = true;
 			} else if (alertness >= ALERTNESS_UNWARY) {
 				/* Notice the "waking up" */
 				if (monster_is_visible(mon)) {
 					/* Dump a message */
 					alert_msg = MON_MSG_WAKES_UP;
+
+					/* Disturb the player */
+					disturb(player, true);
+
+					/* Redisplay the monster */
+					redisplay = true;
 				}
-
-				/* Disturb the player */
-				disturb(player, true);
-
-				/* Redisplay the monster */
-				redisplay = true;
 			}
 		} else if ((mon->alertness < ALERTNESS_ALERT) &&
 				   (alertness >= ALERTNESS_ALERT)) {
@@ -437,17 +456,18 @@ void set_alertness(struct monster *mon, int alertness)
 		if ((mon->alertness >= ALERTNESS_UNWARY) &&
 			(alertness < ALERTNESS_UNWARY)) {
 			/* Notice the falling asleep */
-			if (monster_is_visible(mon)) {
+			if (monster_is_visible(mon) ||
+				rf_has(mon->race->flags, RF_QUESTOR)) {
 				/* Dump a message */
 				alert_msg = MON_MSG_FALL_ASLEEP;
 
-				/* Morgoth drops his iron crown if he falls asleep */
-				if (rf_has(mon->race->flags, RF_QUESTOR)) {
-					drop_iron_crown(mon, "His crown slips from off his brow and falls to the ground nearby.");
-				}
-
 				/* Redisplay the monster */
 				redisplay = true;
+			}
+
+			/* Morgoth drops his iron crown if he falls asleep, seen or not */
+			if (rf_has(mon->race->flags, RF_QUESTOR)) {
+				drop_iron_crown(mon, "His crown slips from off his brow and falls to the ground nearby.");
 			}
 		} else if ((mon->alertness >= ALERTNESS_ALERT) &&
 				   (alertness < ALERTNESS_ALERT)) {
@@ -758,6 +778,9 @@ void update_mon(struct monster *mon, struct chunk *c, bool full)
 			/* Update health bar as needed */
 			if (player->upkeep->health_who == mon)
 				player->upkeep->redraw |= (PR_HEALTH);
+
+			/* Disturb the player */
+			disturb(player, false);
 
 			/* Window stuff */
 			player->upkeep->redraw |= PR_MONLIST;

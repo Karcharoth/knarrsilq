@@ -127,7 +127,7 @@ code:CLOSED
 name:closed door
 graphics:+:U
 priority:17
-flags:DOOR_ANY | DOOR_CLOSED | INTERESTING
+flags:DOOR_ANY | DOOR_CLOSED | INTERESTING | NO_SCENT
 confused-msg:bangs into a door
 desc:Doors may be locked; getting through them may not be easy.  Your
 desc: disarming skill makes all the difference to your ability to handle locks,
@@ -218,7 +218,7 @@ graphics:#:z
 mimic:GRANITE
 priority:10
 info:0:3:0
-flags:ROCK | DOOR_ANY | DOOR_CLOSED | GRANITE | TORCH
+flags:ROCK | DOOR_ANY | DOOR_CLOSED | GRANITE | TORCH | NO_SCENT
 confused-msg:bashes into a wall
 dig-msg:You uncover a secret door.
 fail-msg:You are unable to break the granite with your {name}.
@@ -347,7 +347,7 @@ code:WARDED
 name:warded door
 graphics:+:G
 priority:17
-flags:DOOR_ANY | DOOR_CLOSED | INTERESTING
+flags:DOOR_ANY | DOOR_CLOSED | INTERESTING | NO_SCENT
 confused-msg:bangs into a door
 
 # warded door (power 2)
@@ -356,7 +356,7 @@ code:WARDED2
 name:warded door
 graphics:+:B
 priority:17
-flags:DOOR_ANY | DOOR_CLOSED | INTERESTING
+flags:DOOR_ANY | DOOR_CLOSED | INTERESTING | NO_SCENT
 confused-msg:bangs into a door
 
 # warded door (power 3)
@@ -365,7 +365,7 @@ code:WARDED3
 name:warded door
 graphics:+:v
 priority:17
-flags:DOOR_ANY | DOOR_CLOSED | INTERESTING
+flags:DOOR_ANY | DOOR_CLOSED | INTERESTING | NO_SCENT
 confused-msg:bangs into a door
 
 # sunlight

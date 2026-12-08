@@ -1,1 +1,1 @@
-TESTPROGS += monster/attack monster/blows monster/desc monster/monster monster/spell
+TESTPROGS += monster/attack monster/blows monster/desc monster/monster monster/spell monster/perception

@@ -471,7 +471,7 @@ void monsters_hear(bool player_centered, bool main_roll, int difficulty)
 			player->upkeep->generate_level) return;
 
 	/* No perception on the first turn of the game */
-	if (turn == 0) return;
+	if (player->turn == 0) return;
 
 	/* If time is stopped, no monsters can perceive */
 	if (OPT(player, cheat_timestop)) return;
@@ -1123,21 +1123,18 @@ bool mon_take_hit(struct monster *mon, struct player *p, int dam,
  */
 bool similar_monsters(struct monster *mon1, struct monster *mon2)
 {
-	bitflag mask[RF_SIZE];
-
 	/* First check if there are two monsters */
 	if (!mon1 || !mon2) return false;
 
-	/* Monsters have the same base */
-	if (mon1->race->base == mon2->race->base) return true;
-	
-	/* Monsters have the same race flag */
-	create_mon_flag_mask(mask, RFT_RACE_N, RFT_MAX);
-	rf_off(mask, RF_MAN);
-	rf_off(mask, RF_ELF);
-	rf_inter(mask, mon1->race->flags);
-	if (rf_is_inter(mask, mon2->race->flags)) return true;
-	
+	/* Monsters have the same symbol */
+	if (mon1->race->d_char == mon2->race->d_char) return true;
+
+	/* Both dragons or both serpents */
+	if (rf_has(mon1->race->flags, RF_DRAGON) &&
+		rf_has(mon2->race->flags, RF_DRAGON)) return true;
+	if (rf_has(mon1->race->flags, RF_SERPENT) &&
+		rf_has(mon2->race->flags, RF_SERPENT)) return true;
+
 	/* Not the same */
 	return false;
 }

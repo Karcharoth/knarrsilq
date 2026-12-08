@@ -156,11 +156,29 @@ static int test_race_flags(void *state) {
 	rf_on(r2.flags, RF_MAN);
 	rf_on(r1.flags, RF_ELF);
 	rf_on(r2.flags, RF_ELF);
+	r1.d_char = r1.base->d_char;
+	r2.d_char = r2.base->d_char;
 	m1.race = &r1;
 	m2.race = &r2;
 	require(!similar_monsters(&m1, &m2));
+
+	/* Other shared race flags do not either, except DRAGON and SERPENT */
 	rf_on(r1.flags, RF_ORC);
 	rf_on(r2.flags, RF_ORC);
+	require(!similar_monsters(&m1, &m2));
+	rf_on(r1.flags, RF_SERPENT);
+	rf_on(r2.flags, RF_SERPENT);
+	require(similar_monsters(&m1, &m2));
+	rf_off(r2.flags, RF_SERPENT);
+	rf_on(r1.flags, RF_DRAGON);
+	rf_on(r2.flags, RF_DRAGON);
+	require(similar_monsters(&m1, &m2));
+
+	/* The same symbol is enough */
+	rf_off(r1.flags, RF_DRAGON);
+	r2.base = lookup_monster_base("thrall");
+	notnull(r2.base);
+	r2.d_char = r2.base->d_char;
 	require(similar_monsters(&m1, &m2));
 	ok;
 }

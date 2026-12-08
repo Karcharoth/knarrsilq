@@ -3705,6 +3705,9 @@ void process_monsters(int minimum_energy)
 		/* Process timed effects and other every-turn things */
 		process_monster_recover(mon);
 
+		/* Summoned monsters may vanish */
+		if (!mon->race) continue;
+
 		/* Use up "some" energy */
 		mon->energy -= z_info->move_energy;
 
