@@ -39,6 +39,7 @@
 #include "obj-desc.h"
 #include "obj-gear.h"
 #include "obj-knowledge.h"
+#include "obj-make.h"
 #include "obj-pile.h"
 #include "obj-slays.h"
 #include "obj-tval.h"
@@ -370,6 +371,146 @@ static void whirlwind(struct player *p, struct loc grid)
 }
 
 /**
+ * Lights a human thrall will accept: any light except a fuelled one that
+ * has run out
+ */
+static bool thrall_quest_light(const struct object *obj)
+{
+	if (!tval_is_light(obj)) return false;
+	if ((obj->timeout < 1) && (of_has(obj->flags, OF_BURNS_OUT) ||
+							   of_has(obj->flags, OF_TAKES_FUEL))) {
+		return false;
+	}
+	return true;
+}
+
+/**
+ * Food an elven thrall will accept: food, but not herbs
+ */
+static bool thrall_quest_food(const struct object *obj)
+{
+	return tval_is_food(obj);
+}
+
+/**
+ * Give the player a single herb of the named kind
+ */
+static void thrall_quest_herb(struct player *p, const struct monster *mon,
+							  const char *name)
+{
+	struct object_kind *kind = lookup_kind(TV_HERB, lookup_sval(TV_HERB,
+																name));
+	struct object *herb;
+
+	if (!kind) return;
+	herb = object_new();
+	object_prep(herb, kind, 0, MINIMISE);
+	herb->number = 1;
+	herb->origin = ORIGIN_DROP;
+	herb->origin_depth = p->depth;
+	herb->origin_race = mon->race;
+	inven_carry(p, herb, true, true);
+}
+
+/**
+ * Reward the player for helping a thrall; it costs two turns, the one now
+ * and the next one.
+ */
+static void thrall_quest_reward(struct player *p, const struct monster *mon,
+								const char *m_name, bool elf)
+{
+	p->upkeep->energy_use = z_info->move_energy;
+	p->upkeep->skip_next_turn = true;
+
+	/* An elf heals a badly hurt player */
+	if (elf && (p->chp < p->mhp / 2)) {
+		int points = (p->mhp * 50) / 100;
+
+		msg("%s murmurs the song of staunching.", m_name);
+		(void) player_clear_timed(p, TMD_CUT, true, true);
+		if (points > 0) {
+			p->chp += points;
+			if (p->chp >= p->mhp) {
+				p->chp = p->mhp;
+				p->chp_frac = 0;
+			}
+			p->upkeep->redraw |= (PR_HP);
+			if (points < 5)
+				msg("You feel a little better.");
+			else if (points < 10)
+				msg("You feel better.");
+			else if (points < 25)
+				msg("You feel much better.");
+			else
+				msg("You feel very good.");
+		}
+		p->thrall_quest = THRALL_QUEST_COMPLETE;
+		return;
+	}
+
+	switch (randint1(3)) {
+		case 1: {
+			msg("%s gives you a ragged herb.", m_name);
+			thrall_quest_herb(p, mon, "Rage");
+			p->thrall_quest = THRALL_QUEST_COMPLETE;
+			break;
+		}
+		case 2: {
+			msg("%s gives you a ragged herb.", m_name);
+			thrall_quest_herb(p, mon, "Terror");
+			p->thrall_quest = THRALL_QUEST_COMPLETE;
+			break;
+		}
+		default: {
+			msg("%s tells you about some passages a little way off.",
+				m_name);
+			p->thrall_quest = THRALL_QUEST_REWARD_MAP;
+		}
+	}
+}
+
+/**
+ * An alert thrall asks the player for help; returns whether the player
+ * gave something (and so was rewarded).
+ */
+static bool thrall_quest(struct player *p, const struct monster *mon)
+{
+	bool elf = (mon->race == lookup_monster("Alert elven thrall"));
+	char m_name[80];
+	struct object *obj;
+	bool none_left = false;
+
+	monster_desc(m_name, sizeof(m_name), mon, MDESC_DEFAULT | MDESC_CAPITAL);
+
+	if (p->thrall_quest > THRALL_QUEST_GIVER_PRESENT) {
+		msg("%s thanks you again.", m_name);
+		return false;
+	}
+
+	monster_desc(m_name, sizeof(m_name), mon, MDESC_DEFAULT);
+	msg("Looking up at you, %s begs you for %s.", m_name,
+		elf ? "something to eat" : "something to lighten the darkness");
+
+	if (!get_item(&obj, "Give thrall which item? ",
+				  elf ? "You have no food." : "You have no spare light.",
+				  CMD_NULL, elf ? thrall_quest_food : thrall_quest_light,
+				  USE_INVEN)) {
+		return false;
+	}
+
+	/* Hand it over */
+	obj = gear_object_for_use(p, obj, 1, true, &none_left);
+	object_delete(cave, &obj);
+
+	monster_desc(m_name, sizeof(m_name), mon, MDESC_DEFAULT | MDESC_CAPITAL);
+	msg("%s %s and thanks you.", m_name,
+		elf ? "begins eating it" : "hides it among their rags");
+
+	thrall_quest_reward(p, mon, m_name, elf);
+	return true;
+}
+
+/**
  * Attack the monster at the given location with a single blow.
  */
 void py_attack_real(struct player *p, struct loc grid, int attack_type)
@@ -429,6 +570,15 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 	/* Refuse to attack peaceful monsters */
 	if (rf_has(race->flags, RF_PEACEFUL)) {
 		if (attack_type == ATT_MAIN) {
+			if ((race == lookup_monster("Alert human thrall")) ||
+				(race == lookup_monster("Alert elven thrall"))) {
+				/* A reward has already spent the turn */
+				if (!thrall_quest(p, mon) && !p->attacked) {
+					p->previous_action[0] = ACTION_NOTHING;
+					p->upkeep->energy_use = 0;
+				}
+				return;
+			}
 			msg("You stop before you bump into %s.", m_name);
 		}
 		abort_attack = true;

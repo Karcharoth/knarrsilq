@@ -206,6 +206,11 @@ static void do_cmd_go_up_aux(void)
 		}
 	}
 
+	/* A quest giver left behind is forgotten */
+	if (player->thrall_quest == THRALL_QUEST_GIVER_PRESENT) {
+		player->thrall_quest = THRALL_QUEST_NOT_STARTED;
+	}
+
 	/* Another staircase has been used... */
 	player->stairs_taken++;
 	player->staircasiness += 1000;
@@ -293,6 +298,11 @@ static void do_cmd_go_down_aux(void)
 	} else if (!trapped_stairs() && (new_depth < min)) {
 		msgt(MSG_STAIRS_DOWN, "You emerge much deeper in the dungeon.");
 		new_depth = min;
+	}
+
+	/* A quest giver left behind is forgotten */
+	if (player->thrall_quest == THRALL_QUEST_GIVER_PRESENT) {
+		player->thrall_quest = THRALL_QUEST_NOT_STARTED;
 	}
 
 	/* Another staircase has been used... */

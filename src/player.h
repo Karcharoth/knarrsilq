@@ -150,6 +150,16 @@ enum {
 };
 
 /**
+ * Stages of the thrall quest
+ */
+enum {
+	THRALL_QUEST_NOT_STARTED = 0,	/* No quest-giving thrall met yet */
+	THRALL_QUEST_GIVER_PRESENT = 1,	/* A quest giver is on this level */
+	THRALL_QUEST_REWARD_MAP = 2,	/* The next level will be mapped */
+	THRALL_QUEST_COMPLETE = 10	/* The quest is over */
+};
+
+/**
  * Structure for the "quests"
  */
 struct quest
@@ -514,6 +524,7 @@ struct player {
 
 	uint16_t forge_drought;	/* Number of turns since a forge was generated */
 	uint16_t forge_count;	/* The number of forges that have been generated */
+	uint8_t thrall_quest;	/* Stage of the thrall quest */
 
 	uint8_t stealth_mode;	/* Stealth mode */
 

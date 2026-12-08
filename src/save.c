@@ -554,6 +554,7 @@ void wr_player(void)
 	wr_s16b(player->vengeance);
 	wr_byte(player->oath_type);
 	wr_byte(player->oaths_broken);
+	wr_byte(player->thrall_quest);
 }
 
 

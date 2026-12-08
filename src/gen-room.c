@@ -606,6 +606,15 @@ bool build_vault(struct chunk *c, struct loc centre, struct vault *v, bool flip)
 					struct monster_race *race = one_in_(2) ?
 						lookup_monster("Dejected human thrall") :
 						lookup_monster("Dejected elven thrall");
+
+					/* Perhaps an alert thrall who asks for help */
+					if ((player->thrall_quest == THRALL_QUEST_NOT_STARTED) &&
+						one_in_(8)) {
+						race = one_in_(2) ?
+							lookup_monster("Alert human thrall") :
+							lookup_monster("Alert elven thrall");
+						player->thrall_quest = THRALL_QUEST_GIVER_PRESENT;
+					}
 					if (race) {
 						place_new_monster_one(c, grid, race, true, true, info,
 											  ORIGIN_DROP_VAULT);

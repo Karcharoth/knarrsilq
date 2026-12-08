@@ -629,7 +629,7 @@ int rd_object_memory(void)
 /**
  * Version of the player block being read
  */
-static int player_block_version = 5;
+static int player_block_version = 6;
 
 /**
  * Read the player information
@@ -894,6 +894,9 @@ int rd_player(void)
 		rd_byte(&player->oath_type);
 		rd_byte(&player->oaths_broken);
 	}
+	if (player_block_version >= 6) {
+		rd_byte(&player->thrall_quest);
+	}
 
 	return 0;
 }
@@ -907,7 +910,7 @@ int rd_player_2(void)
 
 	player_block_version = 2;
 	ret = rd_player();
-	player_block_version = 5;
+	player_block_version = 6;
 	return ret;
 }
 
@@ -920,7 +923,20 @@ int rd_player_3(void)
 
 	player_block_version = 3;
 	ret = rd_player();
+	player_block_version = 6;
+	return ret;
+}
+
+/**
+ * Read a player block from before the thrall quest was saved
+ */
+int rd_player_5(void)
+{
+	int ret;
+
 	player_block_version = 5;
+	ret = rd_player();
+	player_block_version = 6;
 	return ret;
 }
 
@@ -933,7 +949,7 @@ int rd_player_4(void)
 
 	player_block_version = 4;
 	ret = rd_player();
-	player_block_version = 5;
+	player_block_version = 6;
 	return ret;
 }
 

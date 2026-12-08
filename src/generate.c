@@ -30,6 +30,7 @@
 #include "angband.h"
 #include "cave.h"
 #include "datafile.h"
+#include "effects.h"
 #include "game-event.h"
 #include "game-input.h"
 #include "game-world.h"
@@ -778,6 +779,13 @@ void prepare_next_level(struct player *p)
 				player->forge_count++;
 			}
 		}
+	}
+
+	/* A thrall's directions map the level */
+	if (player->thrall_quest == THRALL_QUEST_REWARD_MAP) {
+		msg("You remember the thrall told you of the passages here.");
+		effect_simple(EF_MAP_AREA, source_player(), "0", 0, 0, 0, NULL);
+		player->thrall_quest = THRALL_QUEST_COMPLETE;
 	}
 
 	/* The dungeon is ready */

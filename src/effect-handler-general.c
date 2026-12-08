@@ -2131,6 +2131,11 @@ void self_knowledge_text(struct player *p, textblock *tb, bool *identify)
 			"your equipment", note, st->to_mds > 0);
 	}
 
+	if (p->thrall_quest == THRALL_QUEST_REWARD_MAP) {
+		sk_line(tb, "You remember being told of some passages nearby", NULL,
+			true);
+	}
+
 	if (light > 0) {
 		strnfmt(note, sizeof(note), "(%+d radius)", light);
 		sk_line(tb, "Your equipment glows with an inner light", note, true);
