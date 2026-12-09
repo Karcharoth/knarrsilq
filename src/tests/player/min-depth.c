@@ -54,9 +54,37 @@ static int test_overrides(void *state) {
 	ok;
 }
 
+static int test_increment(void *state) {
+	int t;
+	player->on_the_run = false;
+	player->depth = 1;
+	player->turn = 0;
+	player->min_depth_counter = 0;
+	for (t = 0; t < 1000; t++) {
+		player->turn++;
+		player_advance_min_depth(player);
+	}
+	eq(player->min_depth_counter, 84849);
+	eq(player_min_depth(player), 1);
+	/* Depth 5, minimum 1: 12 more per turn */
+	player->depth = 5;
+	player->turn = 1;
+	player->min_depth_counter = 0;
+	player_advance_min_depth(player);
+	eq(player->min_depth_counter, 97);
+	/* Never negative */
+	player->depth = 1;
+	player->turn = 100000;
+	player_advance_min_depth(player);
+	eq(player->min_depth_counter, 97);
+	player->depth = 5;
+	ok;
+}
+
 const char *suite_name = "player/min-depth";
 struct test tests[] = {
 	{ "counter", test_counter },
 	{ "overrides", test_overrides },
+	{ "increment", test_increment },
 	{ NULL, NULL }
 };

@@ -85,6 +85,16 @@ int player_min_depth(struct player *p)
 }
 
 /**
+ * Advance the minimum depth counter after a player turn.
+ */
+void player_advance_min_depth(struct player *p)
+{
+	int increment = 85 - (p->turn / 850);
+	increment += 3 * (p->depth - player_min_depth(p));
+	if (increment > 0) p->min_depth_counter += increment;
+}
+
+/**
  * Increment to the next or decrement to the preceeding level.
  * Keep in mind to check all intermediate level for unskippable quests
 */

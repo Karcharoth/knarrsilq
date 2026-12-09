@@ -783,7 +783,6 @@ static void process_player_cleanup(void)
  */
 static void process_player_post_energy_use_cleanup(void)
 {
-	int increment;
 
     /* If the player is exiting the the game in some manner, stop processing */
     if (player->is_dead || player->upkeep->generate_level) return;
@@ -892,9 +891,7 @@ static void process_player_post_energy_use_cleanup(void)
 	player->turn++;
 
 	/* Advance the minimum depth */
-	increment = 85 - (player->turn / 850);
-	increment += 3 * (player->depth - player_min_depth(player));
-	if (increment > 0) player->min_depth_counter += increment;
+	player_advance_min_depth(player);
 }
 
 /**
@@ -1077,16 +1074,6 @@ void run_game_loop(void)
 	/* Now that the player's turn is fully complete, we run the main loop 
 	 * until player input is needed again */
 	while (true) {
-		/* Compact the monster list if we're approaching the limit */
-		if (character_dungeon &&
-			(cave_monster_count(cave) + 10 > z_info->level_monster_max))
-			compact_monsters(cave, 20);
-
-		/* Too many holes in the monster list - compress */
-		if (character_dungeon &&
-			(cave_monster_count(cave) + 32 < cave_monster_max(cave)))
-			compact_monsters(cave, 0);
-
 		notice_stuff(player);
 		handle_stuff(player);
 		event_signal(EVENT_REFRESH);
@@ -1140,6 +1127,16 @@ void run_game_loop(void)
 			on_new_level();
 			player->upkeep->generate_level = false;
 		}
+
+		/* Compact the monster list if we're approaching the limit */
+		if (!player->upkeep->generate_level &&
+			(cave_monster_count(cave) + 10 > z_info->level_monster_max))
+			compact_monsters(cave, 20);
+
+		/* Too many holes in the monster list - compress */
+		if (!player->upkeep->generate_level &&
+			(cave_monster_count(cave) + 32 < cave_monster_max(cave)))
+			compact_monsters(cave, 0);
 
 		/* If the character has enough energy to move they now do so, after
 		 * any monsters with more energy take their turns */
