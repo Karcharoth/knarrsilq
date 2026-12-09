@@ -224,8 +224,19 @@ static void project_player_handler_WEB(project_player_handler_context_t *context
 		msg("You are enveloped in a thick web.");
 	}
 
-	/* A visible web replaces any trap, but not the terrain */
-	square_remove_all_traps(cave, context->grid);
+	/* A visible web replaces any trap or glyph, and a pit */
+	web = square_trap(cave, context->grid);
+	while (web) {
+		if (trf_has(web->flags, TRF_TRAP) || trf_has(web->flags, TRF_GLYPH)) {
+			square_remove_trap(cave, context->grid, web->t_idx);
+			web = square_trap(cave, context->grid);
+		} else {
+			web = web->next;
+		}
+	}
+	if (square_ispit(cave, context->grid)) {
+		square_set_feat(cave, context->grid, FEAT_FLOOR);
+	}
 	square_add_web(cave, context->grid);
 	web = square_trap(cave, context->grid);
 	if (web) {

@@ -263,6 +263,16 @@ bool effect_handler_TIMED_INC(effect_handler_context_t *context)
 				context->subtype)) {
 			context->ident = true;
 		}
+	} else if (context->origin.what == SRC_TRAP &&
+			context->origin.which.trap->kind->msg_resist) {
+		/* Traps may say when they are resisted */
+		if (player_inc_check(player, context->subtype, false)) {
+			player_inc_timed(player, context->subtype, MAX(amount, 0),
+				true, true, false);
+		} else {
+			msg("%s", context->origin.which.trap->kind->msg_resist);
+		}
+		context->ident = true;
 	} else {
 		player_inc_timed(player, context->subtype, MAX(amount, 0), true,
 			true, true);
@@ -918,7 +928,6 @@ bool effect_handler_SUMMON(effect_handler_context_t *context)
 	int summon_max = effect_calculate_value(context);
 	int summon_type = context->subtype;
 	bool stairs = context->other ? true : false;
-	int level_boost = damroll(2, 2) - damroll(2, 2);
 	int message_type = summon_message_type(summon_type);
 	int count = 0;
 
@@ -935,6 +944,7 @@ bool effect_handler_SUMMON(effect_handler_context_t *context)
 		/* Summon some monsters */
 		int itry = 0;
 		while (count < summon_max && itry < 1000) {
+			int level_boost = damroll(2, 2) - damroll(2, 2);
 			count += summon_specific(player->grid, player->depth + level_boost,
 									 summon_type);
 			++itry;

@@ -35,6 +35,7 @@
 #include "obj-ignore.h"
 #include "obj-knowledge.h"
 #include "obj-pile.h"
+#include "obj-slays.h"
 #include "obj-tval.h"
 #include "obj-util.h"
 #include "player-abilities.h"
@@ -482,7 +483,7 @@ void player_fall_in_pit(struct player *p, bool spiked)
 							   PROJ_HURT, false);
 
 	/* Take the damage */
-	take_hit(p, dam, name);
+	take_hit(p, dam, "a trap");
 
 	/* Make some noise */
 	p->stealth_score -= 5;
@@ -509,10 +510,9 @@ void player_fall_in_pit(struct player *p, bool spiked)
 			msg("You are impaled!");
 
 			/* Take the damage */
-			take_hit(p, net_dam, name);
+			take_hit(p, net_dam, "a trap");
 				
-			(void)player_inc_timed(p, TMD_CUT,
-				p->timed[TMD_CUT] + (net_dam + 1) / 2,
+			(void)player_inc_timed(p, TMD_CUT, (net_dam + 1) / 2,
 				true, true, false);
 		} else {				
 			msg("Your armour protects you.");
@@ -810,13 +810,31 @@ bool player_can_leap(struct player *p, struct loc grid, int dir)
  */
 bool player_break_web(struct player *p)
 {
-	int difficulty = 7; //NRM - better related to the "trap"
+	int difficulty = p->depth / 2;
 
 	/* Capped so you always have some chance */
 	int score = MAX(p->state.stat_use[STAT_STR] * 2, difficulty - 8);
+	struct object *weapon = equipped_item_by_slot_name(p, "weapon");
+	bool cutting = false;
 
 	/* Disturb the player */
 	disturb(p, false);
+
+	/* Spider-slaying and sharp weapons help */
+	if (weapon) {
+		int i;
+
+		if (of_has(weapon->flags, OF_SHARPNESS) ||
+			of_has(weapon->flags, OF_SHARPNESS2)) {
+			cutting = true;
+		}
+		for (i = 0; weapon->slays && i < z_info->slay_max; i++) {
+			if (weapon->slays[i] && (slays[i].race_flag == RF_SPIDER)) {
+				cutting = true;
+			}
+		}
+	}
+	if (cutting) difficulty -= 5;
 
 	/* Free action helps a lot */
 	difficulty -= 10 * p->state.flags[OF_FREE_ACT];
@@ -835,8 +853,14 @@ bool player_break_web(struct player *p)
 
 		return false;
 	} else {
-		msg("You break free!");
+		if (cutting) {
+			msg("You cut yourself free!");
+		} else {
+			msg("You break free!");
+		}
 		square_destroy_trap(cave, p->grid);
+		square_unmark(cave, p->grid);
+		square_note_spot(cave, p->grid);
 
 		return true;
 	}
@@ -1597,16 +1621,23 @@ static void search_square(struct player *p, struct loc grid, int dist,
 {
 	int score = 0;
 	int difficulty = 0;
-	struct object *obj = chest_check(p, grid, CHEST_TRAPPED);
-	int chest_level = obj && is_trapped_chest(obj) ? obj->pval : 0;
+	struct object *obj;
+	int chest_level = 0;
+
+	/* Look for a chest with an unknown trap */
+	for (obj = square_object(cave, grid); obj; obj = obj->next) {
+		if (is_trapped_chest(obj) && !object_is_known(obj)) break;
+	}
+	if (obj) chest_level = obj->pval;
 
 	/* If searching, discover unknown adjacent squares of interest */
 	if (searching) {
 		if ((dist == 1) && !square_ismark(cave, grid)) {
 			struct object *square_obj = square_object(cave, grid);
 
-			/* Mark all non-floor non-trap squares */
-            if (!(square_isfloor(cave, grid) ||
+			/* Mark all squares except floor and hidden traps */
+            if (!((square_isfloor(cave, grid) &&
+				   !square_isvisibletrap(cave, grid)) ||
 				  square_issecrettrap(cave, grid))) {
                 sqinfo_on(square(cave, grid)->info, SQUARE_MARK);
             }
@@ -1627,7 +1658,7 @@ static void search_square(struct player *p, struct loc grid, int dist,
 		if ((dist > 1) && !square_isseen(cave, grid)) return;
 
 		/* Determine the base score */
-		score = p->state.skill_use[SKILL_PERCEPTION];
+		score = p->state.skill_use[SKILL_PERCEPTION] + square_light(cave, grid);
 
 		/* If using the search command give a score bonus */
 		if (searching) score += 5;
@@ -1648,7 +1679,7 @@ static void search_square(struct player *p, struct loc grid, int dist,
 			/* No bonus for searching on your own square */
 			dist = 1;
 		}
-		difficulty += 5 * (dist - 1);
+		difficulty += 2 * (dist - 1);
 
 		/* Give various penalties */
 		if (p->timed[TMD_BLIND] || no_light(p) || p->timed[TMD_IMAGE]) {
@@ -1659,7 +1690,7 @@ static void search_square(struct player *p, struct loc grid, int dist,
 			/* Confused */
 			difficulty += 5;
 		}
-		if (square_issecrettrap(cave, grid)) {
+		if (square_isplayertrap(cave, grid)) {
 			/* Dungeon trap */
 			difficulty += 5;
 		}
@@ -1680,8 +1711,9 @@ static void search_square(struct player *p, struct loc grid, int dist,
 		/* Sometimes, notice things */
 		if (skill_check(source_player(), score, difficulty, source_none()) > 0){
 			/* Traps */
-			if (square_issecrettrap(cave, grid)) {
-				square_reveal_trap(cave, grid, true);
+			if (square_isplayertrap(cave, grid)) {
+				square_reveal_trap(cave, grid, false);
+				msg("You have found a trap.");
 				disturb(p, false);
 			}
 

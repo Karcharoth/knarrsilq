@@ -801,7 +801,7 @@ void do_cmd_exchange(struct command *cmd)
 	/* Set off traps */
 	if (square_isplayertrap(cave, grid)) {
 		/* Hit the trap */
-		square_reveal_trap(cave, grid, true);
+		square_reveal_trap(cave, grid, false);
 		hit_trap(grid);
 	} else if (square_ischasm(cave, grid)) {
 		player_fall_in_chasm(player);
@@ -1098,8 +1098,8 @@ static bool do_cmd_disarm_test(struct loc grid)
 		return false;
 	}
 
-	/* Look for a trap or glyph of warding */
-	if (!square_isdisarmabletrap(cave, grid) && !square_iswarded(cave, grid)) {
+	/* Look for a trap */
+	if (!square_isdisarmabletrap(cave, grid)) {
 		msg("You see nothing there to disarm.");
 		return false;
 	}
@@ -1125,11 +1125,9 @@ static bool do_cmd_disarm_aux(struct loc grid)
 	/* Verify legality */
 	if (!do_cmd_disarm_test(grid)) return (false);
 
-    /* Choose first player trap or glyph */
+    /* Choose first player trap */
 	while (trap) {
 		if (trf_has(trap->flags, TRF_TRAP))
-			break;
-		if (trf_has(trap->flags, TRF_GLYPH))
 			break;
 		trap = trap->next;
 	}
@@ -1166,11 +1164,7 @@ static bool do_cmd_disarm_aux(struct loc grid)
 	result = skill_check(source_player(), skill, difficulty, source_none());
 	if (result > 0) {
 		/* Success, always succeed with player trap */
-		if (trf_has(trap->flags, TRF_GLYPH)) {
-			msgt(MSG_DISARM, "You have scuffed the %s.", trap->kind->name);
-		} else {
-			msgt(MSG_DISARM, "You have disarmed the %s.", trap->kind->name);
-		}
+		msgt(MSG_DISARM, "You have disarmed the %s.", trap->kind->name);
 
 		/* Trap is gone */
 		square_destroy_trap(cave, grid);
@@ -1212,13 +1206,12 @@ void do_cmd_disarm(struct command *cmd)
 	err = cmd_get_arg_direction(cmd, "direction", &dir);
 	if (err || dir == DIR_UNKNOWN) {
 		struct loc grid1;
-		int n_traps, n_wards, n_chests;
+		int n_traps, n_chests;
 
 		n_traps = count_feats(&grid1, square_isdisarmabletrap, true);
-		n_wards = count_feats(&grid1, square_iswarded, true);
 		n_chests = count_chests(&grid1, CHEST_TRAPPED);
 
-		if (n_traps + n_wards + n_chests == 1) {
+		if (n_traps + n_chests == 1) {
 			dir = motion_dir(player->grid, grid1);
 			cmd_set_arg_direction(cmd, "direction", dir);
 		} else if (cmd_get_direction(cmd, "direction", &dir, true)) {
@@ -1495,7 +1488,7 @@ static void do_cmd_alter_aux(int dir)
 	} else if (square_iscloseddoor(cave, grid)) {
 		/* Bash closed doors */
 		more = do_cmd_bash_aux(grid);
-	} else if (square_isdisarmabletrap(cave, grid) || square_iswarded(cave, grid)) {
+	} else if (square_isdisarmabletrap(cave, grid)) {
 		/* Disarm traps */
 		more = do_cmd_disarm_aux(grid);
 	} else if (o_chest_trapped) {
@@ -1609,7 +1602,7 @@ static void player_land(struct player *p)
 	/* Set off traps */
 	if (square_issecrettrap(cave, p->grid)) {
 		disturb(player, false);
-		square_reveal_trap(cave, p->grid, true);
+		square_reveal_trap(cave, p->grid, false);
 		hit_trap(p->grid);
 	} else if (square_isdisarmabletrap(cave, p->grid)) {
 		disturb(player, false);
@@ -1691,6 +1684,7 @@ void do_cmd_leap(struct command *cmd)
 void move_player(int dir, bool disarm)
 {
 	struct loc grid = loc_sum(player->grid, ddgrid[dir]);
+	struct loc old_grid = player->grid;
 
 	int m_idx = square(cave, grid)->mon;
 	struct monster *mon = cave_monster(cave, m_idx);
@@ -1851,6 +1845,15 @@ void move_player(int dir, bool disarm)
 			/* Move player */
 			monster_swap(player->grid, grid);
 
+			/* Remark on stepping into or out of sunlight */
+			if ((square(cave, grid)->feat == FEAT_SUNLIGHT) &&
+				(square(cave, old_grid)->feat != FEAT_SUNLIGHT)) {
+				msg("You step into a patch of sunlight.");
+			} else if ((square(cave, grid)->feat != FEAT_SUNLIGHT) &&
+				(square(cave, old_grid)->feat == FEAT_SUNLIGHT)) {
+				msg("You step out of the sunlight.");
+			}
+
 			/* New location */
 			grid = player->grid;
 
@@ -1889,7 +1892,7 @@ void move_player(int dir, bool disarm)
 			/* Discover invisible traps, set off visible ones */
 			if (square_isplayertrap(cave, grid)) {
 				disturb(player, false);
-				square_reveal_trap(cave, grid, true);
+				square_reveal_trap(cave, grid, false);
 				hit_trap(grid);
 			} else if (square_ischasm(cave, grid)) {
 				player_fall_in_chasm(player);

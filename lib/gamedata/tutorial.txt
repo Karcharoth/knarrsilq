@@ -657,7 +657,7 @@ text: into the earth, to find the dark enemy Morgoth and to cut a
 text: Silmaril from his crown, so that its light might once again be free.
 text:{paragraphbreak}As with many other Roguelike games, Sil's graphics are
 text: represented by text: you are the {monster:<player>}, the
-text: {feature:closed door} is a door, the {object:note:tutorial note} is
+text: {feature:door} is a door, the {object:note:tutorial note} is
 text: a note and the {feature:granite wall} are walls. Try moving around with
 text: the keypad or arrow keys to reach the note. (You may need to press
 text: Numlock if your keypad doesn't work).

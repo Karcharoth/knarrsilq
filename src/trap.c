@@ -436,6 +436,14 @@ static enum parser_error parse_trap_msg_xtra(struct parser *p) {
     return PARSE_ERROR_NONE;
 }
 
+static enum parser_error parse_trap_msg_resist(struct parser *p) {
+    struct trap_kind *t = parser_priv(p);
+
+    if (!t) return PARSE_ERROR_MISSING_RECORD_HEADER;
+    t->msg_resist = string_append(t->msg_resist, parser_getstr(p, "text"));
+    return PARSE_ERROR_NONE;
+}
+
 static struct parser *init_parse_trap(void) {
     struct parser *p = parser_new();
     parser_setpriv(p, NULL);
@@ -462,6 +470,7 @@ static struct parser *init_parse_trap(void) {
 	parser_reg(p, "msg-good str text", parse_trap_msg_good);
 	parser_reg(p, "msg-bad str text", parse_trap_msg_bad);
 	parser_reg(p, "msg-xtra str text", parse_trap_msg_xtra);
+	parser_reg(p, "msg-resist str text", parse_trap_msg_resist);
     return p;
 }
 
@@ -520,6 +529,7 @@ static void cleanup_trap(void)
 		string_free(trap_info[i].msg_good);
 		string_free(trap_info[i].msg_bad);
 		string_free(trap_info[i].msg_xtra);
+		string_free(trap_info[i].msg_resist);
 		free_effect(trap_info[i].effect);
 		free_effect(trap_info[i].effect_xtra);
 	}
@@ -776,11 +786,29 @@ bool square_player_trap_allowed(struct chunk *c, struct loc grid)
 }
 
 /**
+ * Count the grids adjacent to a grid which are not walls, closed doors or
+ * rubble
+ */
+static int square_count_open_neighbours(struct chunk *c, struct loc grid)
+{
+	int d, count = 0;
+
+	for (d = 0; d < 8; d++) {
+		struct loc adj = loc_sum(grid, ddgrid_ddd[d]);
+		if (square_in_bounds(c, adj) && square_ispassable(c, adj)) count++;
+	}
+
+	return count;
+}
+
+/**
  * Instantiate a player trap
  */
-static int pick_trap(struct chunk *c, int feat, int trap_level)
+static int pick_trap(struct chunk *c, struct loc grid, int feat,
+		int trap_level)
 {
     int i, pick;
+	struct trap_kind *web = lookup_trap("web");
 	int *trap_probs = NULL;
 	int trap_prob_max = 0;
 
@@ -800,10 +828,17 @@ static int pick_trap(struct chunk *c, int feat, int trap_level)
 		if (!kind->rarity) continue;
 		if (!trf_has(kind->flags, TRF_TRAP)) continue;
 
-		/* Check depth conditions */
-		if (kind->min_depth > trap_level) continue;
-		if (kind->max_depth < trap_level) continue;
-		if (!trap_level && !trf_has(kind->flags, TRF_SURFACE)) continue;
+		/* Check depth conditions; surface traps ignore them at level 0 */
+		if (!trap_level) {
+			if (!trf_has(kind->flags, TRF_SURFACE)) continue;
+		} else {
+			if (kind->min_depth > trap_level) continue;
+			if (kind->max_depth < trap_level) continue;
+		}
+
+		/* Webs need at least two adjacent open grids */
+		if ((kind == web) && (square_count_open_neighbours(c, grid) < 2))
+			continue;
 
 		/* Floor? */
 		if (feat_is_floor(feat) && !trf_has(kind->flags, TRF_FLOOR))
@@ -859,7 +894,7 @@ void place_trap(struct chunk *c, struct loc grid, int t_idx, int trap_level)
 		/* Require the correct terrain */
 		if (!square_player_trap_allowed(c, grid)) return;
 
-		t_idx = pick_trap(c, square(c, grid)->feat, trap_level);
+		t_idx = pick_trap(c, grid, square(c, grid)->feat, trap_level);
 	}
 
 	/* Failure */
@@ -1003,11 +1038,11 @@ void hit_trap(struct loc grid)
 			if (trap->kind->msg_vis && !player->timed[TMD_BLIND])
 				msg("%s", trap->kind->msg_vis);
 
-			/* Affect stealth */
-			player->stealth_score += trap->kind->stealth;
-
 			effect = trap->kind->effect;
-			effect_do(effect, source_trap(trap), NULL, &ident, false, 0, NULL);
+			if (effect) {
+				effect_do(effect, source_trap(trap), NULL, &ident, false, 0,
+					NULL);
+			}
 
 			/* Trap may have gone or the player may be dead */
 			if (!square_trap(cave, grid) || player->is_dead) break;
@@ -1026,12 +1061,17 @@ void hit_trap(struct loc grid)
 			}
 		}
 
+		/* Affect stealth, whether saved or not */
+		player->stealth_score += trap->kind->stealth;
+
 		/* Some traps drop you a dungeon level */
 		if (trf_has(trap->kind->flags, TRF_DOWN)) {
 			int next = dungeon_get_next_level(player, player->depth, 1);
-			dungeon_change_level(player, next);
 			history_add(player, format("Fell through a %s", trap->kind->name),
 						HIST_FELL_DOWN_LEVEL);
+			player_falling_damage(player, false);
+			if (player->is_dead) return;
+			dungeon_change_level(player, next);
 			return;
 		}
 
@@ -1039,8 +1079,8 @@ void hit_trap(struct loc grid)
 		if (trf_has(trap->kind->flags, TRF_PIT))
 			monster_swap(player->grid, trap->grid);
 
-		/* Some traps disappear after activating */
-		if (trf_has(trap->kind->flags, TRF_ONETIME)) {
+		/* Some traps disappear after activating successfully */
+		if (trf_has(trap->kind->flags, TRF_ONETIME) && ident) {
 			square_destroy_trap(cave, grid);
 			square_unmark(cave, grid);
 		}

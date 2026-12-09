@@ -106,7 +106,7 @@
 # 0x00 --> <darkness>
 
 code:NONE
-name:unknown grid
+name:unknown square
 graphics: :w
 priority:2
 
@@ -124,7 +124,7 @@ desc: hold traps or items.  Does not break line of sight.
 # # 0x20 --> locked door (power 0) -- aka a normal door
 
 code:CLOSED
-name:closed door
+name:door
 graphics:+:U
 priority:17
 flags:DOOR_ANY | DOOR_CLOSED | INTERESTING | NO_SCENT

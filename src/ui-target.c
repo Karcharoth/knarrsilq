@@ -655,7 +655,7 @@ static bool aux_trap(struct chunk *c, struct player *p,
 	auxst->boring = false;
 
 	/* Pick proper indefinite article */
-	lphrase3 = (is_a_vowel(trap->kind->desc[0])) ? "an " : "a ";
+	lphrase3 = (is_a_vowel(trap->kind->name[0])) ? "an " : "a ";
 
 	/* Interact */
 	while (1) {
@@ -677,7 +677,7 @@ static bool aux_trap(struct chunk *c, struct player *p,
 				auxst->phrase1,
 				auxst->phrase2,
 				lphrase3,
-				trap->kind->desc,
+				trap->kind->name,
 				auxst->coord_desc);
 		}
 

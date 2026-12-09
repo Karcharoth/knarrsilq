@@ -931,7 +931,8 @@ static bool drop_find_grid(const struct player *p, struct chunk *c,
 			if ((dist > 17) ||
 				!square_in_bounds_fully(c, try) ||
 				!los(c, start, try) ||
-				!square_isfloor(c, try) ||
+				!(square_isfloor(c, try) ||
+				  (square(c, try)->feat == FEAT_SUNLIGHT)) ||
 				square_istrap(c, try))
 				continue;
 

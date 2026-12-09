@@ -47,6 +47,8 @@
 #    If there is no saving throw, or it fails, then these effects are
 #    triggered.
 
+# msg-resist: message when the player resists a timed effect
+#
 # msg-xtra: extra effect message
 # effect-xtra: extra effect : ? subtype : ? radius : ? extra parameter
 # dice-xtra: dice string for extra effect
@@ -91,10 +93,8 @@ graphics:^:w
 rarity:2
 min-depth:5
 max-depth:18
-power:6
+power:1
 flags:TRAP | FLOOR | DOWN
-effect:DAMAGE
-dice:3d4
 desc:It looks like floor, but step incautiously and you will fall through.
 msg:The floor crumbles beneath you!
 msg2:You fall through...
@@ -156,16 +156,17 @@ effect:NOISE:PLAYER
 dice:10
 desc:A trap that releases gas to confuse you.
 msg:A vapor fills the air and you feel yourself becoming lightheaded.
+msg-resist:You resist the effects!
 
 # alarm
 
-name:alarm:bell
+name:alarm trap:bell
 graphics:^:R
 rarity:1
 min-depth:0
 max-depth:20
 power:2
-flags:TRAP | FLOOR
+flags:TRAP | FLOOR | SURFACE
 effect:NOISE:PLAYER
 dice:-20
 desc:A trap that wakes nearby monsters.
@@ -181,22 +182,23 @@ min-depth:1
 max-depth:20
 power:4
 flags:TRAP | FLOOR
-effect:TIMED_INC:BLIND
+effect:TIMED_INC:BLIND:0:1
 dice:5d4
 effect:NOISE:PLAYER
 dice:5
 desc:A trap that can blind you.
 msg-vis:There is a searing flash of light!
+msg-resist:Your vision quickly clears.
 
 # caltrop
 
-name:caltrop trap:caltrops
+name:caltrop field:caltrops
 graphics:^:r
 rarity:1
 min-depth:0
 max-depth:20
 power:1
-flags:TRAP | FLOOR | SAVE_SKILL
+flags:TRAP | FLOOR | SAVE_SKILL | SURFACE
 effect:DAMAGE
 dice:1d4
 effect:TIMED_INC_CHECK:SLOW
@@ -241,7 +243,7 @@ msg-xtra:A spider descends from the gloom.
 
 # dungeon alter -- rock fall
 
-name:ancient mechanism:deadfall trap
+name:deadfall trap:deadfall trap
 graphics:^:U
 rarity:1
 min-depth:14
@@ -260,8 +262,8 @@ name:discoloured spot:acid trap
 graphics:^:u
 rarity:1
 min-depth:1
-max-depth:0
-power:5
+max-depth:20
+power:1
 flags:TRAP | FLOOR
 effect:SPOT:ACID:0
 dice:4d4

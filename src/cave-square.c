@@ -1188,6 +1188,9 @@ void square_destroy_door(struct chunk *c, struct loc grid) {
 void square_destroy_trap(struct chunk *c, struct loc grid)
 {
 	square_remove_all_traps(c, grid);
+
+	/* A pit lasts only as long as its trap */
+	if (square_ispit(c, grid)) square_set_feat(c, grid, FEAT_FLOOR);
 }
 
 void square_tunnel_wall(struct chunk *c, struct loc grid)

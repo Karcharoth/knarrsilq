@@ -58,6 +58,7 @@ struct trap_kind
 	char *msg_good;				/**< Message on saving */
 	char *msg_bad;				/**< Message on failing to save */
 	char *msg_xtra;				/**< Message on getting an extra effect */
+	char *msg_resist;			/**< Message on resisting a timed effect */
 
 	struct trap_kind *next;
 	int tidx;					/**< Trap kind index */

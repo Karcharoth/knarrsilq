@@ -172,9 +172,7 @@ bool effect_handler_DAMAGE(effect_handler_context_t *context)
 		}
 
 		case SRC_TRAP: {
-			struct trap *trap = context->origin.which.trap;
-			const char *article = is_a_vowel(trap->kind->desc[0]) ? "an " : "a ";
-			strnfmt(killer, sizeof(killer), "%s%s", article, trap->kind->desc);
+			my_strcpy(killer, "a trap", sizeof(killer));
 			break;
 		}
 
@@ -215,22 +213,31 @@ bool effect_handler_DART(effect_handler_context_t *context)
 {
 	int dam = effect_calculate_value(context);
 	int prt = protection_roll(player, PROJ_HURT, false, RANDOMISE);
-	char *name;
+	int flag = sustain_flag(context->subtype);
+	struct obj_property *prop = lookup_obj_property(OBJ_PROPERTY_STAT,
+		context->subtype);
 
 	assert(context->origin.what == SRC_TRAP);
-	name = context->origin.which.trap->kind->name;
 	if (check_hit(context->radius, true, context->origin)) {
 		if (dam > prt) {
 			msg("A small dart hits you!");
 
 			/* Do a tiny amount of damage */
-			take_hit(player, context->other, name);
+			take_hit(player, context->other, "a trap");
 			event_signal_combat_damage(EVENT_COMBAT_DAMAGE, context->value.dice,
 									   context->value.sides, prt + 1, -1, -1,
 									   prt, 100, PROJ_HURT, false);
 
-			/* Reduce the stat */
-			player_stat_dec(player, context->subtype);
+			/* Reduce the stat, unless saved or sustained */
+			if (player_saving_throw(player, NULL,
+					player->state.flags[flag])) {
+				msg("You feel %s for a moment, but it passes.",
+					prop->neg_adj);
+				ident_flag(player, flag);
+			} else {
+				player_stat_dec(player, context->subtype);
+				msgt(MSG_DRAIN_STAT, "You feel %s.", prop->neg_adj);
+			}
 		} else {
 			msg("A small dart hits you, but is deflected by your armour.");
 
@@ -346,8 +353,9 @@ bool effect_handler_DEADFALL(effect_handler_context_t *context)
 		/* Get the location */
 		struct loc grid = loc_sum(pgrid, ddgrid_ddd[i]);
 
-		/* Skip non-empty grids - allow pushing into traps and webs */
-		if (!square_isopen(cave, grid)) continue;
+		/* Skip walls, closed doors, rubble, chasms and monsters */
+		if (!square_ispassable(cave, grid) || square_ischasm(cave, grid) ||
+			square(cave, grid)->mon) continue;
 
 		/* Count "safe" grids, apply the randomizer */
 		if ((++safe_grids > 1) && (randint0(safe_grids) != 0)) continue;
@@ -363,7 +371,7 @@ bool effect_handler_DEADFALL(effect_handler_context_t *context)
 		dam = damroll(6, 8);
 
 		/* Protection */
-		prt = protection_roll(player, PROJ_HURT, false, false);
+		prt = protection_roll(player, PROJ_HURT, false, RANDOMISE);
 		net_dam = (dam - prt > 0) ? (dam - prt) : 0;
 
 		event_signal_combat_attack(EVENT_COMBAT_ATTACK, source_none(),
@@ -381,7 +389,7 @@ bool effect_handler_DEADFALL(effect_handler_context_t *context)
 			dam = damroll(4, 8);
 
 			/* Protection */
-			prt = protection_roll(player, PROJ_HURT, false, false);
+			prt = protection_roll(player, PROJ_HURT, false, RANDOMISE);
 
 			event_signal_combat_damage(EVENT_COMBAT_DAMAGE, 4, 8, dam, -1, -1,
 									   prt, 100, PROJ_HURT, false);
@@ -398,7 +406,7 @@ bool effect_handler_DEADFALL(effect_handler_context_t *context)
 	}
 
 	/* Take the damage */
-	take_hit(player, net_dam, "a deadfall");
+	take_hit(player, net_dam, "a trap");
 			
 	/* Drop rubble */
 	square_set_feat(cave, pgrid, FEAT_RUBBLE);
