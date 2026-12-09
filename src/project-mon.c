@@ -59,6 +59,7 @@ typedef struct project_monster_handler_context_s {
 	enum mon_messages hurt_msg;
 	enum mon_messages die_msg;
 	int mon_timed[MON_TMD_MAX];
+	int do_sleep;
 } project_monster_handler_context_t;
 typedef void (*project_monster_handler_f)(project_monster_handler_context_t *);
 
@@ -294,7 +295,7 @@ static void project_monster_handler_SLEEP(project_monster_handler_context_t *con
 	result = project_monster_skill_check(context, RF_NO_SLEEP);
 	if (result > 0) {
 		if (context->seen) context->obvious = true;
-		set_alertness(context->mon, context->mon->alertness - (result + 5));
+		context->do_sleep = result + 5;
 	} else {
 		context->hurt_msg = MON_MSG_UNAFFECTED;
 		context->obvious = false;
@@ -485,6 +486,11 @@ static bool project_m_monster_attack(project_monster_handler_context_t *context,
 			/* Pain message */
 			message_pain(mon, dam);
 		}
+
+		/* Sleep comes after the alert */
+		if (context->do_sleep) {
+			set_alertness(mon, mon->alertness - context->do_sleep);
+		}
 	}
 
 	return mon_died;
@@ -539,6 +545,11 @@ static bool project_m_player_attack(project_monster_handler_context_t *context)
 			}
 		} else if (dam > 0) {
 			message_pain(mon, dam);
+		}
+
+		/* Sleep comes after any alert */
+		if (context->do_sleep) {
+			set_alertness(mon, mon->alertness - context->do_sleep);
 		}
 	}
 
@@ -676,6 +687,7 @@ void project_m(struct source origin, int r, struct loc grid, int dd, int ds,
 		MON_MSG_NONE, /* hurt_msg */
 		MON_MSG_DIE, /* die_msg */
 		{ 0, 0, 0, 0 },
+		0, /* do_sleep */
 	};
 
 	*did_hit = false;

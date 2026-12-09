@@ -59,8 +59,6 @@ static int test_missing_record_header0(void *state) {
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
 	r = parser_parse(p, "obvious:1");
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
-	r = parser_parse(p, "wake:1");
-	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
 	r = parser_parse(p, "color:Slate");
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
 	ok;
@@ -85,7 +83,6 @@ static int test_code0(void *state)
 	eq(proj->damaging, false);
 	eq(proj->evade, false);
 	eq(proj->obvious, false);
-	eq(proj->wake, false);
 	eq(proj->color, 0);
 	ok;
 }
@@ -250,26 +247,6 @@ static int test_obvious0(void *state) {
 	ok;
 }
 
-static int test_wake0(void *state) {
-	struct parser *p = (struct parser*) state;
-	enum parser_error r = parser_parse(p, "wake:1");
-	struct projection *proj;
-
-	eq(r, PARSE_ERROR_NONE);
-	proj = (struct projection*) parser_priv(p);
-	notnull(proj);
-	eq(proj->wake, true);
-	r = parser_parse(p, "wake:0");
-	eq(r, PARSE_ERROR_NONE);
-	eq(proj->wake, false);
-	proj->wake = true;
-	/* Non-zero values other than one are false. */
-	r = parser_parse(p, "wake:7");
-	eq(r, PARSE_ERROR_NONE);
-	eq(proj->wake, false);
-	ok;
-}
-
 static int test_color0(void *state) {
 	struct parser *p = (struct parser*) state;
 	enum parser_error r = parser_parse(p, "color:u");
@@ -300,7 +277,6 @@ static int test_combined0(void *state) {
 		"msgt:BR_FIRE",
 		"damaging:1",
 		"obvious:1",
-		"wake:1",
 		"color:red"
 	};
 	struct parser *p = (struct parser*) state;
@@ -329,7 +305,6 @@ static int test_combined0(void *state) {
 	eq(proj->damaging, true);
 	eq(proj->evade, false);
 	eq(proj->obvious, true);
-	eq(proj->wake, true);
 	eq(proj->color, COLOUR_RED);
 	ok;
 }
@@ -361,7 +336,6 @@ struct test tests[] = {
 	{ "damaging0", test_damaging0 },
 	{ "evade0", test_evade0 },
 	{ "obvious0", test_obvious0 },
-	{ "wake0", test_wake0 },
 	{ "color0", test_color0 },
 	{ "combined0", test_combined0 },
 	{ "code_mismatch0", test_code_mismatch0 },

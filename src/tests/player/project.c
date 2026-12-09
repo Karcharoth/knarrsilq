@@ -129,22 +129,25 @@ static int test_monster_stun(void *state) {
 	ok;
 }
 
-/* Confusion adds up, to at most 200 (spells1.c:2858-2861, D-73) */
+/* Confusion adds up, to at most 200 (spells1.c:2858-2861, D-73): a
+ * success on an already confused monster adds at least 11, which a
+ * maximum of old and new at this difficulty could not give */
 static int test_monster_confusion(void *state) {
 	struct loc grid = loc_sum(start, loc(2, 0));
 	struct monster *mon = t_add_monster(cave, grid, "Easterling warrior");
 	bool hit, obvious;
-	int first;
+	int i;
 
 	require(mon);
 	mon->hp = mon->maxhp = 30000;
-	project_m(source_player(), 0, grid, 0, 0, 60, PROJ_CONFUSION, 0, &hit,
-		&obvious);
-	first = mon->m_timed[MON_TMD_CONF];
-	require(first > 10);
-	project_m(source_player(), 0, grid, 0, 0, 60, PROJ_CONFUSION, 0, &hit,
-		&obvious);
-	require(mon->m_timed[MON_TMD_CONF] > first);
+	for (i = 0; i < 50; i++) {
+		mon->m_timed[MON_TMD_CONF] = 150;
+		project_m(source_player(), 0, grid, 0, 0, 20, PROJ_CONFUSION, 0,
+			&hit, &obvious);
+		if (mon->m_timed[MON_TMD_CONF] != 150) break;
+	}
+	require(i < 50);
+	require(mon->m_timed[MON_TMD_CONF] >= 161);
 	require(mon->m_timed[MON_TMD_CONF] <= 200);
 	delete_monster(cave, grid);
 	ok;

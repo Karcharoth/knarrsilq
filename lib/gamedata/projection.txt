@@ -22,7 +22,6 @@
 # damaging: 0/1
 # evade: 0/1
 # obvious: 0/1
-# wake: 0/1
 # color: color
 
 # 'code' is the computer code for this projection used by the game.  For
@@ -73,11 +72,6 @@
 # to the player.  Use 1 if it is; any other non-negative integer value (best
 # to use 0) indicates that it is not obvious.
 
-# 'wake' indicates whether the projection will automatically wake affected
-# monsters.  Use 1 if it will wake; any other non-negative integer value (best
-# to use 0) indicates that the projection is not forced to wake an affected
-# monster.
-
 # 'color' is the colour of the projection.  You may use the one letter code
 # for the color or the full color name (case insensitive).
 
@@ -90,7 +84,6 @@ blind-desc:acid
 msgt:BR_ACID
 damaging:1
 obvious:1
-wake:1
 color:Slate
 
 code:FIRE
@@ -102,7 +95,6 @@ blind-desc:fire
 msgt:BR_FIRE
 damaging:1
 obvious:1
-wake:1
 color:Red
 
 code:COLD
@@ -114,7 +106,6 @@ blind-desc:cold
 msgt:BR_FROST
 damaging:1
 obvious:1
-wake:1
 color:White
 
 code:POIS
@@ -125,7 +116,6 @@ player-desc:poison gas
 blind-desc:poison
 msgt:BR_GAS
 obvious:1
-wake:1
 color:Green
 
 code:DARK
@@ -137,7 +127,6 @@ blind-desc:something
 msgt:BR_DARK
 damaging:1
 obvious:1
-wake:1
 color:Light Dark
 
 code:NOTHING
@@ -156,7 +145,6 @@ msgt:GENERIC
 damaging:1
 evade:1
 obvious:1
-wake:1
 color:White
 
 code:BOULDER
@@ -169,7 +157,6 @@ msgt:GENERIC
 damaging:1
 evade:1
 obvious:1
-wake:1
 color:White
 
 code:SOUND
@@ -180,7 +167,6 @@ player-desc:sound
 blind-desc:a cacophony of sound
 msgt:BR_SOUND
 obvious:1
-wake:1
 color:Yellow
 
 code:FORCE
@@ -191,7 +177,6 @@ player-desc:force
 blind-desc:something hard
 msgt:BR_FORCE
 obvious:1
-wake:1
 color:Umber
 
 code:LIGHT
@@ -202,7 +187,6 @@ player-desc:light
 blind-desc:something
 msgt:BR_LIGHT
 obvious:1
-wake:0
 color:Orange
 
 code:KILL_WALL
@@ -224,7 +208,6 @@ type:monster
 desc:hastes monsters
 blind-desc:something
 obvious:1
-wake:0
 color:White
 
 code:SLOW
@@ -232,7 +215,6 @@ type:monster
 desc:attempts to slow monsters
 blind-desc:something
 obvious:1
-wake:0
 color:White
 
 code:CONFUSION

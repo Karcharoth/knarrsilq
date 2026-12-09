@@ -175,11 +175,17 @@ static void project_player_handler_ACID(project_player_handler_context_t *contex
 
 static void project_player_handler_SOUND(project_player_handler_context_t *context)
 {
-	/* Stun */
-	if (!player_inc_timed(player, TMD_STUN, context->dam, true, true,
-			true)) {
+	int resistance = player->state.flags[OF_PROT_STUN];
+
+	/* Resistance and a saving throw against the source protect */
+	if (resistance) ident_flag(player, OF_PROT_STUN);
+	if (player_saving_throw(player, context->mon, resistance)) {
 		msg("You are unfazed.");
-	}}
+	} else {
+		(void)player_inc_timed(player, TMD_STUN, context->dam, true, true,
+			false);
+	}
+}
 
 static void project_player_handler_FORCE(project_player_handler_context_t *context)
 {

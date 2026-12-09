@@ -36,7 +36,6 @@ struct projection {
 	bool damaging;
 	bool evade;
 	bool obvious;
-	bool wake;
 	int color;
 	struct projection *next;
 };

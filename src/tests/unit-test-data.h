@@ -775,7 +775,6 @@ static struct projection TEST_DATA test_projections[4] = {
 		.damaging = true,
 		.evade = false,
 		.obvious = true,
-		.wake = true,
 		.color = 2,
 		.next = NULL
 	},
@@ -790,7 +789,6 @@ static struct projection TEST_DATA test_projections[4] = {
 		.damaging = true,
 		.evade = false,
 		.obvious = true,
-		.wake = true,
 		.color = 6,
 		.next = NULL
 	},
@@ -805,7 +803,6 @@ static struct projection TEST_DATA test_projections[4] = {
 		.damaging = true,
 		.evade = false,
 		.obvious = true,
-		.wake = true,
 		.color = 4,
 		.next = NULL
 	},
@@ -820,7 +817,6 @@ static struct projection TEST_DATA test_projections[4] = {
 		.damaging = true,
 		.evade = false,
 		.obvious = true,
-		.wake = true,
 		.color = 1,
 		.next = NULL
 	}

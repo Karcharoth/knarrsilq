@@ -639,6 +639,11 @@ bool project(struct source origin, int rad, struct loc finish,
 	/* Flush any pending output */
 	handle_stuff(player);
 
+	/* Some projection types always affect walls */
+	if ((typ == PROJ_KILL_WALL) || (typ == PROJ_KILL_DOOR)) {
+		flg |= (PROJECT_WALL);
+	}
+
 	/* No projection path - jump to target */
 	if (flg & PROJECT_JUMP) {
 		start = finish;
@@ -779,15 +784,10 @@ bool project(struct source origin, int rad, struct loc finish,
 			if (rad > 20)
 				rad = 20;
 
-			/* Ensure legal access into get_angle_to_grid table */
-			if (num_path_grids < 21)
-				i = num_path_grids - 1;
-			else
-				i = 20;
-
-			/* Reorient the grid forming the end of the arc's centerline. */
-			n1y = path_grid[i].y - centre.y + 20;
-			n1x = path_grid[i].x - centre.x + 20;
+			/* Reorient the target, which ends the arc's centerline,
+			 * within the get_angle_to_grid table */
+			n1y = MAX(0, MIN(finish.y - centre.y + 20, 40));
+			n1x = MAX(0, MIN(finish.x - centre.x + 20, 40));
 		}
 		/*
 		 * In all cases, the dimension of dam_at_dist limits the
@@ -830,7 +830,7 @@ bool project(struct source origin, int rad, struct loc finish,
 					 * a grid visible from the explosion centre.
 					 * All explosions can affect one layer of terrain which is
 					 * passable but not projectable */
-					if ((flg & (PROJECT_THRU)) ||
+					if ((flg & (PROJECT_THRU)) || (flg & (PROJECT_WALL)) ||
 						square_ispassable(cave, grid)) {
 						/* If this is a wall grid, ... */
 						if (!square_isprojectable(cave, grid)) {
