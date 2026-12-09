@@ -75,7 +75,7 @@ static void project_monster_resist_element(project_monster_handler_context_t *co
 {
 	if (context->seen) rf_on(context->lore->flags, flag);
 	if (rf_has(context->mon->race->flags, flag)) {
-		context->hurt_msg = MON_MSG_RESIST_A_LOT;
+		context->hurt_msg = MON_MSG_RESIST;
 		context->dam = 0;
 	}
 }
@@ -101,10 +101,10 @@ static void project_monster_hurt_immune(project_monster_handler_context_t *conte
 	}
 
 	if (rf_has(context->mon->race->flags, imm_flag)) {
-		context->hurt_msg = MON_MSG_RESIST_A_LOT;
+		context->hurt_msg = MON_MSG_RESIST;
 		context->dam = 0;
 	}
-	else if (rf_has(context->mon->race->flags, hurt_flag)) {
+	if (rf_has(context->mon->race->flags, hurt_flag)) {
 		context->hurt_msg = hurt_msg;
 		context->die_msg = die_msg;
 		context->dam *= hurt_factor;
@@ -133,10 +133,11 @@ static void project_monster_hurt_only(project_monster_handler_context_t *context
 			context->hurt_msg = hurt_msg;
 			context->die_msg = die_msg;
 		} else {
-			context->hurt_msg = MON_MSG_RESIST_A_LOT;
+			context->hurt_msg = MON_MSG_RESIST_STRONGLY;
 			context->dam = 0;
 		}
 	} else {
+		context->alert = false;
 		context->dam = 0;
 	}
 }
@@ -171,7 +172,7 @@ static void project_monster_breath(project_monster_handler_context_t *context, i
 static int project_monster_skill_check(project_monster_handler_context_t *context, int flag)
 {
 	int resistance = monster_skill(context->mon, SKILL_WILL);
-	int dif = context->dif - context->r; 
+	int dif = context->dif - distance(player->grid, context->grid);
 	if (rf_has(context->mon->race->flags, flag)) resistance += 100;
 	return skill_check(context->origin, dif, resistance,
 					   source_monster(context->mon->midx));
@@ -180,13 +181,13 @@ static int project_monster_skill_check(project_monster_handler_context_t *contex
 /* Fire damage */
 static void project_monster_handler_FIRE(project_monster_handler_context_t *context)
 {
-	project_monster_hurt_immune(context, RF_HURT_FIRE, RF_RES_FIRE, 2, MON_MSG_CATCH_FIRE, MON_MSG_DISINTEGRATES);
+	project_monster_hurt_immune(context, RF_HURT_FIRE, RF_RES_FIRE, 2, MON_MSG_BADLY_HURT, context->die_msg);
 }
 
 /* Cold */
 static void project_monster_handler_COLD(project_monster_handler_context_t *context)
 {
-	project_monster_hurt_immune(context, RF_HURT_COLD, RF_RES_COLD, 2, MON_MSG_BADLY_FROZEN, MON_MSG_FREEZE_SHATTER);
+	project_monster_hurt_immune(context, RF_HURT_COLD, RF_RES_COLD, 2, MON_MSG_BADLY_HURT, context->die_msg);
 }
 
 /* Poison */
@@ -202,7 +203,7 @@ static void project_monster_handler_DARK(project_monster_handler_context_t *cont
 	if (rf_has(context->mon->race->flags, RF_UNDEAD) ||
 		context->mon->race->light < 0) {
 		context->dam = 0;
-		context->hurt_msg = MON_MSG_RESIST_A_LOT;
+		context->hurt_msg = MON_MSG_RESIST;
 	}
 }
 
@@ -230,7 +231,17 @@ static void project_monster_handler_ACID(project_monster_handler_context_t *cont
 /* Sound -- Sound breathers resist */
 static void project_monster_handler_SOUND(project_monster_handler_context_t *context)
 {
-	context->mon_timed[MON_TMD_STUN] = context->dam;
+	struct monster *mon = context->mon;
+
+	context->obvious = true;
+	if (rf_has(mon->race->flags, RF_NO_STUN)) {
+		if (context->seen) rf_on(context->lore->flags, RF_NO_STUN);
+		context->hurt_msg = MON_MSG_UNAFFECTED;
+	} else if (context->dam > 0) {
+		context->hurt_msg = mon->m_timed[MON_TMD_STUN] ?
+			MON_MSG_MORE_DAZED : MON_MSG_DAZED;
+		mon_add_stun(mon, context->dam);
+	}
 	context->dam = 0;
 }
 
@@ -258,8 +269,10 @@ static void project_monster_handler_LIGHT(project_monster_handler_context_t *con
 {
 	if (context->seen) rf_on(context->lore->flags, RF_HURT_LIGHT);
 
-	if (rf_has(context->mon->race->flags, RF_HURT_LIGHT)) {
-		context->mon_timed[MON_TMD_STUN] = context->dam;
+	/* Only grids in view are lit */
+	if (square_isview(cave, context->grid) &&
+		rf_has(context->mon->race->flags, RF_HURT_LIGHT)) {
+		if (context->dam > 0) mon_add_stun(context->mon, context->dam);
 		context->hurt_msg = MON_MSG_CRINGE_LIGHT;
 	}
 	context->alert = false;
@@ -276,7 +289,9 @@ static void project_monster_handler_KILL_WALL(project_monster_handler_context_t 
 /* Sleep */
 static void project_monster_handler_SLEEP(project_monster_handler_context_t *context)
 {
-	int result = project_monster_skill_check(context, RF_NO_SLEEP);
+	int result;
+	context->dif += 10;
+	result = project_monster_skill_check(context, RF_NO_SLEEP);
 	if (result > 0) {
 		if (context->seen) context->obvious = true;
 		set_alertness(context->mon, context->mon->alertness - (result + 5));
@@ -341,11 +356,14 @@ static void project_monster_handler_CONFUSION(project_monster_handler_context_t 
 static void project_monster_handler_FEAR(project_monster_handler_context_t *context)
 {
 	int result;
-	context->dif += 5;
+	context->dif += 10;
 	result = project_monster_skill_check(context, RF_NO_FEAR);
 	if (result > 0) {
 		if (context->seen) context->obvious = true;
 		context->mon->tmp_morale -= result * 20;
+		if (context->origin.what != SRC_MONSTER) {
+			context->hurt_msg = MON_MSG_COWER;
+		}
 	} else {
 		context->alert = false;
 		context->hurt_msg = MON_MSG_UNAFFECTED;
@@ -506,6 +524,8 @@ static bool project_m_player_attack(project_monster_handler_context_t *context)
 	 * is not woken or released from holding */
 	if (dam) {
 		mon_died = mon_take_hit(mon, player, dam, "");
+	} else if (context->alert) {
+		make_alert(mon, 0);
 	}
 
 	/* If the monster didn't die, provide additional messages about how it was
@@ -702,10 +722,6 @@ void project_m(struct source origin, int r, struct loc grid, int dd, int ds,
 	/* Silent projections describe no effects */
 	if (flg & PROJECT_SILENT)
 		context.hurt_msg = MON_MSG_NONE;
-
-	/* Wake monster if required */
-	if (projections[typ].wake)
-		make_alert(mon, 0);
 
 	/* Absolutely no effect */
 	if (context.skipped) return;

@@ -891,6 +891,7 @@ defence:0:0d0
 alloc:1:1
 alloc:3:1
 flags:NO_SMITHING | EASY_KNOW | BURNS_OUT
+flags:HATES_FIRE
 desc:You can equip it as a light source with a radius of 1 square.
 desc: It may also be used to fuel another wooden torch, up to a
 desc: maximum of 3,000 turns of light.
@@ -981,6 +982,7 @@ defence:0:0d0
 alloc:3:4
 alloc:6:2
 flags:NO_SMITHING | EASY_KNOW | BURNS_OUT
+flags:HATES_FIRE
 desc:The wood of the mallorn burns bright but briefly.
 desc: You can equip it as a light source with a radius of 3 squares.
 desc: It may also be used to fuel another wooden torch, up to a

@@ -898,19 +898,6 @@ void calc_bonuses(struct player *p, struct player_state *state, bool known_only,
 		state->skill_equip_mod[SKILL_EVASION] += weapon->evn;
 	}
 
-	/* Deal with vulnerabilities and dark resistance */
-	for (i = 0; i < ELEM_MAX; i++) {
-		/* Represent overall vulnerabilities as negatives of the normal range */
-		if (state->el_info[i].res_level < 1) {
-			state->el_info[i].res_level -= 2;
-		}
-
-		/* Dark resistance depends only on the brightness of the player grid */
-		if ((i == ELEM_DARK) && character_dungeon) {
-			state->el_info[i].res_level = square_light(cave, p->grid);
-		}
-	}
-
 	/* Ability stat boosts */
 	state->stat_misc_mod[STAT_STR] += stat_ability_bonus(p, "Strength");
 	state->stat_misc_mod[STAT_DEX] += stat_ability_bonus(p, "Dexterity");
@@ -950,6 +937,24 @@ void calc_bonuses(struct player *p, struct player_state *state, bool known_only,
 	}
 	if (player_active_ability(p, "Poison Resistance")) {
 		state->el_info[ELEM_POIS].res_level += 1;
+	}
+
+	/* Temporary resistances add one */
+	if (p->timed[TMD_OPP_FIRE]) state->el_info[ELEM_FIRE].res_level++;
+	if (p->timed[TMD_OPP_COLD]) state->el_info[ELEM_COLD].res_level++;
+	if (p->timed[TMD_OPP_POIS]) state->el_info[ELEM_POIS].res_level++;
+
+	/* Deal with vulnerabilities and dark resistance */
+	for (i = 0; i < ELEM_MAX; i++) {
+		/* Represent overall vulnerabilities as negatives of the normal range */
+		if (state->el_info[i].res_level < 1) {
+			state->el_info[i].res_level -= 2;
+		}
+
+		/* Dark resistance depends only on the brightness of the player grid */
+		if ((i == ELEM_DARK) && character_dungeon) {
+			state->el_info[i].res_level = square_light(cave, p->grid);
+		}
 	}
 
 	/* Timed effects */

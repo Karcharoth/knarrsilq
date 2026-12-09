@@ -20,14 +20,14 @@ name:note:Note~
 graphics:Light Slate
 break:5
 # max-stack:1
-flags:HATES_ACID | HATES_FIRE
+flags:HATES_FIRE
 flags:EASY_KNOW
 
 name:skeleton:Skeleton~
 graphics:White
 break:5
 # max-stack:1
-flags:HATES_ACID | HATES_FIRE
+flags:HATES_ACID
 flags:EASY_KNOW
 
 name:metal:Metal~
@@ -326,7 +326,6 @@ name:light:Light~
 graphics:yellow
 break:20
 # max-stack:10
-flags:HATES_FIRE
 smith-values:GRA[1]
 smith-values:PERCEPTION[1] | WILL[1]
 smith-flags:SUST_GRA

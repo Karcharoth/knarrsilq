@@ -43,6 +43,7 @@ typedef struct project_player_handler_context_s {
 	int ds;
 	int dam;
 	const int type;
+	int raw_dam;
 } project_player_handler_context_t;
 
 /**
@@ -54,28 +55,49 @@ typedef struct project_player_handler_context_s {
  * damage dice
  * \param type is the attack type we are checking.
  */
+static int adjust_dam_aux(struct player *p, int dd, int ds, int type,
+		int *raw_dam);
+
 int adjust_dam(struct player *p, int dd, int ds, int type)
 {
-	int prt = protection_roll(p, type, false, RANDOMISE);
+	int raw_dam;
+
+	return adjust_dam_aux(p, dd, ds, type, &raw_dam);
+}
+
+/**
+ * As adjust_dam(), also giving the unadjusted roll in raw_dam
+ */
+static int adjust_dam_aux(struct player *p, int dd, int ds, int type,
+		int *raw_dam)
+{
+	int prt = (type == PROJ_ACID) ? 0 :
+		protection_roll(p, type, false, RANDOMISE);
 	int dam = damroll(dd, ds);
 	int resist = 1;
 	int net_dam;
 
 	/* If an actual player exists, get their actual resist */
 	if (p && p->race) {
-		resist = type < ELEM_MAX ? p->state.el_info[type].res_level : 0;
-		/* Hack for acid */
-		if (!type) resist = 1;
-		if (resist < 1) resist -= 2;
+		if (type == PROJ_DARK) {
+			/* Dark resistance is the light of the player's grid now */
+			resist = cave ? square_light(cave, p->grid) : 1;
+			if (resist < 1) resist = 1;
+		} else if ((type == PROJ_FIRE) || (type == PROJ_COLD) ||
+				   (type == PROJ_POIS)) {
+			/* Already includes vulnerability */
+			resist = p->state.el_info[type].res_level;
+		}
 	}
 
 	/* Get the actual damage */
-	net_dam = dam / resist;
+	net_dam = (resist > 0) ? dam / resist : dam * (-resist);
 	net_dam = net_dam > prt ? net_dam - prt : 0;
 
 	event_signal_combat_damage(EVENT_COMBAT_DAMAGE, dd, ds, dam, -1, -1, prt,
 							   100, type, false);
 
+	*raw_dam = dam;
 	return net_dam;
 }
 
@@ -86,20 +108,29 @@ int adjust_dam(struct player *p, int dd, int ds, int type)
 
 typedef void (*project_player_handler_f)(project_player_handler_context_t *);
 
+/**
+ * Percentage chance of inventory damage from an elemental attack, which
+ * depends on the unresisted damage roll
+ */
+static int inven_damage_chance(int raw_dam)
+{
+	return (raw_dam < 10) ? 1 : (raw_dam < 20) ? 2 : 3;
+}
+
 static void project_player_handler_FIRE(project_player_handler_context_t *context)
 {
-	inven_damage(player, PROJ_FIRE, MIN(context->dam / 10, 3), 1);
-	if (context->dam > 0) {
-		ident_element(player, ELEM_FIRE);
-	}
+	if (context->dam <= 0) return;
+	inven_damage(player, PROJ_FIRE, inven_damage_chance(context->raw_dam),
+		player->state.el_info[ELEM_FIRE].res_level);
+	ident_element(player, ELEM_FIRE);
 }
 
 static void project_player_handler_COLD(project_player_handler_context_t *context)
 {
-	inven_damage(player, PROJ_FIRE, MIN(context->dam / 10, 3), 1);
-	if (context->dam > 0) {
-		ident_element(player, ELEM_COLD);
-	}
+	if (context->dam <= 0) return;
+	inven_damage(player, PROJ_COLD, inven_damage_chance(context->raw_dam),
+		player->state.el_info[ELEM_COLD].res_level);
+	ident_element(player, ELEM_COLD);
 }
 
 static void project_player_handler_POIS(project_player_handler_context_t *context)
@@ -137,9 +168,8 @@ static void project_player_handler_BOULDER(project_player_handler_context_t *con
 
 static void project_player_handler_ACID(project_player_handler_context_t *context)
 {
-	if (context->dam) {
-		minus_ac(player);
-		inven_damage(player, PROJ_ACID, MIN(context->dam / 10, 3), 1);
+	if (context->dam > 0) {
+		inven_damage(player, PROJ_ACID, inven_damage_chance(context->dam), 1);
 	}
 }
 
@@ -400,7 +430,8 @@ bool project_p(struct source origin, struct loc grid, int dd, int ds, int typ)
 		dd,
 		ds,
 		dam,
-		typ
+		typ,
+		dam
 	};
 
 	/* No player here */
@@ -477,7 +508,13 @@ bool project_p(struct source origin, struct loc grid, int dd, int ds, int typ)
 	if (typ < ELEM_MAX) {
 		event_signal_combat_attack(EVENT_COMBAT_ATTACK, origin,
 			source_player(), true, -1, -1, -1, -1, false);
-		context.dam = adjust_dam(player, context.dd, context.ds, context.type);
+		context.dam = adjust_dam_aux(player, context.dd, context.ds,
+			context.type, &context.raw_dam);
+	}
+
+	/* Acid damages armour before it hurts */
+	if ((typ == PROJ_ACID) && (context.dam > 0)) {
+		minus_ac(player);
 	}
 
 	/* Apply the damage */
