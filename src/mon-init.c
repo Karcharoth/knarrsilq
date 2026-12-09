@@ -2315,11 +2315,6 @@ static errr finish_parse_lore(struct parser *p) {
 		struct monster_race *r = &r_info[i];
 		int j;
 
-		/* Base flag knowledge */
-		if (r->base) {
-			rf_union(l->flags, r->base->flags);
-		}
-
 		/* Remove blows data for non-blows */
 		for (j = 0; j < z_info->mon_blows_max; j++) {
 			if (!r->blow) break;
