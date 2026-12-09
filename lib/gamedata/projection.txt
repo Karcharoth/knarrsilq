@@ -177,7 +177,7 @@ name:sound
 type:monster
 desc:sound
 player-desc:sound
-blind-desc:noise
+blind-desc:a cacophony of sound
 msgt:BR_SOUND
 obvious:1
 wake:1

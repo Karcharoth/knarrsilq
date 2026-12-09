@@ -62,9 +62,15 @@ static void project_feature_handler_DARK(project_feature_handler_context_t *cont
 {
 	const struct loc grid = context->grid;
 
-	if ((player->depth != 0 || !is_daytime())) {
-		/* Turn off the light */
-		sqinfo_off(square(cave, grid)->info, SQUARE_GLOW);
+	/* Only glowing grids are affected */
+	if (!square_isglow(cave, grid)) return;
+
+	/* Turn off the light */
+	sqinfo_off(square(cave, grid)->info, SQUARE_GLOW);
+
+	/* Forget boring grids */
+	if (square_isfloor(cave, grid) && !square_isvisibletrap(cave, grid)) {
+		square_unmark(cave, grid);
 	}
 
 	/* Grid is in line of sight */
@@ -110,11 +116,11 @@ static void project_feature_handler_LIGHT(project_feature_handler_context_t *con
 {
 	const struct loc grid = context->grid;
 
-	/* Turn on the light */
-	sqinfo_on(square(cave, grid)->info, SQUARE_GLOW);
-
 	/* Grid is in line of sight */
 	if (square_isview(cave, grid)) {
+		/* Turn on the light */
+		sqinfo_on(square(cave, grid)->info, SQUARE_GLOW);
+
 		if (!player->timed[TMD_BLIND]) {
 			/* Observe */
 			context->obvious = true;
@@ -129,7 +135,8 @@ static void project_feature_handler_LIGHT(project_feature_handler_context_t *con
 static void project_feature_handler_KILL_WALL(project_feature_handler_context_t *context)
 {
 	const struct loc grid = context->grid;
-	bool success;
+	int dif = context->dif;
+	bool granite, quartz;
 
 	/* Non-walls (etc) */
 	if (square_ispassable(cave, grid) && !square_seemslikewall(cave, grid))
@@ -138,77 +145,63 @@ static void project_feature_handler_KILL_WALL(project_feature_handler_context_t 
 	/* Permanent walls */
 	if (square_isperm(cave, grid)) return;
 
-	success = skill_check(context->origin, context->dif, 10, source_none()) > 0;
+	/* Granite gets a hard try, and then the try that quartz gets */
+	granite = square_isgranitewall(cave, grid);
+	quartz = granite || square_isquartz(cave, grid);
 
-	/* Different treatment for different walls */
-	if (square_isrubble(cave, grid)) {
-		if (success) {
-			/* Message */
-			if (square_ismark(cave, grid)) {
-				msg("The rubble is blown away!");
-				context->obvious = true;
-
-				/* Forget the rubble */
-				square_unmark(cave, grid);
-			}
-
-			/* Destroy the rubble */
-			square_destroy_rubble(cave, grid);
-		} else if (square_ismark(cave, grid)) {
-			/* Message */
-			msg("You fail to blow hard enough to smash the rubble.");
+	/* Different treatment for different walls; the player is the attacker */
+	if (granite &&
+		(skill_check(source_player(), dif, 14, source_none()) > 0)) {
+		/* Message */
+		if (square_ismark(cave, grid)) {
+			msg("The wall shatters!");
+			context->obvious = true;
 		}
-	} else if (square_iscloseddoor(cave, grid)) {
-		if (success) {
-			/* Message */
-			if (square_ismark(cave, grid)) {
-				msg("The door is blown from its hinges!");
-				context->obvious = true;
 
-				/* Forget the door */
-				square_unmark(cave, grid);
-			}
+		/* Forget the wall */
+		square_unmark(cave, grid);
 
-			/* Destroy the door */
-			square_destroy_door(cave, grid);
-		} else if (square_ismark(cave, grid)) {
-			/* Message */
-			msg("You fail to blow hard enough to force the door open.");
+		/* Destroy the wall */
+		square_set_feat(cave, grid, FEAT_RUBBLE);
+	} else if (quartz &&
+		(skill_check(source_player(), dif, 12, source_none()) > 0)) {
+		/* Message */
+		if (square_ismark(cave, grid)) {
+			msg("The vein shatters!");
+			context->obvious = true;
 		}
-	} else if (square_isquartz(cave, grid)) {
-		if (success) {
-			/* Message */
-			if (square_ismark(cave, grid)) {
-				msg("The vein shatters!");
-				context->obvious = true;
 
-				/* Forget the wall */
-				square_unmark(cave, grid);
-			}
+		/* Forget the wall */
+		square_unmark(cave, grid);
 
-			/* Destroy the wall */
-			square_set_feat(cave, grid, FEAT_RUBBLE);
-		} else if (square_ismark(cave, grid)) {
-			/* Message */
-			msg("You fail to blow hard enough to shatter the quartz.");
+		/* Destroy the wall */
+		square_set_feat(cave, grid, FEAT_RUBBLE);
+	} else if (square_isrubble(cave, grid) &&
+		(skill_check(source_player(), dif, 10, source_none()) > 0)) {
+		/* Message */
+		if (square_ismark(cave, grid)) {
+			msg("The rubble is blown away!");
+			context->obvious = true;
 		}
-	} else if (square_isgranite(cave, grid)) {
-		if (success) {
-			/* Message */
-			if (square_ismark(cave, grid)) {
-				msg("The wall shatters!");
-				context->obvious = true;
 
-				/* Forget the wall */
-				square_unmark(cave, grid);
-			}
+		/* Forget the rubble */
+		square_unmark(cave, grid);
 
-			/* Destroy the wall */
-			square_set_feat(cave, grid, FEAT_RUBBLE);
-		} else if (square_ismark(cave, grid)) {
-			/* Message */
-			msg("You fail to blow hard enough to shatter the wall.");
+		/* Destroy the rubble */
+		square_destroy_rubble(cave, grid);
+	} else if (square_iscloseddoor(cave, grid) &&
+		(skill_check(source_player(), dif, 8, source_none()) > 0)) {
+		/* Message */
+		if (square_ismark(cave, grid)) {
+			msg("The door is blown from its hinges!");
+			context->obvious = true;
 		}
+
+		/* Forget the door */
+		square_unmark(cave, grid);
+
+		/* Break the door */
+		square_smash_door(cave, grid);
 	}
 
 	/* Update the visuals */
@@ -251,30 +244,26 @@ static void project_feature_handler_KILL_DOOR(project_feature_handler_context_t 
 	const struct loc grid = context->grid;
 	int result = skill_check(context->origin, context->dif, 0, source_none());
 
-	/* Doors */
-	if (square_isdoor(cave, grid)) {
+	/* Known closed doors without a glyph */
+	if (square_iscloseddoor(cave, grid) && !square_issecretdoor(cave, grid) &&
+		!square_iswarded(cave, grid)) {
 		if (result <= 0) {
 			/* Do nothing */
 		} else if (result <= 5) {
-			if (square_islockeddoor(cave, grid)) {
-				/* Unlock the door */
-				square_unlock_door(cave, grid);
-				msg("You hear a 'click'.");
-			}
+			/* Unlock the door */
+			square_set_door_lock(cave, grid, 0);
+			msg("You hear a 'click'.");
 		} else if (result <= 10) {
-			if (!square_isopendoor(cave, grid)
-					&& !square_isbrokendoor(cave, grid)) {
-				/* Open the door */
-				square_open_door(cave, grid);
-				context->obvious = true;
-				/* Message */
-				if (square_isseen(cave, grid)) {
-					msg("The door flies open.");
-				} else {
-					msg("You hear a door burst open.");
-				}
+			/* Open the door */
+			square_open_door(cave, grid);
+			context->obvious = true;
+			/* Message */
+			if (square_isseen(cave, grid)) {
+				msg("The door flies open.");
+			} else {
+				msg("You hear a door burst open.");
 			}
-		} else if (!square_isbrokendoor(cave, grid)) {
+		} else {
 			/* Break the door */
 			square_smash_door(cave, grid);
 			context->obvious = true;
@@ -303,20 +292,22 @@ static void project_feature_handler_KILL_DOOR(project_feature_handler_context_t 
 	}
 }
 
-/* Make doors */
+/* Close and lock doors */
 static void project_feature_handler_LOCK_DOOR(project_feature_handler_context_t *context)
 {
 	const struct loc grid = context->grid;
 	int power = skill_check(context->origin, context->dif, 0, source_none());
+	int lock_level;
 
-	/* Require a grid without monsters */
-	if (square_monster(cave, grid) || square_isplayer(cave, grid)) return;
+	/* Warded doors are untouched */
+	if (square_iswarded(cave, grid)) return;
 
 	/* Broken doors are harder to lock */
 	if (square_isbrokendoor(cave, grid)) power -= 10;
 
-	/* Check power */
-	if (power <= 0) return;
+	/* Check power, and require a grid without monsters */
+	if ((power <= 0) || square_monster(cave, grid) ||
+		square_isplayer(cave, grid)) return;
 
 	/* Require a known door */
 	if (!square_isdoor(cave, grid) || square_issecretdoor(cave, grid)) return;
@@ -330,14 +321,13 @@ static void project_feature_handler_LOCK_DOOR(project_feature_handler_context_t 
 		} else {
 			msg("You hear a door slam shut.");
 		}
-	} else {
-		/* Or lock the door more firmly than it was before */
-		if ((square_door_lock_power(cave, grid) < 7) && (power > 1)) {
-			int lock_level = square_door_lock_power(cave, grid) + power / 2;
-			square_set_door_lock(cave, grid, MIN(lock_level, 7));
-			msg("You hear a 'click'.");
-			context->obvious = true;
-		}
+	}
+
+	/* Lock the door more firmly than it was before */
+	lock_level = MIN(square_door_lock_power(cave, grid) + power / 2, 7);
+	if (lock_level != square_door_lock_power(cave, grid)) {
+		square_set_door_lock(cave, grid, lock_level);
+		msg("You hear a 'click'.");
 	}
 
 	/* Update the visuals */

@@ -196,6 +196,7 @@ static void project_object_handler_ACID(project_object_handler_context_t *contex
 static void project_object_handler_SOUND(project_object_handler_context_t *context)
 {
 	project_object_elemental(context, ELEM_COLD, "shatters", "shatter");
+	context->ignore = false;
 }
 
 static void project_object_handler_FORCE(project_object_handler_context_t *context)
@@ -234,6 +235,7 @@ static void project_object_handler_FEAR(project_object_handler_context_t *contex
 static void project_object_handler_EARTHQUAKE(project_object_handler_context_t *context)
 {
 	project_object_elemental(context, ELEM_COLD, "shatters", "shatter");
+	context->ignore = false;
 }
 
 static void project_object_handler_DARK_WEAK(project_object_handler_context_t *context)
@@ -244,14 +246,9 @@ static void project_object_handler_KILL_DOOR(project_object_handler_context_t *c
 {
 	/* Chests are noticed only if trapped or locked */
 	if (is_locked_chest(context->obj)) {
-		/* Disarm or Unlock */
+		/* Disarm or Unlock, and identify */
 		unlock_chest((struct object * const)context->obj);
-
-		/* Notice */
-		if (object_is_known(context->obj)) {
-			msg("Click!");
-			context->obvious = true;
-		}
+		object_know((struct object * const)context->obj);
 	}
 }
 
@@ -264,14 +261,9 @@ static void project_object_handler_KILL_TRAP(project_object_handler_context_t *c
 {
 	/* Chests are noticed only if trapped or locked */
 	if (is_locked_chest(context->obj)) {
-		/* Disarm or Unlock */
+		/* Disarm or Unlock, and identify */
 		unlock_chest((struct object * const)context->obj);
-
-		/* Notice */
-		if (object_is_known(context->obj)) {
-			msg("Click!");
-			context->obvious = true;
-		}
+		object_know((struct object * const)context->obj);
 	}
 }
 

@@ -178,7 +178,7 @@ static void project_player_handler_SOUND(project_player_handler_context_t *conte
 	/* Stun */
 	if (!player_inc_timed(player, TMD_STUN, context->dam, true, true,
 			true)) {
-		msg("You are unfazed");
+		msg("You are unfazed.");
 	}}
 
 static void project_player_handler_FORCE(project_player_handler_context_t *context)

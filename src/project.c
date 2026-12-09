@@ -663,7 +663,7 @@ bool project(struct source origin, int rad, struct loc finish,
 			/* No damage reduction with distance */
 			rad = z_info->max_range;
 		} else {
-			rad = (dd + 1) / 2;
+			rad = (dd - 1) / 2;
 			if (rad < 0) {
 				rad = 0;
 			} else if (rad > z_info->max_range) {
@@ -881,14 +881,16 @@ bool project(struct source origin, int rad, struct loc finish,
 					tmp = ABS(get_angle_to_grid[n2y][n2x] + rotate) % 180;
 					diff = ABS(90 - tmp);
 
-					/* If difference is greater then that allowed, skip it,
-					 * unless it's on the target path */
-					if ((diff >= (degrees_of_arc + 6) / 4) && !on_path)
+					/* If difference is greater then that allowed, or the
+					 * grid is out of LOS, skip it */
+					if ((diff >= (degrees_of_arc + 6) / 4) ||
+						!los(cave, centre, grid))
 						continue;
 				}
 
 				/* Accept remaining grids if in LOS or on the projection path */
-				if (flg & (PROJECT_PASS) || los(cave, centre, grid) || on_path){
+				if ((flg & (PROJECT_ARC)) || (flg & (PROJECT_PASS)) ||
+					los(cave, centre, grid) || on_path) {
 					blast_grid[num_grids].y = y;
 					blast_grid[num_grids].x = x;
 					distance_to_grid[num_grids] = dist_from_centre;
@@ -912,8 +914,8 @@ bool project(struct source origin, int rad, struct loc finish,
 			dam_temp = dd;
 		} else {
 			/* Otherwise, lose two dice per square. */
-			if (dd > 2 * (i - 1)) {
-				dam_temp = dd - 2 * (i - 1);
+			if (dd > 2 * i) {
+				dam_temp = dd - 2 * i;
 			} else {
 				dam_temp = 0;
 			}

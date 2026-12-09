@@ -877,8 +877,8 @@ bool effect_handler_BREATH(effect_handler_context_t *context)
 		if (!rad) rad = z_info->max_sight;
 	}
 
-	/* Breathe at the target */
-	if (project(context->origin, rad, target, context->value.dice,
+	/* Breathe at the target, with two extra dice that are lost at once */
+	if (project(context->origin, rad, target, context->value.dice + 2,
 				context->value.sides, context->value.m_bonus, type, flg,
 				degrees_of_arc, 0, context->obj))
 		context->ident = true;
