@@ -434,7 +434,8 @@ bool project_p(struct source origin, struct loc grid, int dd, int ds, int typ)
 			struct trap *trap = origin.which.trap;
 
 			/* Get the trap name */
-			strnfmt(killer, sizeof(killer), "a %s", trap->kind->desc);
+			strnfmt(killer, sizeof(killer), "%s %s",
+				is_a_vowel(trap->kind->desc[0]) ? "an" : "a", trap->kind->desc);
 
 			break;
 		}

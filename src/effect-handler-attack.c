@@ -29,6 +29,7 @@
 #include "mon-spell.h"
 #include "mon-util.h"
 #include "obj-desc.h"
+#include "obj-gear.h"
 #include "obj-knowledge.h"
 #include "obj-util.h"
 #include "player-calcs.h"
@@ -252,6 +253,30 @@ bool effect_handler_DART(effect_handler_context_t *context)
 	/* Make a small amount of noise */
 	monsters_hear(true, false, 5);
 
+	return true;
+}
+
+/**
+ * Acid trap: damage reduced by armour, then armour and pack damage
+ */
+bool effect_handler_ACID_TRAP(effect_handler_context_t *context)
+{
+	int dam = effect_calculate_value(context);
+	int prt = protection_roll(player, PROJ_HURT, false, RANDOMISE);
+	int net_dam = (dam - prt > 0) ? (dam - prt) : 0;
+
+	event_signal_combat_attack(EVENT_COMBAT_ATTACK, source_none(),
+							   source_player(), true, -1, -1, -1, -1, false);
+	event_signal_combat_damage(EVENT_COMBAT_DAMAGE, context->value.dice,
+							   context->value.sides, dam, -1, -1, prt, 100,
+							   PROJ_HURT, false);
+	context->ident = true;
+	if (net_dam <= 0) return true;
+
+	(void)minus_ac(player);
+	take_hit(player, net_dam, "an acid trap");
+	inven_damage(player, ELEM_ACID,
+		(net_dam < 10) ? 1 : ((net_dam < 20) ? 2 : 3), 1);
 	return true;
 }
 

@@ -265,7 +265,7 @@ min-depth:1
 max-depth:20
 power:1
 flags:TRAP | FLOOR
-effect:SPOT:ACID:0
+effect:ACID_TRAP
 dice:4d4
 effect:NOISE:PLAYER
 dice:10
