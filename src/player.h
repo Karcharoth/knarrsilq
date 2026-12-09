@@ -521,6 +521,7 @@ struct player {
 
 	uint16_t stairs_taken;	/* The number of times stairs have been used */
 	uint16_t staircasiness;	/* Increases on taking stairs and slowly decays */
+	int32_t min_depth_counter;	/* Drives the minimum depth */
 
 	uint16_t forge_drought;	/* Number of turns since a forge was generated */
 	uint16_t forge_count;	/* The number of forges that have been generated */

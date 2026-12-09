@@ -20,4 +20,5 @@ TESTPROGS += player/birth \
              player/will \
              player/smithing \
              player/oaths \
-             player/songs
+             player/songs \
+             player/min-depth

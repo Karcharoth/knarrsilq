@@ -65,14 +65,8 @@ static const char *skill_names[] = {
  */
 int player_min_depth(struct player *p)
 {
-	int turns = 0;
-	int depth = 0;
-
 	/* Base minimum depth */
-	while (turns < p->turn) {
-		depth += 1;
-		turns += 1000 + 50 * depth;
-	}
+	int depth = p->min_depth_counter / 100000 + 1;
 
 	/* Bounds on the base */
 	depth = MIN(MAX(depth, 1), z_info->dun_depth);

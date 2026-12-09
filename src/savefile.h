@@ -92,6 +92,7 @@ int rd_artifacts(void);
 int rd_player(void);
 int rd_player_2(void);
 int rd_player_6(void);
+int rd_player_7(void);
 int rd_player_3(void);
 int rd_player_4(void);
 int rd_player_5(void);

@@ -557,6 +557,7 @@ void wr_player(void)
 	wr_byte(player->thrall_quest);
 	wr_s16b(player->morgoth_state);
 	wr_byte(player->morgoth_crown_anger);
+	wr_s32b(player->min_depth_counter);
 }
 
 

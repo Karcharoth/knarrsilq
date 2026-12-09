@@ -72,6 +72,8 @@ static bool trapped_stairs(void)
 	chance = player->staircasiness / 100;
 	chance = chance * chance * chance;	
 	chance = chance / 10000;
+
+	if (player->on_the_run) chance = 0;
 	
 	if (percent_chance(chance))	{
 		msg("The stairs crumble beneath you!");
@@ -146,7 +148,7 @@ static void do_cmd_go_up_aux(void)
 	player->previous_action[0] = ACTION_MISC;
 
 	/* Cannot flee Morgoth's throne room without a Silmaril */
-	if ((player->max_depth == z_info->dun_depth) &&
+	if ((player->depth == z_info->dun_depth) &&
 		(silmarils_possessed(player) == 0)) {
 		msg("You enter a maze of staircases, but cannot find your way.");
 		return;
@@ -159,7 +161,7 @@ static void do_cmd_go_up_aux(void)
 	player->upkeep->create_stair = (change == -2) ? FEAT_MORE_SHAFT : FEAT_MORE;
 	
 	/* Deal with most cases where you can't find your way */
-	if ((new_depth < min) && (player->max_depth != z_info->dun_depth)) {
+	if ((new_depth < min) && (player->depth != z_info->dun_depth)) {
 		msgt(MSG_STAIRS_UP, "You enter a maze of up staircases, but cannot find your way.");
 
 		/* Deal with trapped stairs when trying and failing to go upwards */
@@ -238,11 +240,12 @@ void do_cmd_go_up(struct command *cmd)
 static void do_cmd_go_down_aux(void)
 {
 	int new_depth, min;
-	int change = square_isshaft(cave, player->grid) ? 2 : 1;
+	int change = (square_isshaft(cave, player->grid) &&
+		(player->depth < z_info->dun_depth - 1)) ? 2 : 1;
 
 	/* Verify stairs */
 	if (!square_isdownstairs(cave, player->grid)) {
-		msg("I see no down staircase here.");
+		msg("You see no down staircase here.");
 		return;
 	}
 

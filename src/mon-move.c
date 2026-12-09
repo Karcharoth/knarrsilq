@@ -3803,20 +3803,12 @@ void process_monsters(int minimum_energy)
 {
 	int i;
 
-	/* Only process some things every so often */
-	bool regen = false;
-
 	/* If time is stopped, no monsters can move */
 	if (OPT(player, cheat_timestop)) return;
-
-	/* Regenerate hitpoints and mana every 100 game turns */
-	if (turn % 10 == 0)
-		regen = true;
 
 	/* Process the monsters (backwards) */
 	for (i = cave_monster_max(cave) - 1; i >= 1; i--) {
 		struct monster *mon;
-		bool moving;
 
 		/* Handle "leaving" */
 		if (player->is_dead || player->upkeep->generate_level) break;
@@ -3825,28 +3817,11 @@ void process_monsters(int minimum_energy)
 		mon = cave_monster(cave, i);
 		if (!mon->race) continue;
 
-		/* Ignore monsters that have already been handled */
-		if (mflag_has(mon->mflag, MFLAG_HANDLED))
-			continue;
-
 		/* Not enough energy to move yet */
 		if (mon->energy < minimum_energy) continue;
 
-		/* Does this monster have enough energy to move? */
-		moving = mon->energy >= z_info->move_energy ? true : false;
-
-		/* Prevent reprocessing */
-		mflag_on(mon->mflag, MFLAG_HANDLED);
-
-		/* Handle monster regeneration if requested */
-		if (regen)
-			regen_monster(mon, 1);
-
-		/* Give this monster some energy */
-		mon->energy += turn_energy(mon->mspeed);
-
 		/* End the turn of monsters without enough energy to move */
-		if (!moving) continue;
+		if (mon->energy < z_info->move_energy) continue;
 
 		/* Process timed effects and other every-turn things */
 		process_monster_recover(mon);
@@ -3885,21 +3860,29 @@ void process_monsters(int minimum_energy)
 }
 
 /**
- * Clear 'moved' status from all monsters.
- *
- * Clear noise if appropriate.
+ * Regenerate hitpoints and mana of all live monsters, every 10 game turns.
  */
-void reset_monsters(void)
+void regen_monsters(void)
 {
 	int i;
-	struct monster *mon;
 
-	/* Process the monsters (backwards) */
+	for (i = 1; i < cave_monster_max(cave); i++) {
+		struct monster *mon = cave_monster(cave, i);
+		if (!mon->race) continue;
+		regen_monster(mon, 1);
+	}
+}
+
+/**
+ * Give energy to all live monsters, once at the end of each game turn.
+ */
+void monsters_gain_energy(void)
+{
+	int i;
+
 	for (i = cave_monster_max(cave) - 1; i >= 1; i--) {
-		/* Access the monster */
-		mon = cave_monster(cave, i);
-
-		/* Monster is ready to go again */
-		mflag_off(mon->mflag, MFLAG_HANDLED);
+		struct monster *mon = cave_monster(cave, i);
+		if (!mon->race) continue;
+		mon->energy += turn_energy(mon->mspeed);
 	}
 }

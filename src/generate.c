@@ -749,10 +749,13 @@ void prepare_next_level(struct player *p)
 				}
 
 				/* Greater vaults */
-				if (!noted && square_ismark(cave, grid) &&
+				if (!noted && cave->vault_name && square_ismark(cave, grid) &&
 					square_isgreatervault(cave, grid)) {
-					history_add(p, format("Left without entering %s",
-										  cave->vault_name), HIST_VAULT_LOST);
+					bitflag flags[HIST_SIZE];
+					hist_wipe(flags);
+					hist_on(flags, HIST_VAULT_LOST);
+					history_add_full(p, flags, 0, cave->depth, p->turn,
+						format("Left without entering %s", cave->vault_name));
 					noted = true;
 				}
 			}

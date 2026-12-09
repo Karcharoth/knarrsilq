@@ -515,14 +515,6 @@ int get_scent(struct chunk *c, struct loc grid)
  */
 void process_world(struct chunk *c)
 {
-	/* Compact the monster list if we're approaching the limit */
-	if (cave_monster_count(c) + 32 > z_info->level_monster_max)
-		compact_monsters(c, 64);
-
-	/* Too many holes in the monster list - compress */
-	if (cave_monster_count(c) + 32 < cave_monster_max(c))
-		compact_monsters(c, 0);
-
 	/*** Check the Time ***/
 
 	/* Play an ambient sound at regular intervals. */
@@ -558,6 +550,9 @@ void process_world(struct chunk *c)
 		/* Make a new wraith */
 		(void)pick_and_place_monster_on_stairs(c, player, true, c->depth, true);
 	}
+
+	/* Regenerate the monsters */
+	regen_monsters();
 
 	/* Process light */
 	player_update_light(player);
@@ -788,6 +783,7 @@ static void process_player_cleanup(void)
  */
 static void process_player_post_energy_use_cleanup(void)
 {
+	int increment;
 
     /* If the player is exiting the the game in some manner, stop processing */
     if (player->is_dead || player->upkeep->generate_level) return;
@@ -894,6 +890,11 @@ static void process_player_post_energy_use_cleanup(void)
 	}
 
 	player->turn++;
+
+	/* Advance the minimum depth */
+	increment = 85 - (player->turn / 850);
+	increment += 3 * (player->depth - player_min_depth(player));
+	if (increment > 0) player->min_depth_counter += increment;
 }
 
 /**
@@ -1076,6 +1077,16 @@ void run_game_loop(void)
 	/* Now that the player's turn is fully complete, we run the main loop 
 	 * until player input is needed again */
 	while (true) {
+		/* Compact the monster list if we're approaching the limit */
+		if (character_dungeon &&
+			(cave_monster_count(cave) + 10 > z_info->level_monster_max))
+			compact_monsters(cave, 20);
+
+		/* Too many holes in the monster list - compress */
+		if (character_dungeon &&
+			(cave_monster_count(cave) + 32 < cave_monster_max(cave)))
+			compact_monsters(cave, 0);
+
 		notice_stuff(player);
 		handle_stuff(player);
 		event_signal(EVENT_REFRESH);
@@ -1087,10 +1098,7 @@ void run_game_loop(void)
 			return;
 		} else if (!player->upkeep->generate_level) {
 			/* Process the rest of the monsters */
-			process_monsters(0);
-
-			/* Mark all monsters as ready to act when they have the energy */
-			reset_monsters();
+			process_monsters(z_info->move_energy);
 
 			/* Refresh */
 			notice_stuff(player);
@@ -1111,8 +1119,9 @@ void run_game_loop(void)
 					return;
 			}
 
-			/* Give the character some energy */
+			/* Give the character and the monsters some energy */
 			player->energy += turn_energy(player->state.speed);
+			monsters_gain_energy();
 
 			/* Count game turns */
 			turn++;

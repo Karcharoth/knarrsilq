@@ -629,7 +629,7 @@ int rd_object_memory(void)
 /**
  * Version of the player block being read
  */
-static int player_block_version = 7;
+static int player_block_version = 8;
 static bool morgoth_state_missing = false;
 
 /**
@@ -904,8 +904,32 @@ int rd_player(void)
 		rd_byte(&tmp8u);
 		player->morgoth_crown_anger = tmp8u ? true : false;
 	}
+	if (player_block_version >= 8) {
+		rd_s32b(&player->min_depth_counter);
+	} else {
+		/* Keep the minimum depth the old turn-based rule gave */
+		int turns = 0, depth = 0;
+		while (turns < player->turn) {
+			depth += 1;
+			turns += 1000 + 50 * depth;
+		}
+		player->min_depth_counter = (depth > 1) ? (depth - 1) * 100000 : 0;
+	}
 
 	return 0;
+}
+
+/**
+ * Read a player block from before the minimum depth counter was saved
+ */
+int rd_player_7(void)
+{
+	int ret;
+
+	player_block_version = 7;
+	ret = rd_player();
+	player_block_version = 8;
+	return ret;
 }
 
 /**
@@ -917,7 +941,7 @@ int rd_player_2(void)
 
 	player_block_version = 2;
 	ret = rd_player();
-	player_block_version = 7;
+	player_block_version = 8;
 	return ret;
 }
 
@@ -930,7 +954,7 @@ int rd_player_3(void)
 
 	player_block_version = 3;
 	ret = rd_player();
-	player_block_version = 7;
+	player_block_version = 8;
 	return ret;
 }
 
@@ -943,7 +967,7 @@ int rd_player_6(void)
 
 	player_block_version = 6;
 	ret = rd_player();
-	player_block_version = 7;
+	player_block_version = 8;
 	return ret;
 }
 
@@ -956,7 +980,7 @@ int rd_player_5(void)
 
 	player_block_version = 5;
 	ret = rd_player();
-	player_block_version = 7;
+	player_block_version = 8;
 	return ret;
 }
 
@@ -969,7 +993,7 @@ int rd_player_4(void)
 
 	player_block_version = 4;
 	ret = rd_player();
-	player_block_version = 7;
+	player_block_version = 8;
 	return ret;
 }
 

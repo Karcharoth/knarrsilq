@@ -54,7 +54,8 @@ void tell_allies(struct monster *mon, int flag);
 bool multiply_monster(const struct monster *mon);
 bool reproduce_monster(const struct monster *mon, struct monster_race *race);
 void process_monsters(int minimum_energy);
-void reset_monsters(void);
+void regen_monsters(void);
+void monsters_gain_energy(void);
 void restore_monsters(void);
 
 #endif /* !MONSTER_MOVE_H */
