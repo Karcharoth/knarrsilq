@@ -716,7 +716,7 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 					/* Radius 5 earthquake centered on the monster, pit
 					 * where the player stood */
 					effect_simple(EF_EARTHQUAKE, source_monster(mon->midx), "5",
-								  0, 5, 0, NULL);
+								  0, 5, 1, NULL);
 				} else {
 					/* Kemenrauko */
 					msg("You leap aside as its stony fist slams into the floor.");
@@ -724,7 +724,7 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 
 					/* Radius 4 earthquake centered on the monster */
 					effect_simple(EF_EARTHQUAKE, source_monster(mon->midx), "4",
-								  0, 4, 1, NULL);
+								  0, 4, 0, NULL);
 				}
 			} else {
 				/* A normal miss */

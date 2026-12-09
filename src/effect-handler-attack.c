@@ -461,7 +461,8 @@ bool effect_handler_DEADFALL(effect_handler_context_t *context)
  */
 bool effect_handler_EARTHQUAKE(effect_handler_context_t *context)
 {
-	int r = effect_calculate_value(context);;
+	int r = context->radius ? context->radius :
+		effect_calculate_value(context);
 	bool melee = context->other;
 	struct loc pgrid = player->grid;
 	bool vis = (context->origin.what == SRC_PLAYER);
@@ -480,7 +481,7 @@ bool effect_handler_EARTHQUAKE(effect_handler_context_t *context)
 	}
 
 	/* Paranoia -- Enforce maximum range */
-	if (r > 10) r = 10;
+	if (r > 6) r = 6;
 
 	/* If it's a monster creating the earthquake, get it */
 	if (context->origin.what == SRC_MONSTER) {
@@ -495,12 +496,13 @@ bool effect_handler_EARTHQUAKE(effect_handler_context_t *context)
 			bool in_pit = square_ispit(cave, player->grid);
 			int num = 0;
 
-			/* Locate the pit */
+			/* Locate the pit: where the player stood for a hammer blow,
+			 * otherwise next to Morgoth towards the player */
 			if (melee) {
-				int dir = rough_direction(mon->grid, pgrid);
-				pit = loc_sum(mon->grid, ddgrid[dir]);
-			} else {
 				pit = pgrid;
+			} else {
+				pit = loc_sum(mon->grid,
+					loc(CMP(pgrid.x, mon->grid.x), CMP(pgrid.y, mon->grid.y)));
 			}
 
 			/* See if the player is in the pit, and if they can dodge */
@@ -539,6 +541,11 @@ bool effect_handler_EARTHQUAKE(effect_handler_context_t *context)
 			}
 		}
 	}
+
+	/* Shatter fragile objects around the player */
+	(void) project(source_player(), r, player->grid, 0, 0, 0, PROJ_EARTHQUAKE,
+		PROJECT_PASS | PROJECT_BOOM | PROJECT_GRID | PROJECT_ITEM
+		| PROJECT_KILL, 0, false, NULL);
 
 	/* Earthquake damage */
 	for (offset.y = -r; offset.y <= r; offset.y++) {
@@ -615,7 +622,7 @@ bool effect_handler_EARTHQUAKE(effect_handler_context_t *context)
 								rf_on(lore->flags, RF_NO_STUN);
 							}
 						} else {
-							mon_inc_timed(mon, MON_TMD_STUN, net_dam * 4, 0);
+							mon_add_stun(mon, net_dam * 4);
 						}
 
 						/* Alert it */
@@ -666,6 +673,8 @@ bool effect_handler_EARTHQUAKE(effect_handler_context_t *context)
                             } else {
 								feat = FEAT_QUARTZ;
 							}
+						} else {
+							feat = FEAT_CHASM;
 						}
                     } else if (!square_iswall(cave, grid)) {
 						/* If we started with open floor */
@@ -702,7 +711,7 @@ bool effect_handler_EARTHQUAKE(effect_handler_context_t *context)
 
                     /* Change the feature (unless it would be making a chasm
 					 * at 950 or 1000 ft) */
-                    if ((feat != FEAT_CHASM) &&
+                    if ((feat != FEAT_CHASM) ||
 						(player->depth < z_info->dun_depth - 1)) {
                         square_unmark(cave, grid);
 						square_set_feat(cave, grid, feat);
@@ -727,7 +736,7 @@ bool effect_handler_EARTHQUAKE(effect_handler_context_t *context)
 			take_hit(player, net_dam, "an earthquake");
 		}
 
-		if (!player->is_dead) {
+		if (!player->is_dead && (net_dam > 0)) {
 			player_inc_timed(player, TMD_STUN, net_dam * 4,
 				true, true, true);
 		}
