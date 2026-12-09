@@ -25,11 +25,13 @@
 #include "player-calcs.h"
 #include "player-timed.h"
 #include "player-util.h"
+#include "trap.h"
 
 static char last_msg[256];
 static int n_msgs;
 static int n_hunger;
 static int n_reel;
+static int n_flames;
 static int last_dd, last_dam, last_prt;
 
 static void damage_handler(game_event_type type, game_event_data *data,
@@ -48,6 +50,7 @@ static void msg_handler(game_event_type type, game_event_data *data,
 	my_strcpy(last_msg, m, sizeof(last_msg));
 	if (streq(m, "You feel an unnatural hunger...")) n_hunger++;
 	if (streq(m, "You reel in pain!")) n_reel++;
+	if (streq(m, "You are enveloped in flames!")) n_flames++;
 	n_msgs++;
 }
 
@@ -57,6 +60,7 @@ static void reset_msgs(void)
 	n_msgs = 0;
 	n_hunger = 0;
 	n_reel = 0;
+	n_flames = 0;
 	last_dd = last_dam = last_prt = -1;
 }
 
@@ -90,6 +94,9 @@ int setup_tests(void **state) {
 
 		if (square_monster(cave, grid)) delete_monster(cave, grid);
 		square_set_feat(cave, grid, FEAT_FLOOR);
+		/* Nothing is dropped on a trap, so a trap here would send a
+		 * disarmed weapon out of reach of the disarm test */
+		square_remove_all_traps(cave, grid);
 	}
 	monster_swap(player->grid, start);
 	get_check_hook = always_yes;
@@ -167,8 +174,10 @@ static int test_fire_cold(void *state) {
 	eq(player->chp, 1000);
 	require(blow("COLD", 6, 0));
 	eq(n_msgs, 0);
+	/* The flames may also burn a torch in the pack, so the flames
+	 * message need not be the last one */
 	require(blow("FIRE", 6, 4));
-	require(streq(last_msg, "You are enveloped in flames!"));
+	eq(n_flames, 1);
 	eq(player->chp, 996);
 	ok;
 }

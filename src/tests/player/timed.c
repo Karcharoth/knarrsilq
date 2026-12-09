@@ -42,6 +42,8 @@ static void reset_event_counters(struct test_timed_state *st,
 static void cleanup_event_handlers(struct test_timed_state *st);
 
 int setup_tests(void **state) {
+	int i;
+
 	set_file_paths();
 	init_angband();
 #ifdef UNIX
@@ -57,6 +59,14 @@ int setup_tests(void **state) {
 
 	prepare_next_level(player);
 	on_new_level();
+
+	/*
+	 * Remove the level's monsters, so none can come into view and
+	 * disturb the player when a timed effect ends.
+	 */
+	for (i = cave_monster_max(cave) - 1; i >= 1; i--) {
+		if (cave_monster(cave, i)->race) delete_monster_idx(cave, i);
+	}
 
 	/*
 	 * Set event handlers so some of the side effects of the functions in

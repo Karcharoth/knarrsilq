@@ -236,6 +236,11 @@ static int test_arrows(void *state) {
 
 		if (!obj) continue;
 		if (tval_is_ammo(obj)) {
+			/* Artefact arrows come singly */
+			if (obj->artifact) {
+				object_delete(NULL, &obj);
+				continue;
+			}
 			n++;
 			/* Unhalved 2 * (21..30); fine or special arrows are halved */
 			require(obj->number >= 21 && obj->number <= 60);
