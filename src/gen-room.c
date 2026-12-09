@@ -901,7 +901,7 @@ static bool build_vault_type(struct chunk *c, struct loc centre,
 	/* Memorise and mark greater vaults */
 	if (streq(typ, "Greater vault")) {
 		player->vaults[v->index] = true;
-		generate_mark(c, y1, x1, y2, x2, SQUARE_G_VAULT);
+		generate_mark(c, y1 + 1, x1 + 1, y2 - 1, x2 - 1, SQUARE_G_VAULT);
 		assert(!c->vault_name);
 		c->vault_name = string_make(v->name);
 	}
@@ -1014,7 +1014,7 @@ bool build_crossed(struct chunk *c, struct loc centre)
 	int light = false;
 
 	/* Occasional light - always at level 1 down to never at Morgoth's level */
-	if (c->depth <= randint1(z_info->dun_depth - 1)) light = true;
+	if (c->depth < randint1(z_info->dun_depth)) light = true;
 
 	/* Pick a room size */
 	h_hgt = 1;                /* 3 */
@@ -1205,7 +1205,7 @@ bool build_throne(struct chunk *c, struct loc centre)
 	}
 
 	/* Memorise and mark */
-	generate_mark(c, y1, x1, y2, x2, SQUARE_G_VAULT);
+	generate_mark(c, y1 + 1, x1 + 1, y2 - 1, x2 - 1, SQUARE_G_VAULT);
 	assert(!c->vault_name);
 	c->vault_name = string_make(v->name);
 
@@ -1239,7 +1239,7 @@ bool build_gates(struct chunk *c, struct loc centre)
 	}
 
 	/* Memorise and mark */
-	generate_mark(c, y1, x1, y2, x2, SQUARE_G_VAULT);
+	generate_mark(c, y1 + 1, x1 + 1, y2 - 1, x2 - 1, SQUARE_G_VAULT);
 	assert(!c->vault_name);
 	c->vault_name = string_make(v->name);
 

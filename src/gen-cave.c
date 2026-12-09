@@ -88,6 +88,7 @@ static bool player_pass(struct chunk *c, struct loc grid, bool ignore_rubble)
 		square_isvault(c, loc(grid.x + 1, grid.y)) &&
 		square_isvault(c, loc(grid.x, grid.y - 1)) &&
 		square_isvault(c, loc(grid.x, grid.y + 1));
+	if (square_ischasm(c, grid) && !ignore_rubble) return false;
 	return square_ispassable(c, grid) || square_issecretdoor(c, grid) ||
 		square_iscloseddoor(c, grid) ||
 		(square_isrubble(c, grid) && ignore_rubble) || vault_interior;
@@ -149,11 +150,19 @@ static bool check_connectivity(struct chunk *c)
 		}
 	}
 	
-	/* Make sure player can reach stairs without going through rubble */
+	/* Arriving on a down staircase or shaft is enough */
+	if ((player->upkeep->create_stair == FEAT_MORE) ||
+		(player->upkeep->create_stair == FEAT_MORE_SHAFT)) {
+		result = true;
+		goto CLEANUP;
+	}
+
+	/* Make sure player can reach down stairs without going through rubble
+	 * and chasms */
 	flood_access(c, player->grid, access, false);
 	for (grid.y = 0; grid.y < c->height; grid.y++) {
 		for (grid.x = 0; grid.x < c->width; grid.x++) {
-			if (access[grid.y][grid.x] && square_isstairs(c, grid)) {
+			if (access[grid.y][grid.x] && square_isdownstairs(c, grid)) {
 				result = true;
 				goto CLEANUP;
 			}
@@ -419,6 +428,8 @@ static void build_chasms(struct chunk *c)
             chasms += damroll(1, blocks / 3);
         }
     }
+
+    if (chasms > 12) chasms = 12;
 
     /* Build them */
     for (i = 0; i < chasms; i++) {

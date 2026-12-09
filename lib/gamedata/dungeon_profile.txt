@@ -29,8 +29,8 @@ streamer:5:2:4
 alloc:100
 
 # Rooms
-room:simple room:5:1:2
-room:crossed room:8:0:0
+room:simple room:5:0:2
+room:crossed room:8:1:0
 room:Interesting room:13:0:2
 room:Lesser vault:18:0:0
 room:Greater vault:0:0:0
