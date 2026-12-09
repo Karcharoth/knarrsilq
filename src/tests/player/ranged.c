@@ -286,6 +286,18 @@ static int test_peaceful(void *state) {
 	target_set_monster(mon);
 	require(!target_okay(10));
 
+	/* Look still stops on it (xtra2.c:3280-3287); `*` does not */
+	{
+		struct point_set *look = target_get_monsters(TARGET_LOOK, NULL,
+			false);
+		struct point_set *kill = target_get_monsters(TARGET_KILL, NULL,
+			false);
+		require(point_set_contains(look, mon->grid));
+		require(!point_set_contains(kill, mon->grid));
+		point_set_dispose(look);
+		point_set_dispose(kill);
+	}
+
 	/* Aimed at the peaceful monster's grid: refused, no turn, nothing
 	 * thrown */
 	dagger = make_obj(TV_SWORD, "Dagger", 1);
