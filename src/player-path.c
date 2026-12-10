@@ -22,6 +22,7 @@
 #include "cmds.h"
 #include "init.h"
 #include "mon-predicate.h"
+#include "monster.h"
 #include "obj-ignore.h"
 #include "obj-util.h"
 #include "player-calcs.h"
@@ -460,9 +461,6 @@ static bool see_wall(int dir, struct loc grid)
 	/* Illegal grids are not known walls XXX XXX XXX */
 	if (!square_in_bounds(cave, grid)) return false;
 
-	/* Webs are enough like walls */
-	if (square_iswebbed(cave, grid)) return true;
-
 	/* Non-wall grids are not known walls */
 	if (!square_seemslikewall(cave, grid)) return false;
 
@@ -554,7 +552,7 @@ static void run_init(int dir)
 				run_old_dir = cycle[i - 1];
 			else if (deepright && !deepleft)
 				run_old_dir = cycle[i + 1];
-		} else if (see_wall(cycle[i], player->grid)) {
+		} else if (see_wall(cycle[i], grid)) {
 			if (shortleft && !shortright)
 				run_old_dir = cycle[i - 2];
 			else if (shortright && !shortleft)
@@ -623,6 +621,14 @@ static bool run_test(const struct player *p)
 		if (square_isknown(cave, grid)) {
 			bool notice = square_isinteresting(cave, grid);
 
+			/* Open and broken doors are not, sunlight is */
+			if (square_isopendoor(cave, grid) ||
+				square_isbrokendoor(cave, grid)) {
+				notice = false;
+			} else if (square(cave, grid)->feat == FEAT_SUNLIGHT) {
+				notice = true;
+			}
+
 			/* Interesting feature */
 			if (notice) return true;
 
@@ -679,10 +685,11 @@ static bool run_test(const struct player *p)
 		 * treat the symptom but not the disease. */
 		if (!square_in_bounds(cave, grid)) continue;
 
-		/* Obvious monsters abort running */
+		/* Visible immobile monsters abort running */
 		if (square(cave, grid)->mon > 0) {
 			struct monster *mon = square_monster(cave, grid);
-			if (monster_is_visible(mon))
+			if (monster_is_visible(mon) &&
+				rf_has(mon->race->flags, RF_NEVER_MOVE))
 				return true;
 		}
 	}
@@ -740,6 +747,13 @@ static bool run_test(const struct player *p)
 			/* Primary option */
 			run_cur_dir = option;
 
+			/* Stop in the doorway of a known room */
+			grid = loc_sum(p->grid, loc_sum(ddgrid[option], ddgrid[option]));
+			if (square_in_bounds(cave, grid) && square_isknown(cave, grid) &&
+				!square_seemslikewall(cave, grid)) {
+				return true;
+			}
+
 			/* Allow curving */
 			run_old_dir = option2;
 		}
@@ -768,7 +782,7 @@ void run_step(int dir)
 
 		/* Set the run counter if no count given */
 		if (player->upkeep->running == 0)
-			player->upkeep->running = 9999;
+			player->upkeep->running = 1000;
 
 		/* Calculate torch radius */
 		player->upkeep->update |= (PU_TORCH);

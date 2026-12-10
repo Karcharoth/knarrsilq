@@ -1442,11 +1442,13 @@ bool player_resting_can_regenerate(const struct player *p)
  * Perform one turn of resting. This only handles the bookkeeping of resting
  * itself, and does not calculate any possible other effects of resting (see
  * process_world() for regeneration).
+ *
+ * The first turn of a rest neither counts down a timed rest nor searches.
  */
-void player_resting_step_turn(struct player *p)
+void player_resting_step_turn(struct player *p, bool first)
 {
 	/* Timed rest */
-	if (p->upkeep->resting > 0) {
+	if (!first && (p->upkeep->resting > 0)) {
 		/* Reduce rest count */
 		p->upkeep->resting--;
 
@@ -1464,7 +1466,7 @@ void player_resting_step_turn(struct player *p)
 	p->focused = true;
 
 	/* Searching */ 
-	search(p);
+	if (!first) search(p);
 
 	/* Increment the resting counters */
 	p->resting_turn++;

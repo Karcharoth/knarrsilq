@@ -124,7 +124,7 @@ int16_t player_resting_count(const struct player *p);
 void player_resting_set_count(struct player *p, int16_t count);
 void player_resting_cancel(struct player *p, bool disturb);
 bool player_resting_can_regenerate(const struct player *p);
-void player_resting_step_turn(struct player *p);
+void player_resting_step_turn(struct player *p, bool first);
 void player_resting_complete_special(struct player *p);
 int player_get_resting_repeat_count(struct player *p);
 void player_set_resting_repeat_count(struct player *p, int16_t count);

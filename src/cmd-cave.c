@@ -2178,6 +2178,7 @@ void do_cmd_change_song(struct command *cmd)
 void do_cmd_rest(struct command *cmd)
 {
 	int n;
+	bool first;
 
 	/* XXX-AS need to insert UI here */
 	if (cmd_get_arg_choice(cmd, "choice", &n) != CMD_OK)
@@ -2196,8 +2197,12 @@ void do_cmd_rest(struct command *cmd)
 		return;
 
 	/* Do some upkeep on the first turn of rest */
-	if (!player_is_resting(player)) {
+	first = !player_is_resting(player);
+	if (first) {
+		/* Cancel stealth mode */
+		player->stealth_mode = false;
 		player->upkeep->update |= (PU_BONUS);
+		player->upkeep->redraw |= (PR_STATE | PR_SPEED);
 
 		/* If a number of turns was entered, remember it */
 		if (n > 1)
@@ -2213,7 +2218,7 @@ void do_cmd_rest(struct command *cmd)
 		return;
 
 	/* Take a turn */
-	player_resting_step_turn(player);
+	player_resting_step_turn(player, first);
 
 	/* Redraw the state if requested */
 	handle_stuff(player);
@@ -2221,7 +2226,7 @@ void do_cmd_rest(struct command *cmd)
 	/* Prepare to continue, or cancel and clean up */
 	if (player_resting_count(player) > 0) {
 		cmdq_push(CMD_REST);
-		cmd_set_arg_choice(cmdq_peek(), "choice", n - 1);
+		cmd_set_arg_choice(cmdq_peek(), "choice", first ? n : n - 1);
 	} else if (player_resting_is_special(n)) {
 		cmdq_push(CMD_REST);
 		cmd_set_arg_choice(cmdq_peek(), "choice", n);
