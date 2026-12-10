@@ -608,8 +608,16 @@ bool effect_handler_EARTHQUAKE(effect_handler_context_t *context)
 												   PROJ_HURT, false);
 					}
 
-					/* Do the damage and check for death */
-					killed = mon_take_hit(mon, player, net_dam, NULL);
+					/* Do the damage and check for death; only the player's
+					 * own earthquakes are the player's kills (Sil-Q
+					 * spells2.c:3214, xtra2.c:2507-2538) */
+					if ((context->origin.what != SRC_PLAYER) &&
+						(net_dam > 0) && (net_dam >= mon->hp)) {
+						monster_death(mon, player, false, NULL, false);
+						killed = true;
+					} else {
+						killed = mon_take_hit(mon, player, net_dam, NULL);
+					}
 
 					/* Special effects for survivors */
 					if (!killed) {

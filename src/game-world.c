@@ -983,7 +983,8 @@ void on_new_level(void)
 
 	/* Make rubble around the arrival point */
 	if (player->upkeep->create_rubble) {
-		effect_simple(EF_EARTHQUAKE, source_player(), "0", 0, 5, 0, NULL);
+		effect_simple(EF_EARTHQUAKE, source_grid(player->grid), "0", 0, 5, 0,
+					  NULL);
 		player->upkeep->create_rubble = false;
 	}
 
@@ -998,7 +999,6 @@ void on_new_level(void)
 	/* Display the entry poetry */
 	if (player->turn == 0) {
 		event_signal_poem(EVENT_POEM, "entry_poetry", 5, 15);
-		player->forge_count = 0;
 	}
 
 	/* Flush messages */

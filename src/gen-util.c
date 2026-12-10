@@ -321,8 +321,10 @@ static int choose_down_stairs(struct chunk *c)
  * \param feat stair terrain type
  *
  * All stairs from the surface go down. All stairs on the bottom level go up.
+ * \return the requested type for the next stair: once a shaft is chosen,
+ * later stairs of the same call are shafts too, as in Sil-Q
  */
-static void place_stairs(struct chunk *c, struct loc grid, bool first, int feat)
+static int place_stairs(struct chunk *c, struct loc grid, bool first, int feat)
 {
 	if (!c->depth) {
 		/* Surface -- must go down */
@@ -345,6 +347,7 @@ static void place_stairs(struct chunk *c, struct loc grid, bool first, int feat)
 		}
 		square_set_feat(c, grid, feat);
 	}
+	return feat;
 }
 
 
@@ -531,7 +534,7 @@ bool alloc_stairs(struct chunk *c, int feat, int num)
 
 		/* Find a suitable grid */
 		if (!cave_find(c, &grid, square_suits_stairs)) return false;
-		place_stairs(c, grid, first, feat);
+		feat = place_stairs(c, grid, first, feat);
 		assert(square_isstairs(c, grid) || square_isshaft(c, grid));
 		++i;
 	}
