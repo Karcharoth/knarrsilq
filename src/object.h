@@ -234,6 +234,7 @@ struct object_kind {
 
 	uint8_t ignore;  	/**< Ignore settings */
 	bool everseen; 	/**< Kind has been seen (to despoilify ignore menus) */
+	uint8_t pickup;	/**< Automatic pickup setting (KIND_PICKUP_*) */
 };
 
 extern struct object_kind *k_info;

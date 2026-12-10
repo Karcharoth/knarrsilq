@@ -915,6 +915,8 @@ void process_player(void)
 
 	/* Repeat until energy is reduced */
 	do {
+		bool normal_command;
+
 		/* Refresh */
 		notice_stuff(player);
 		handle_stuff(player);
@@ -953,7 +955,12 @@ void process_player(void)
 			/* Place cursor on player/target */
 			event_signal(EVENT_REFRESH);
 		}
-		//TODO handle autopickup
+		/* A new command, rather than a run, rest, repeat or forced turn */
+		normal_command = !player->timed[TMD_ENTRANCED] &&
+			!player_timed_grade_eq(player, TMD_STUN, "Knocked Out") &&
+			!player->upkeep->skip_next_turn &&
+			!player->upkeep->running && !player->upkeep->leaping &&
+			!player_is_resting(player) && (cmd_get_nrepeats() == 0);
 
 		/* Get a command from the queue if there is one */
 		if (!cmdq_pop(CTX_GAME))
@@ -961,6 +968,12 @@ void process_player(void)
 
 		if (!player->upkeep->playing)
 			break;
+
+		/* Automatic pickup of the top object after a new command */
+		if (normal_command && !player->is_dead &&
+			!player->upkeep->generate_level) {
+			player_autopickup_top(player);
+		}
 
 		process_player_cleanup();
 	} while (!player->upkeep->energy_use &&

@@ -89,6 +89,15 @@ struct ego_desc {
 #define IGNORE_IF_AWARE	0x01
 #define IGNORE_IF_UNAWARE	0x02
 
+/*
+ * Automatic pickup settings of an object kind
+ */
+enum {
+	KIND_PICKUP_NORMAL = 0,
+	KIND_PICKUP_NEVER,
+	KIND_PICKUP_ALWAYS
+};
+
 
 
 extern quality_name_struct quality_values[IGNORE_MAX];

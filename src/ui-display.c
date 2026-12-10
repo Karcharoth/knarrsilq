@@ -2528,35 +2528,38 @@ static void see_floor_items(game_event_type type, game_event_data *data,
 		struct object *obj = floor_list[0];
 		char o_name[80];
 
-		if (!can_pickup)
-			p = "have no room for";
-		else if (blind)
-			p = "feel";
-
-		/* Describe the object.  Less detail if blind. */
-		if (blind) {
-			object_desc(o_name, sizeof(o_name), obj,
-				ODESC_PREFIX | ODESC_BASE, player);
-		} else {
-			object_desc(o_name, sizeof(o_name), obj,
-				ODESC_PREFIX | ODESC_FULL, player);
+		/* Notes and objects thrown or fired by the player are not described */
+		if (tval_is_note(obj) || (obj->notice & OBJ_NOTICE_PICKUP)) {
+			mem_free(floor_list);
+			return;
 		}
+
+		/* Describe the object */
+		object_desc(o_name, sizeof(o_name), obj,
+			ODESC_PREFIX | ODESC_FULL, player);
 
 		/* Message */
 		event_signal(EVENT_MESSAGE_FLUSH);
-		/* Arms and armour show weight */
-		if ((tval_is_weapon(obj) && !tval_is_ammo(obj))
+		if (player->timed[TMD_BLIND]) {
+			msg("Your feet strike against %s.", o_name);
+		} else if ((tval_is_weapon(obj) && !tval_is_ammo(obj))
 				|| tval_is_armor(obj)) {
-			int wgt = obj->weight;
-			msg("You %s %s %d.%1d lb.", p, o_name, wgt / 10, wgt % 10);
+			/* Arms and armour show weight */
+			int wgt = obj->weight * obj->number;
+			msg("You see %s %d.%1d lb.", o_name, wgt / 10, wgt % 10);
 		} else {
-			msg("You %s %s.", p, o_name);
+			msg("You see %s.", o_name);
 		}
+		disturb(player, false);
 
 		/* Special explanation the first time you step over the crown */
 		if (obj->artifact && streq(obj->artifact->name, "of Morgoth") &&
 			!player->crown_hint) {
-			msg("To attempt to prise a Silmaril from the crown, use the 'destroy' command (which is 'k' by default).");
+			if (OPT(player, hjkl_movement)) {
+				msg("To attempt to prise a Silmaril from the crown, use the 'destroy' command ('Ctrl-k').");
+			} else {
+				msg("To attempt to prise a Silmaril from the crown, use the 'destroy' command (which is 'k' by default).");
+			}
 			player->crown_hint = true;
 		}
 	} else {

@@ -619,6 +619,13 @@ int rd_object_memory(void)
 
 		if (tmp8u & 0x04) kind_ignore_when_aware(kind);
 		if (tmp8u & 0x10) kind_ignore_when_unaware(kind);
+		if (tmp8u & 0x20) {
+			kind->pickup = KIND_PICKUP_NEVER;
+		} else if (tmp8u & 0x40) {
+			kind->pickup = KIND_PICKUP_ALWAYS;
+		} else {
+			kind->pickup = KIND_PICKUP_NORMAL;
+		}
 	}
 
 	return 0;

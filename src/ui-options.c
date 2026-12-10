@@ -1737,6 +1737,15 @@ static void ignore_sval_menu_display(struct menu *menu, int oid, bool cursor,
 	if ((aware && (kind->ignore & IGNORE_IF_AWARE)) ||
 			(!aware && (kind->ignore & IGNORE_IF_UNAWARE)))
 		c_put_str(COLOUR_L_RED, "*", row, col + 1);
+
+	/* Pickup setting, for aware kinds */
+	if (aware && (kind->pickup == KIND_PICKUP_NEVER)) {
+		c_put_str(COLOUR_L_BLUE, " (Never pickup)", row,
+			col + 4 + strlen(buf));
+	} else if (aware && (kind->pickup == KIND_PICKUP_ALWAYS)) {
+		c_put_str(COLOUR_L_GREEN, " (Always pickup)", row,
+			col + 4 + strlen(buf));
+	}
 }
 
 
@@ -1760,6 +1769,22 @@ static bool ignore_sval_menu_action(struct menu *m, const ui_event *event,
 
 		player->upkeep->notice |= PN_IGNORE;
 		return true;
+	}
+
+	/* Toggle the pickup settings of aware kinds */
+	if (event->type == EVT_KBRD && choice[oid].aware) {
+		struct object_kind *kind = choice[oid].kind;
+		int key = tolower((unsigned char)event->key.code);
+
+		if (key == 'n') {
+			kind->pickup = (kind->pickup == KIND_PICKUP_NEVER) ?
+				KIND_PICKUP_NORMAL : KIND_PICKUP_NEVER;
+			return true;
+		} else if (key == 'a') {
+			kind->pickup = (kind->pickup == KIND_PICKUP_ALWAYS) ?
+				KIND_PICKUP_NORMAL : KIND_PICKUP_ALWAYS;
+			return true;
+		}
 	}
 
 	return false;
@@ -1853,11 +1878,13 @@ static bool sval_menu(int tval, const char *desc)
 
 	/* Help text */
 	prt(format("Ignore the following %s:", desc), 0, 0);
+	prt("'t' toggles ignore; 'n' Never pickup, 'a' Always pickup (known kinds)",
+		1, 0);
 
 	/* Run menu */
 	menu = menu_new(MN_SKIN_COLUMNS, &ignore_sval_menu);
 	menu_setpriv(menu, n_choices, choices);
-	menu->cmd_keys = "Tt";
+	menu->cmd_keys = "TtNnAa";
 	menu_layout(menu, &area);
 	menu_set_cursor_x_offset(menu, 1); /* Place cursor in brackets. */
 	menu_select(menu, 0, false);

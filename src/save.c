@@ -412,6 +412,8 @@ void wr_object_memory(void)
 		if (kind_is_ignored_aware(kind)) tmp8u |= 0x04;
 		if (kind->everseen) tmp8u |= 0x08;
 		if (kind_is_ignored_unaware(kind)) tmp8u |= 0x10;
+		if (kind->pickup == KIND_PICKUP_NEVER) tmp8u |= 0x20;
+		if (kind->pickup == KIND_PICKUP_ALWAYS) tmp8u |= 0x40;
 
 		wr_byte(tmp8u);
 	}

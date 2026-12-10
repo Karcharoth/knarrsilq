@@ -1547,7 +1547,7 @@ static void do_cmd_alter_aux(int dir)
 		player->upkeep->energy_use = 0;
 	} else if ((dir == DIR_NONE) && obj) {
 		/* Pick up items */
-		player_pickup_item(player, obj, true);
+		player_pickup_all(player);
 	} else if (dir == DIR_NONE) {
 		/* Oops */
 		msg("There is nothing here to use.");
@@ -1921,13 +1921,6 @@ void move_player(int dir, bool disarm)
 			if (!player->upkeep->generate_level) {
 				/* Update view */
 				update_view(cave, player);
-				cmdq_push(CMD_AUTOPICKUP);
-				/*
-				 * The autopickup is a side effect of the move:  whatever
-				 * command triggered the move will be the target for CMD_REPEAT
-				 * rather than repeating the autopickup.
-				 */
-				cmdq_peek()->is_background_command = true;
 			}
 		}
 	}
