@@ -108,7 +108,7 @@ bool target_able(struct monster *m)
 		(m && m->race &&square_isseen(cave, m->grid));
 	return m && m->race && monster_is_visible(m) &&
 		!rf_has(m->race->flags, RF_PEACEFUL) &&
-		projectable(cave, player->grid, m->grid, PROJECT_NONE) &&
+		square_isfire(cave, m->grid) &&
 		!player->timed[TMD_IMAGE] && rage_visible;
 }
 

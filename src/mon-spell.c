@@ -459,16 +459,10 @@ void remove_bad_spells(struct monster *mon, bitflag f[RSF_SIZE])
 	monster_get_target_dist_grid(mon, &tdist, &tgrid);
 
 	/* Do we have the player in sight at all? */
-	path = projectable(cave, mon->grid, tgrid, PROJECT_NONE);
+	path = projectable(cave, mon->grid, tgrid, PROJECT_CHCK);
 	if (path == PROJECT_PATH_NO) {
 		rsf_wipe(f);
 		return;
-	}
-
-	/* Note whether a monster blocks the shot */
-	path = projectable(cave, mon->grid, tgrid, PROJECT_STOP);
-	if (path == PROJECT_PATH_NO) {
-		path = PROJECT_PATH_NOT_CLEAR;
 	}
 
 	/* Iterate through the spells */

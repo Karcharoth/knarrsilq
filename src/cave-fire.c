@@ -929,28 +929,28 @@ void update_fire(struct chunk *c, struct player *p)
 					sqinfo_on(square(c, grid)->info, SQUARE_FIRE);
 
 					/* Newly fireable grid */
-					if (new) {
+					if (!new) {
 						/* Save in array */
 						fire_g[fire_n++] = g;
 					}
+				}
 
-					/* Handle wall or non-wall */
-					if (square_iswall(c, grid)) {
-						/* Clear bits */
-						bits0 &= ~(point->bits_0);
-						bits1 &= ~(point->bits_1);
-						bits2 &= ~(point->bits_2);
-						bits3 &= ~(point->bits_3);
-					} else {
-						/* Enqueue child */
-						if (last != point->next_0) {
-							queue[queue_tail++] = last = point->next_0;
-						}
+				/* Handle wall or non-wall */
+				if (square_iswall(c, grid)) {
+					/* Clear bits */
+					bits0 &= ~(point->bits_0);
+					bits1 &= ~(point->bits_1);
+					bits2 &= ~(point->bits_2);
+					bits3 &= ~(point->bits_3);
+				} else {
+					/* Enqueue child */
+					if (last != point->next_0) {
+						queue[queue_tail++] = last = point->next_0;
+					}
 
-						/* Enqueue child */
-						if (last != point->next_1) {
-							queue[queue_tail++] = last = point->next_1;
-						}
+					/* Enqueue child */
+					if (last != point->next_1) {
+						queue[queue_tail++] = last = point->next_1;
 					}
 				}
 			}
@@ -1008,6 +1008,7 @@ int project_path(struct chunk *c, struct loc *gp, int range, struct loc grid1,
 	int n_grids = 0;
 	bool line_fire;
 	bool full_stop = false;
+	bool require_strict_lof = false;
 
 	struct loc grid_a, grid_b;
 	struct loc grid = loc(0, 0), old_grid = loc(0, 0);
@@ -1044,6 +1045,12 @@ int project_path(struct chunk *c, struct loc *gp, int range, struct loc grid1,
 
 	/* Handle projections of zero length */
 	if ((range <= 0) || loc_eq(grid1, *grid2)) return 0;
+
+	/* Paths from or to the player must keep to the field of fire */
+	if (player && (c == cave) && (loc_eq(grid1, player->grid) ||
+								  loc_eq(*grid2, player->grid))) {
+		require_strict_lof = true;
+	}
 
 	/* Get position change (signed) */
 	dy = (*grid2).y - grid1.y;
@@ -1208,8 +1215,12 @@ int project_path(struct chunk *c, struct loc *gp, int range, struct loc grid1,
 				break;
 			}
 
-			/* Store grid value */
-			tmp_grids[n_grids++] = grid_to_loc(g);
+			/* Optionally, require strict line of fire */
+			if (!require_strict_lof || square_isfire(c, grid) ||
+				((flg & (PROJECT_INVIS)) && !square_ismark(c, grid))) {
+				/* Store grid value */
+				tmp_grids[n_grids++] = grid_to_loc(g);
+			}
 
 			/* Remember previous coordinates */
 			old_grid = grid;
