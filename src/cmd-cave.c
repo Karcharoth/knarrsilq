@@ -480,6 +480,10 @@ void do_cmd_open(struct command *cmd)
 		if (n_closed_doors + n_locked_chests == 1) {
 			dir = motion_dir(player->grid, grid1);
 			cmd_set_arg_direction(cmd, "direction", dir);
+		} else if (n_closed_doors + n_locked_chests == 0) {
+			msg("There is nothing in your square (or adjacent) to open.");
+			disturb(player, false);
+			return;
 		} else if (cmd_get_direction(cmd, "direction", &dir, n_locked_chests > 0)) {
 			return;
 		}
@@ -493,7 +497,6 @@ void do_cmd_open(struct command *cmd)
 
 	/* Check for door */
 	if (!obj && !do_cmd_open_test(grid)) {
-		msg("There is nothing in your square (or adjacent) to open.");
 		/* Cancel repeat */
 		disturb(player, false);
 		return;
@@ -637,9 +640,14 @@ void do_cmd_close(struct command *cmd)
 		struct loc grid1;
 
 		/* Count open doors */
-		if (count_feats(&grid1, square_isopendoor, false) == 1) {
+		int n_open_doors = count_feats(&grid1, square_isopendoor, false);
+		if (n_open_doors == 1) {
 			dir = motion_dir(player->grid, grid1);
 			cmd_set_arg_direction(cmd, "direction", dir);
+		} else if (n_open_doors == 0) {
+			msg("There is no adjacent door to close.");
+			disturb(player, false);
+			return;
 		} else if (cmd_get_direction(cmd, "direction", &dir, false)) {
 			return;
 		}
@@ -981,9 +989,9 @@ static bool do_cmd_tunnel_aux(struct loc grid)
 
             /* Don't take a turn */
             player->upkeep->energy_use = 0;
-
-            return false;
         }
+
+		return false;
 	} else if (difficulty > player->state.stat_use[STAT_STR]) {
 		msg(square_feat(cave, grid)->str_msg);
 
@@ -996,9 +1004,9 @@ static bool do_cmd_tunnel_aux(struct loc grid)
 
             /* Don't take a turn */
             player->upkeep->energy_use = 0;
-
-            return false;
         }
+
+		return false;
 	} else {
 		/* Make a lot of noise */
 		monsters_hear(true, false, -10);
@@ -1313,8 +1321,20 @@ static bool do_cmd_bash_aux(struct loc grid)
 	/* Get the score in favour (=str) */
 	score = player->state.stat_use[STAT_STR] * 2;
 
-	/* The base difficulty is the door power  */
-	difficulty = square_door_jam_power(cave, grid);
+	/* The base difficulty is the door power: jam, else lock, else ward */
+	if (square_isjammeddoor(cave, grid)) {
+		difficulty = square_door_jam_power(cave, grid);
+	} else if (square_islockeddoor(cave, grid)) {
+		difficulty = square_door_lock_power(cave, grid);
+	} else if (square(cave, grid)->feat == FEAT_WARDED) {
+		difficulty = 1;
+	} else if (square(cave, grid)->feat == FEAT_WARDED2) {
+		difficulty = 2;
+	} else if (square(cave, grid)->feat == FEAT_WARDED3) {
+		difficulty = 3;
+	} else {
+		difficulty = 0;
+	}
 
 	/* Message */
 	msg("You slam into the door!");
@@ -1348,16 +1368,15 @@ static bool do_cmd_bash_aux(struct loc grid)
 	}
 
 	if (!success) {
-		int old_stun = player->timed[TMD_STUN];
 		if (square_iscloseddoor(cave, grid)) {
 			/* Message */
 			msg("The door holds firm.");
 		}
 
-		/* Stuns */
-		(void)player_inc_timed(player, TMD_STUN, 10, true, true, true);
-		if (player->timed[TMD_STUN] > old_stun) {
-			/* Allow repeated bashing */
+		/* Stuns, or allows repeated bashing if the player resists */
+		if (player_inc_check(player, TMD_STUN, false)) {
+			(void)player_inc_timed(player, TMD_STUN, 10, true, true, false);
+		} else {
 			more = true;
 		}
 
@@ -1478,7 +1497,7 @@ static void do_cmd_alter_aux(int dir)
 		py_attack(player, grid, ATT_MAIN);
 	} else if ((dir != DIR_NONE) && !square_ismark(cave, grid)) {
 		/* Deal with players who can't see the square */
-		if (square_isfloor(cave, grid)) {
+		if (square_ispassable(cave, grid)) {
 			msg("You strike, but there is nothing there.");
 		} else {
 			msg("You hit something hard.");
@@ -1487,10 +1506,10 @@ static void do_cmd_alter_aux(int dir)
 		}
 	} else if (square_isrock(cave, grid)) {
 		/* Tunnel through walls and rubble */
-		more = do_cmd_tunnel_aux(grid);
+		(void) do_cmd_tunnel_aux(grid);
 	} else if (square_iscloseddoor(cave, grid)) {
 		/* Bash closed doors */
-		more = do_cmd_bash_aux(grid);
+		(void) do_cmd_bash_aux(grid);
 	} else if (square_isdisarmabletrap(cave, grid)) {
 		/* Disarm traps */
 		more = do_cmd_disarm_aux(grid);
@@ -1505,7 +1524,7 @@ static void do_cmd_alter_aux(int dir)
 		search_skeleton(obj);
 	} else if (square_isopendoor(cave, grid)) {
 		/* Close door */
-		more = do_cmd_close_aux(grid);
+		(void) do_cmd_close_aux(grid);
 	} else if ((dir == DIR_NONE) && square_isupstairs(cave, grid)) {
 		/* Ascend */
 		if (get_check("Are you sure you wish to ascend? ")) {
@@ -1701,9 +1720,6 @@ void move_player(int dir, bool disarm)
 		/* Attack visible monsters */
 		py_attack(player, grid, ATT_MAIN);
 	} else if (((trap && disarm) || door) && square_isknown(cave, grid)) {
-		/* Auto-repeat if not already repeating */
-		if (cmd_get_nrepeats() == 0)
-			cmd_set_repeat(99);
 		if (door) {
 			if (!do_cmd_open_aux(grid)) {
 				disturb(player, false);
@@ -1801,7 +1817,7 @@ void move_player(int dir, bool disarm)
 				if (!get_check("Step into the chasm? ")) {
 					/* Don't take a turn... */
 					player->upkeep->energy_use = 0;
-					step = false;
+					return;
 				}
 			}
 
@@ -1816,7 +1832,7 @@ void move_player(int dir, bool disarm)
                 if (!get_check("Are you sure you want to step on the trap? ")) {
                     /* Don't take a turn... */
                     player->upkeep->energy_use = 0;
-					step = false;
+					return;
                 }
             }
 		}
@@ -1827,7 +1843,7 @@ void move_player(int dir, bool disarm)
 
 			/* Attack */
 			py_attack(player, grid, ATT_MAIN);
-			step = false;
+			return;
 		}
 
 		/* It is hard to get out of a pit */
@@ -1932,8 +1948,7 @@ static void do_cmd_hold_aux(void)
 	/* Store the 'focus' attribute */
 	player->focused = true;
 
-	/* Look at the floor */
-	event_signal(EVENT_SEEFLOOR);
+	/* Know the floor without describing it */
 	square_know_pile(cave, player->grid);
 
 	/* Make less noise if you did nothing at all
