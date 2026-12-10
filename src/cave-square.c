@@ -844,12 +844,23 @@ bool square_suits_start(struct chunk *c, struct loc grid)
 }
 
 /**
- * Checks if a square is in a room and not next to doors
+ * Checks if a square is in a room and not orthogonally next to a plain
+ * (not locked, jammed or secret) closed door
  */
 bool square_suits_stairs(struct chunk *c, struct loc grid)
 {
+	int d;
+
 	if (!square_isempty(c, grid) || !square_isroom(c, grid)) return false;
-	return !square_num_doors_adjacent(c, grid);
+	for (d = 0; d < 4; d++) {
+		struct loc adj = loc_sum(grid, ddgrid_ddd[d]);
+		if (!square_in_bounds(c, adj)) continue;
+		if (square_iscloseddoor(c, adj) && !square_issecretdoor(c, adj) &&
+			!square_islockeddoor(c, adj) && !square_isjammeddoor(c, adj)) {
+			return false;
+		}
+	}
+	return true;
 }
 
 /**

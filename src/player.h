@@ -523,7 +523,7 @@ struct player {
 	uint16_t staircasiness;	/* Increases on taking stairs and slowly decays */
 	int32_t min_depth_counter;	/* Drives the minimum depth */
 
-	uint16_t forge_drought;	/* Number of turns since a forge was generated */
+	uint16_t fixed_forge_count;	/* Number of guaranteed forges generated */
 	uint16_t forge_count;	/* The number of forges that have been generated */
 	uint8_t thrall_quest;	/* Stage of the thrall quest */
 

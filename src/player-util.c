@@ -1540,6 +1540,11 @@ void player_place(struct chunk *c, struct player *p, struct loc grid)
 {
 	assert(!square_monster(c, grid));
 
+	/* Never stand on rubble */
+	if (square(c, grid)->feat == FEAT_RUBBLE) {
+		square_set_feat(c, grid, FEAT_FLOOR);
+	}
+
 	/* Save player location */
 	p->grid = grid;
 

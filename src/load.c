@@ -629,7 +629,7 @@ int rd_object_memory(void)
 /**
  * Version of the player block being read
  */
-static int player_block_version = 8;
+static int player_block_version = 9;
 static bool morgoth_state_missing = false;
 
 /**
@@ -860,7 +860,19 @@ int rd_player(void)
 		player->song[SONG_MINOR] = NULL;
 	}
 	rd_u16b(&player->stairs_taken);
-	rd_u16b(&player->forge_drought);
+	if (player_block_version >= 9) {
+		rd_u16b(&player->fixed_forge_count);
+	} else {
+		/* Discard the old forge drought; count the guaranteed forge depths
+		 * (100, 300, 500 ft) already reached */
+		uint16_t tmp16u;
+		rd_u16b(&tmp16u);
+		player->fixed_forge_count = 0;
+		while ((player->fixed_forge_count < 3) &&
+			   (player->max_depth >= 2 + player->fixed_forge_count * 4)) {
+			player->fixed_forge_count++;
+		}
+	}
 	rd_u16b(&player->forge_count);
 	rd_byte(&tmp8u);
 	player->stealth_mode = tmp8u;
@@ -920,6 +932,19 @@ int rd_player(void)
 }
 
 /**
+ * Read a player block from before the guaranteed forge count was saved
+ */
+int rd_player_8(void)
+{
+	int ret;
+
+	player_block_version = 8;
+	ret = rd_player();
+	player_block_version = 9;
+	return ret;
+}
+
+/**
  * Read a player block from before the minimum depth counter was saved
  */
 int rd_player_7(void)
@@ -928,7 +953,7 @@ int rd_player_7(void)
 
 	player_block_version = 7;
 	ret = rd_player();
-	player_block_version = 8;
+	player_block_version = 9;
 	return ret;
 }
 
@@ -941,7 +966,7 @@ int rd_player_2(void)
 
 	player_block_version = 2;
 	ret = rd_player();
-	player_block_version = 8;
+	player_block_version = 9;
 	return ret;
 }
 
@@ -954,7 +979,7 @@ int rd_player_3(void)
 
 	player_block_version = 3;
 	ret = rd_player();
-	player_block_version = 8;
+	player_block_version = 9;
 	return ret;
 }
 
@@ -967,7 +992,7 @@ int rd_player_6(void)
 
 	player_block_version = 6;
 	ret = rd_player();
-	player_block_version = 8;
+	player_block_version = 9;
 	return ret;
 }
 
@@ -980,7 +1005,7 @@ int rd_player_5(void)
 
 	player_block_version = 5;
 	ret = rd_player();
-	player_block_version = 8;
+	player_block_version = 9;
 	return ret;
 }
 
@@ -993,7 +1018,7 @@ int rd_player_4(void)
 
 	player_block_version = 4;
 	ret = rd_player();
-	player_block_version = 8;
+	player_block_version = 9;
 	return ret;
 }
 

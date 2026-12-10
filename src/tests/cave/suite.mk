@@ -3,4 +3,5 @@ TESTPROGS += \
 	cave/scatter \
 	cave/vault \
 	cave/leap \
-	cave/trap
+	cave/trap \
+	cave/placement

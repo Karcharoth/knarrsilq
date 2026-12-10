@@ -235,15 +235,13 @@ bool find_nearby_grid(struct chunk *c, struct loc *grid, struct loc centre,
 bool new_player_spot(struct chunk *c, struct player *p);
 int trap_placement_chance(struct chunk *c, struct loc grid);
 void place_traps(struct chunk *c);
-void place_item_near_player(struct chunk *c, struct player *p, int tval,
-							const char *name);
 void place_object(struct chunk *c, struct loc grid, int level, bool good,
 	bool great, uint8_t origin, struct drop *drop);
 void place_secret_door(struct chunk *c, struct loc grid);
 void place_closed_door(struct chunk *c, struct loc grid);
 void place_random_door(struct chunk *c, struct loc grid);
 void place_forge(struct chunk *c, struct loc grid);
-void alloc_stairs(struct chunk *c, int feat, int num);
+bool alloc_stairs(struct chunk *c, int feat, int num);
 int alloc_object(struct chunk *c, int set, int typ, int num, int depth,
 	uint8_t origin);
 struct room_profile lookup_room_profile(const char *name);

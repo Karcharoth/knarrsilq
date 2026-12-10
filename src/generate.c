@@ -644,6 +644,7 @@ static struct chunk *cave_generate(struct player *p)
 		int y, x;
 		struct dun_data dun_body;
 		bool forge_made = p->unique_forge_made;
+		uint16_t fixed_forges = p->fixed_forge_count;
 
 		error = NULL;
 
@@ -677,6 +678,7 @@ static struct chunk *cave_generate(struct player *p)
 			error = "Failed to find builder";
 			cleanup_dun_data(dun);
 			p->unique_forge_made = forge_made;
+			p->fixed_forge_count = fixed_forges;
 			event_signal_flag(EVENT_GEN_LEVEL_END, false);
 			continue;
 		}
@@ -704,6 +706,7 @@ static struct chunk *cave_generate(struct player *p)
 			uncreate_greater_vaults(chunk, p);
 			cave_clear(chunk, p);
 			p->unique_forge_made = forge_made;
+			p->fixed_forge_count = fixed_forges;
 			event_signal_flag(EVENT_GEN_LEVEL_END, false);
 		}
 
@@ -776,9 +779,6 @@ void prepare_next_level(struct player *p)
 	for (y = 0; y < cave->height; y++) {
 		for (x = 0; x < cave->width; x++) {
 			if (square_isforge(cave, loc(x, y))) {
-				/* Reset the time since the last forge when an interesting room
-				 * with a forge is generated */
-				player->forge_drought = 0;
 				player->forge_count++;
 			}
 		}

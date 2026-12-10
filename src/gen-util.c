@@ -296,7 +296,7 @@ static void place_rubble(struct chunk *c, struct loc grid)
 static int choose_up_stairs(struct chunk *c)
 {
 	if (c->depth >= 2) {
-		if (one_in_(2)) return FEAT_LESS_SHAFT;
+		if (one_in_(2) || player->on_the_run) return FEAT_LESS_SHAFT;
 	}
 	return FEAT_LESS;
 }
@@ -307,7 +307,7 @@ static int choose_up_stairs(struct chunk *c)
 static int choose_down_stairs(struct chunk *c)
 {
 	if (c->depth < z_info->dun_depth - 2) {
-		if (one_in_(2)) return FEAT_MORE_SHAFT;
+		if (one_in_(2) || player->on_the_run) return FEAT_MORE_SHAFT;
 	}
 	return FEAT_MORE;
 }
@@ -330,9 +330,9 @@ static void place_stairs(struct chunk *c, struct loc grid, bool first, int feat)
 	} else if (c->depth >= z_info->dun_depth) {
 		/* Bottom -- must go up */
 		if (first) {
-			square_set_feat(c, grid, FEAT_LESS);
-		} else {
 			square_set_feat(c, grid, choose_up_stairs(c));
+		} else {
+			square_set_feat(c, grid, FEAT_LESS);
 		}
 	} else {
 		/* Allow shafts, but guarantee the first one is an ordinary stair */
@@ -347,47 +347,6 @@ static void place_stairs(struct chunk *c, struct loc grid, bool first, int feat)
 	}
 }
 
-
-/**
- * Generate the chosen item at a random spot near the player.
- */
-void place_item_near_player(struct chunk *c, struct player *p, int tval,
-							const char *name)
-{
-	struct loc grid;
-	int count = 100;
-	struct object *obj;
-	struct object_kind *kind;
-
-	/* Find a possible place */
-	while (find_nearby_grid(c, &grid, p->grid, 5, 5) && count--) {
-		/* Must be empty, in a room and in view of the player */
-		if (square_isempty(c, grid) && square_isroom(c, grid) &&
-			los(c, p->grid, grid)) {
-			break;
-		}
-	}
-
-	/* Get local object */
-	obj = object_new();
-
-	/* Get the object_kind */
-	kind = lookup_kind(tval, lookup_sval(tval, name));
-
-	/* Valid item? */
-	if (!kind) return;
-
-	/* Prepare the item */
-	object_prep(obj, kind, c->depth, RANDOMISE);
-
-	if (tval == TV_ARROW) {
-		obj->number = 24;
-	} else {
-		obj->number = 1;
-	}
-	object_know(obj);
-	drop_near(c, &obj, 0, grid, false, false);	
-}
 
 /**
  * Place a random object at a given location.
@@ -507,7 +466,7 @@ void place_forge(struct chunk *c, struct loc grid)
 	int i;
 	int effective_depth = c->depth;
 	int power = 1;
-	int uses = damroll(2, 2);
+	int uses = 2 + damroll(1, 2);
 
 	if (square_isgreatervault(c, grid)) {
 		effective_depth *= 2;
@@ -551,8 +510,9 @@ void place_forge(struct chunk *c, struct loc grid)
  * \param c the current chunk
  * \param feat the stair terrain type
  * \param num number of staircases to place
+ * \return success
  */
-void alloc_stairs(struct chunk *c, int feat, int num)
+bool alloc_stairs(struct chunk *c, int feat, int num)
 {
 	int i = 0;
 
@@ -570,11 +530,13 @@ void alloc_stairs(struct chunk *c, int feat, int num)
 		bool first = (i == 0);
 
 		/* Find a suitable grid */
-		cave_find(c, &grid, square_suits_stairs);
+		if (!cave_find(c, &grid, square_suits_stairs)) return false;
 		place_stairs(c, grid, first, feat);
-		assert(square_isstairs(c, grid) || (!first && square_isshaft(c, grid)));
+		assert(square_isstairs(c, grid) || square_isshaft(c, grid));
 		++i;
 	}
+
+	return true;
 }
 
 /**
@@ -591,8 +553,8 @@ static bool stairs_within_los(struct chunk *c, struct loc grid0)
 			if (!square_in_bounds_fully(c, grid)) continue;
 			if (!los(c, grid0, grid)) continue;
 
-			/* Detect stairs */
-			if (square_isstairs(c, grid)) {
+			/* Detect stairs and shafts */
+			if (square_isstairs(c, grid) || square_isshaft(c, grid)) {
 				return true;
 			}
 		}
@@ -646,14 +608,7 @@ bool new_player_spot(struct chunk *c, struct player *p)
 
 	/* Try to find a good place to put the player */
 	if (!find_start(c, &grid)) {
-		msg("Failed to place player; please report.  Restarting generation.");
-		dump_level_simple(NULL, "Player Placement Failure", c);
 		return false;
-	}
-
-	/* Destroy area if falling due to blasting through the floor */
-    if (p->upkeep->create_stair == FEAT_RUBBLE) {
-		effect_simple(EF_EARTHQUAKE, source_grid(grid), "0", 0, 5, 0, NULL);
 	}
 
 	if (p->upkeep->create_stair && square_changeable(c, grid)) {
@@ -675,7 +630,7 @@ int trap_placement_chance(struct chunk *c, struct loc grid)
     
     /* Extra chance of having a trap for certain squares inside rooms */
     if (square_isfloor(c, grid) && square_isroom(c, grid) &&
-		!square_object(c, grid)) {
+		!square_object(c, grid) && !square_trap(c, grid)) {
 		int y, x, d;
 
         chance = 1;
@@ -689,8 +644,9 @@ int trap_placement_chance(struct chunk *c, struct loc grid)
 				/* Item */
 				if (square_object(c, check)) chance += 10;
 
-				/* Stairs */
-				if (square_isstairs(c, check)) chance += 10;
+				/* Stairs and shafts */
+				if (square_isstairs(c, check) || square_isshaft(c, check))
+					chance += 10;
 
 				/* closed doors (including secret) */
 				if (square_iscloseddoor(c, check)) chance += 10;

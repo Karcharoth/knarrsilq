@@ -907,6 +907,7 @@ static bool connect_rooms_stairs(struct chunk *c)
 	int pieces = 0;
     int width;
 	int stairs = 0;
+	int down = FEAT_MORE, up = FEAT_LESS;
 
 	/* Phase 1:
 	 * Connect each room to the closest room (if not already connected) */
@@ -984,11 +985,18 @@ static bool connect_rooms_stairs(struct chunk *c)
     } else {
 		stairs = 4;
     }
+	if (player->on_the_run) {
+		down = FEAT_MORE_SHAFT;
+		stairs *= 2;
+	}
 	if ((player->upkeep->create_stair == FEAT_MORE) ||
 		(player->upkeep->create_stair == FEAT_MORE_SHAFT)) {
 		stairs--;
 	}
-	alloc_stairs(c, FEAT_MORE, stairs);
+	if (!alloc_stairs(c, down, stairs)) {
+		if (OPT(player, cheat_room)) msg("Failed to place down stairs.");
+		return false;
+	}
 
 	/* Place up stairs */
     width = c->width / z_info->block_wid;
@@ -999,10 +1007,17 @@ static bool connect_rooms_stairs(struct chunk *c)
     } else {
 		stairs = 4;
     }
+	if (player->on_the_run && (player->depth >= 2)) {
+		up = FEAT_LESS_SHAFT;
+		stairs *= 2;
+	}
     if ((player->upkeep->create_stair == FEAT_LESS) ||
 		(player->upkeep->create_stair == FEAT_LESS_SHAFT))
 		stairs--;
-	alloc_stairs(c, FEAT_LESS, stairs);
+	if (!alloc_stairs(c, up, stairs)) {
+		if (OPT(player, cheat_room)) msg("Failed to place up stairs.");
+		return false;
+	}
 
 	/* Add some quartz streamers */
 	for (i = 0; i < dun->profile->str.qua; i++) {
@@ -1014,6 +1029,63 @@ static bool connect_rooms_stairs(struct chunk *c)
     build_chasms(c);
 
 	return true;
+}
+
+/**
+ * Make a patch of sunlight centred on a lit grid with enough floor around it
+ */
+static void make_patch_of_sunlight(struct chunk *c, struct loc grid)
+{
+	struct loc adj;
+	int floor = 0;
+
+	if (!square_in_bounds_fully(c, grid) || !square_isglow(c, grid)) return;
+
+	for (adj.y = grid.y - 1; adj.y <= grid.y + 1; adj.y++) {
+		for (adj.x = grid.x - 1; adj.x <= grid.x + 1; adj.x++) {
+			if (square(c, adj)->feat == FEAT_FLOOR) floor++;
+		}
+	}
+	if (floor <= 6) return;
+
+	if (square(c, grid)->feat == FEAT_FLOOR) {
+		square_set_feat(c, grid, FEAT_RUBBLE);
+	}
+	for (adj.y = grid.y - 1; adj.y <= grid.y + 1; adj.y++) {
+		for (adj.x = grid.x - 1; adj.x <= grid.x + 1; adj.x++) {
+			if (square_isglow(c, adj) &&
+				(square(c, adj)->feat == FEAT_FLOOR) && one_in_(4)) {
+				square_set_feat(c, adj, FEAT_SUNLIGHT);
+			}
+		}
+	}
+}
+
+/**
+ * Make patches of sunlight near the player and scattered over the level
+ */
+static void make_patches_of_sunlight(struct chunk *c, struct player *p)
+{
+	int i;
+
+	/* A bunch near the player */
+	for (i = 0; i < 40; ++i) {
+		int y = rand_range(p->grid.y - 5, p->grid.y + 5);
+		int x = rand_range(p->grid.x - 5, p->grid.x + 5);
+		make_patch_of_sunlight(c, loc(x, y));
+	}
+
+	/* And a few scattered over the level */
+	for (i = 0; i < 20; ++i) {
+		int y = rand_range(10, c->height - 10);
+		int x = rand_range(10, c->width - 10);
+		make_patch_of_sunlight(c, loc(x, y));
+	}
+
+	/* Leave the player standing on floor */
+	if (square(c, p->grid)->feat != FEAT_FLOOR) {
+		square_set_feat(c, p->grid, FEAT_FLOOR);
+	}
 }
 
 /* ------------------ LEVEL GENERATORS ---------------- */
@@ -1030,6 +1102,9 @@ struct chunk *cave_gen(struct player *p)
 
 	/* Hack - variables for allocations */
 	int rubble_gen, mon_gen, obj_room_gen;
+
+	/* Whether this level must have a forge */
+	bool guaranteed_forge = false;
 
 	/* Sil - determine the dungeon size
 	 * note: Block height and width is 1/6 of max height/width */
@@ -1053,15 +1128,30 @@ struct chunk *cave_gen(struct player *p)
 		}
 	}
 
-	/* Guarantee a forge if one hasn't been generated in a while */
-	if (p->forge_drought >= rand_range(2000, 5000)) {
-		struct room_profile profile = lookup_room_profile("Interesting room");
-		if (OPT(p, cheat_room)) msg("Trying to force a forge:");
-		p->upkeep->force_forge = true;
+	if (OPT(p, cheat_room)) msg("Forge count is %d.", p->forge_count);
 
-		/* Failure (not clear why this would happen) */
-		if (!room_build(c, profile)) {
-			p->upkeep->force_forge = false;
+	/* Guarantee a forge at 100, 300 and 500 ft */
+	if (p->fixed_forge_count < 3) {
+		int next_guaranteed_forge_level = 2 + (p->fixed_forge_count * 4);
+		guaranteed_forge = (next_guaranteed_forge_level <= p->depth);
+	}
+	if (OPT(p, cheat_room)) {
+		msg("Guaranteed forge: %s.", guaranteed_forge ? "true" : "false");
+	}
+	if (guaranteed_forge) {
+		struct room_profile profile = lookup_room_profile("Interesting room");
+		bool built;
+
+		if (OPT(p, cheat_room)) msg("Trying to force a forge:");
+		p->fixed_forge_count++;
+
+		/* One attempt; only this room is forced to have a forge */
+		p->upkeep->force_forge = true;
+		built = room_build(c, profile);
+		p->upkeep->force_forge = false;
+
+		/* Failure regenerates the level (the count is restored then) */
+		if (!built) {
 			if (OPT(p, cheat_room)) msg("failed.");
 			uncreate_artifacts(c);
 			uncreate_greater_vaults(c, p);
@@ -1071,7 +1161,6 @@ struct chunk *cave_gen(struct player *p)
 		}
 
 		if (OPT(p, cheat_room)) msg("succeeded.");
-		p->upkeep->force_forge = false;
 	}
 
 	/* Build some rooms */
@@ -1149,7 +1238,19 @@ struct chunk *cave_gen(struct player *p)
 		ORIGIN_FLOOR);
 
 	/* Place the player */
-	new_player_spot(c, p);
+	if (!new_player_spot(c, p)) {
+		if (OPT(p, cheat_room)) msg("Couldn't place, rubble, or player.");
+		uncreate_artifacts(c);
+		uncreate_greater_vaults(c, p);
+		wipe_mon_list(c, p);
+		cave_free(c);
+		return NULL;
+	}
+
+	/* Patches of sunlight at the start of the game */
+	if ((c->depth == 1) && (p->stairs_taken == 0)) {
+		make_patches_of_sunlight(c, p);
+	}
 
 	/* Check dungeon connectivity */
 	if (!check_connectivity(c)) {
@@ -1209,11 +1310,6 @@ struct chunk *cave_gen(struct player *p)
 				break;
 			}
 		}
-	}
-
-	/* Add a curved sword near the player if this is the start of the game */
-	if (p->turn == 0) {
-		place_item_near_player(c, p, TV_SWORD, "Curved Sword");
 	}
 
 	return c;

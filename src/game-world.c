@@ -869,9 +869,6 @@ static void process_player_post_energy_use_cleanup(void)
 		player->staircasiness -= amount;
 	}
 
-	/* Increase the time since the last forge */
-	player->forge_drought++;
-
 	/* Reset the focus flag if the player didn't 'pass' this turn */
 	if (player->previous_action[0] != ACTION_STAND) {
 		player->focused = false;
@@ -984,6 +981,12 @@ void on_new_level(void)
 {
 	int i;
 
+	/* Make rubble around the arrival point */
+	if (player->upkeep->create_rubble) {
+		effect_simple(EF_EARTHQUAKE, source_player(), "0", 0, 5, 0, NULL);
+		player->upkeep->create_rubble = false;
+	}
+
 	/* Update noise and scent */
 	cave->player_noise.centre = player->grid;
 	update_flow(cave, &cave->player_noise, NULL);
@@ -992,11 +995,10 @@ void on_new_level(void)
 	/* Disturb */
 	disturb(player, false);
 
-	/* Display the entry poetry, prepare for guaranteed forge */
+	/* Display the entry poetry */
 	if (player->turn == 0) {
 		event_signal_poem(EVENT_POEM, "entry_poetry", 5, 15);
 		player->forge_count = 0;
-		player->forge_drought = 5000;
 	}
 
 	/* Flush messages */
