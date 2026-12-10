@@ -755,10 +755,24 @@ bool floor_destroy(struct object *obj, int amt)
 	}
 
 	/* Get the object */
-	destroyed = floor_object_for_use(player, obj, amt, true, &none_left);
+	destroyed = floor_object_for_use(player, obj, amt, false, &none_left);
 
 	/* Message */
 	msg("You destroy %s.", name);
+
+	/* Describe what is left, if the player can see */
+	if (!player->timed[TMD_BLIND]) {
+		if (destroyed == obj) {
+			obj->number = 0;
+			object_desc(name, sizeof(name), obj, ODESC_PREFIX | ODESC_FULL,
+				player);
+			obj->number = amt;
+		} else {
+			object_desc(name, sizeof(name), obj, ODESC_PREFIX | ODESC_FULL,
+				player);
+		}
+		msg("You see %s.", name);
+	}
 
 	/* Destroy it */
 	delist_object(cave, destroyed);

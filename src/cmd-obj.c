@@ -262,6 +262,7 @@ void do_cmd_wield(struct command *cmd)
 	struct ability *ability;
 	bool two_weapon = false;
 	bool combine = false;
+	bool from_floor;
 
 	/* Get arguments */
 	if (cmd_get_item(cmd, "item", &obj,
@@ -270,6 +271,7 @@ void do_cmd_wield(struct command *cmd)
 			/* Filter */ obj_can_wear,
 			/* Choice */ USE_INVEN | USE_FLOOR | USE_QUIVER) != CMD_OK)
 		return;
+	from_floor = !object_is_carried(player, obj);
 
 	/* Check whether it would be too heavy */
 	if (!object_is_carried(player, obj) &&
@@ -332,6 +334,48 @@ void do_cmd_wield(struct command *cmd)
 		equip_obj = slot_object(player, slot);
 	}
 
+	/* Usually if the slot is taken we'll just replace the item in the slot,
+	 * but for rings we need to ask the user which slot they actually
+	 * want to replace */
+	if (equip_obj && tval_is_ring(obj)) {
+		if (cmd_get_item(cmd, "replace", &equip_obj,
+						 /* Prompt */ "Replace which ring? ",
+						 /* Error  */ "Error in do_cmd_wield(), please report.",
+						 /* Filter */ tval_is_ring,
+						 /* Choice */ USE_EQUIP) != CMD_OK)
+			return;
+
+		/* Change slot if necessary */
+		slot = equipped_item_slot(player->body, equip_obj);
+	}
+
+	/* Ask about two weapon fighting if necessary */
+	for (ability = obj->abilities; ability; ability = ability->next) {
+		if (streq(ability->name, "Two Weapon Fighting") &&
+			object_is_known(obj)) {
+			two_weapon = true;
+		}
+	}
+	if ((player_active_ability(player, "Two Weapon Fighting") || two_weapon) && 
+	    tval_is_melee_weapon(obj)) {
+		if (!of_has(obj->flags, OF_TWO_HANDED) &&
+			!of_has(obj->flags, OF_HAND_AND_A_HALF)) {
+			if (get_check("Do you wish to wield it in your off-hand? ")) {
+				slot = shield_slot;
+				equip_obj = slot_object(player, slot);
+			}
+		}
+	}
+
+	/* Prevent wielding into a cursed slot */
+	if (equip_obj && object_is_cursed(equip_obj)) {
+		object_desc(o_name, sizeof(o_name), equip_obj, ODESC_BASE,
+			player);
+		msg("You cannot bear to give up the %s you are %s.", o_name,
+			equip_describe(player, slot));
+		return;
+	}
+
 	/* Deal with wielding of two-handed weapons when already using a shield */
 	if (of_has(obj->flags, OF_TWO_HANDED) && slot_object(player, shield_slot)) {
 		bool shield = tval_is_shield(slot_object(player, shield_slot));
@@ -348,10 +392,17 @@ void do_cmd_wield(struct command *cmd)
 			/* Flush input */
 			event_signal(EVENT_INPUT_FLUSH);
 
-			msg("This would require removing (and dropping) your %s.", thing);
-			if (!get_check("Proceed? ")) {
-				/* Cancel the command */
-				return;
+			if (shield) {
+				if (!get_check("This would require removing (and dropping) your shield. Proceed? ")) {
+					/* Cancel the command */
+					return;
+				}
+			} else {
+				msg("This would require removing (and dropping) your %s.", thing);
+				if (!get_check("Proceed? ")) {
+					/* Cancel the command */
+					return;
+				}
 			}
 		}
 	}
@@ -383,52 +434,7 @@ void do_cmd_wield(struct command *cmd)
 	/* If the slot is open, wield and be done */
 	if (!equip_obj) {
 		inven_wield(obj, slot);
-		return;
-	}
-
-	/* Usually if the slot is taken we'll just replace the item in the slot,
-	 * but for rings we need to ask the user which slot they actually
-	 * want to replace */
-	if (tval_is_ring(obj)) {
-		if (cmd_get_item(cmd, "replace", &equip_obj,
-						 /* Prompt */ "Replace which ring? ",
-						 /* Error  */ "Error in do_cmd_wield(), please report.",
-						 /* Filter */ tval_is_ring,
-						 /* Choice */ USE_EQUIP) != CMD_OK)
-			return;
-
-		/* Change slot if necessary */
-		slot = equipped_item_slot(player->body, equip_obj);
-	}
-
-	/* Ask about two weapon fighting if necessary */
-	for (ability = obj->abilities; ability; ability = ability->next) {
-		if (streq(ability->name, "Two Weapon Fighting") &&
-			object_is_known(obj)) {
-			two_weapon = true;
-		}
-	}
-	if ((player_active_ability(player, "Two Weapon Fighting") || two_weapon) && 
-	    tval_is_melee_weapon(obj)) {
-		if (!of_has(obj->flags, OF_TWO_HANDED) &&
-			!of_has(obj->flags, OF_HAND_AND_A_HALF)) {
-			if (get_check("Do you wish to wield it in your off-hand? ")) {
-				slot = shield_slot;
-				equip_obj = slot_object(player, slot);
-				if (!equip_obj) {
-					inven_wield(obj, slot);
-					return;
-				}
-			}
-		}
-	}
-
-	/* Prevent wielding into a cursed slot */
-	if (object_is_cursed(equip_obj)) {
-		object_desc(o_name, sizeof(o_name), equip_obj, ODESC_BASE,
-			player);
-		msg("You cannot bear to give up the %s you are %s.", o_name,
-			equip_describe(player, slot));
+		if (from_floor) break_truce(player, false);
 		return;
 	}
 
@@ -478,8 +484,23 @@ void do_cmd_wield(struct command *cmd)
 
 			wielded = floor_object_for_use(player, obj, quantity,
 				false, &dummy);
-			inven_carry(player, wielded, true, true);
+			inven_carry(player, wielded, true, false);
 		}
+
+		/* Take a turn */
+		player->upkeep->energy_use = z_info->move_energy;
+
+		/* Store the action type */
+		player->previous_action[0] = ACTION_MISC;
+
+		/* Describe the result */
+		msg("You combine them with some that are already in your quiver.");
+		object_desc(o_name, sizeof(o_name), equip_obj,
+			ODESC_PREFIX | ODESC_FULL, player);
+		msgt(MSG_WIELD, "In your quiver you have %s (%c).", o_name,
+			gear_to_label(player, equip_obj));
+		player->upkeep->update |= (PU_BONUS | PU_INVEN);
+		player->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
 	} else {
 		inven_takeoff(equip_obj);
 		/*
@@ -494,6 +515,9 @@ void do_cmd_wield(struct command *cmd)
 		}
 		inven_wield(obj, slot);
 	}
+
+	/* Wielding from the floor breaks the truce */
+	if (from_floor) break_truce(player, false);
 }
 
 /**
@@ -907,27 +931,82 @@ void do_cmd_quaff_potion(struct command *cmd)
 /**
  * Use any usable item
  */
+static bool refill_lamp(struct object *lamp, struct object *obj);
+static bool combine_torches(struct object *torch, struct object *obj);
+
 void do_cmd_use(struct command *cmd)
 {
 	struct object *obj;
+	struct object *light = equipped_item_by_slot_name(player, "light");
 
 	/* Get an item */
 	if (cmd_get_item(cmd, "item", &obj,
 			"Use which item? ",
-			"You have no items to use.",
-			obj_is_useable,
+			"You have no items use.",
+			NULL,
 			USE_EQUIP | USE_INVEN | USE_QUIVER | USE_FLOOR | SHOW_FAIL) != CMD_OK)
 		return;
 
-	if (tval_is_ammo(obj))				do_cmd_fire(cmd);
-	else if (tval_is_potion(obj))		do_cmd_quaff_potion(cmd);
-	else if (tval_is_edible(obj))		do_cmd_eat_food(cmd);
-	else if (tval_is_horn(obj))			do_cmd_blow_horn(cmd);
-	else if (tval_is_staff(obj))		do_cmd_use_staff(cmd);
-	else if (obj_can_refuel(obj))		do_cmd_refuel(cmd);
-	else if (tval_is_wearable(obj))		do_cmd_wield(cmd);
-	else
-		msg("The item cannot be used at the moment");
+	if (tval_is_wearable(obj) || tval_is_ammo(obj) || tval_is_fuel(obj)) {
+		/* Equipped items are taken off */
+		if (object_is_equipped(player->body, obj)) {
+			if (!obj_can_takeoff(obj)) {
+				(void) handle_stickied_removal(player, obj);
+			} else {
+				do_cmd_takeoff(cmd);
+			}
+			return;
+		}
+
+		/* Possibly refuel the wielded light */
+		if (tval_is_fuel(obj) || (light && (obj->kind == light->kind) &&
+				!of_has(light->flags, OF_NO_FUEL))) {
+			bool used;
+
+			if (light && of_has(light->flags, OF_BURNS_OUT) &&
+					!tval_is_fuel(obj)) {
+				used = combine_torches(light, obj);
+			} else if (light && of_has(light->flags, OF_TAKES_FUEL)) {
+				used = refill_lamp(light, obj);
+			} else {
+				msg("That can only be used to refuel a wielded lantern.");
+				return;
+			}
+
+			if (used) {
+				/* Take a turn */
+				player->upkeep->energy_use = z_info->move_energy;
+
+				/* Store the action type */
+				player->previous_action[0] = ACTION_MISC;
+			}
+			return;
+		}
+
+		/* The Iron Crown cannot be worn */
+		if (obj->artifact == lookup_artifact_name("of Morgoth")) {
+			msg("It is far too large to be worn.");
+		} else {
+			do_cmd_wield(cmd);
+		}
+	} else if (tval_is_note(obj)) {
+		/* Notes have their own screen */
+		return;
+	} else if (tval_is_metal(obj)) {
+		msg("To melt down pieces of mithril, take them to a forge and type (,).");
+	} else if (tval_is_chest(obj)) {
+		msg("You would need to put it down to open it.");
+	} else if (tval_is_staff(obj)) {
+		do_cmd_use_staff(cmd);
+	} else if (tval_is_horn(obj)) {
+		do_cmd_blow_horn(cmd);
+	} else if (tval_is_potion(obj)) {
+		do_cmd_quaff_potion(cmd);
+	} else if (tval_is_edible(obj)) {
+		do_cmd_eat_food(cmd);
+	} else {
+		msg("It has no use.");
+	}
 }
 
 
@@ -937,7 +1016,7 @@ void do_cmd_use(struct command *cmd)
  * ------------------------------------------------------------------------
  */
 
-static void refill_lamp(struct object *lamp, struct object *obj)
+static bool refill_lamp(struct object *lamp, struct object *obj)
 {
 	int timeout = lamp->timeout + (obj->timeout ? obj->timeout : obj->pval);
 
@@ -945,10 +1024,10 @@ static void refill_lamp(struct object *lamp, struct object *obj)
 	if (timeout > z_info->fuel_lamp) {
 		if (tval_is_light(obj)) {
 			if (!get_check("Refueling from this lantern will waste some fuel. Proceed? ")) {
-				return;
+				return false;
 			}
 		} else if (!get_check("Refueling from this flask will waste some fuel. Proceed? ")) {
-			return;
+			return false;
 		}
 	}
 	msg("You fuel your lamp.");
@@ -1008,9 +1087,10 @@ static void refill_lamp(struct object *lamp, struct object *obj)
 
 	/* Get another chance to identify the light */
 	ident_on_wield(player, lamp);
+	return true;
 }
 
-static void combine_torches(struct object *torch, struct object *obj)
+static bool combine_torches(struct object *torch, struct object *obj)
 {
 	struct object *used;
 	bool none_left = false;
@@ -1020,7 +1100,7 @@ static void combine_torches(struct object *torch, struct object *obj)
 
 	/* Message */
 	if ((timeout > max_fuel) && !get_check("Refueling from this torch will waste some fuel. Proceed? ")) {
-		return;
+		return false;
 	}
 
 	/* Refuel */
@@ -1056,6 +1136,7 @@ static void combine_torches(struct object *torch, struct object *obj)
 
 	/* Get another chance to identify the light */
 	ident_on_wield(player, torch);
+	return true;
 }
 
 
@@ -1081,9 +1162,9 @@ void do_cmd_refuel(struct command *cmd)
 			USE_INVEN | USE_FLOOR | USE_QUIVER) != CMD_OK) return;
 
 	if (of_has(light->flags, OF_TAKES_FUEL)) {
-		refill_lamp(light, obj);
+		if (!refill_lamp(light, obj)) return;
 	} else if (of_has(light->flags, OF_BURNS_OUT)) {
-		combine_torches(light, obj);
+		if (!combine_torches(light, obj)) return;
 	} else {
 		return;
 	}

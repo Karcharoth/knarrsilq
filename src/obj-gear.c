@@ -897,7 +897,7 @@ void inven_wield(struct object *obj, int slot)
 	else if (tval_is_light(wielded))
 		fmt = "Your light source is %s (%c).";
 	else if (tval_is_ammo(wielded))
-		fmt = "In your quiver you have %s (%c)";
+		fmt = "In your quiver you have %s (%c).";
 	else
 		fmt = "You are wearing %s (%c).";
 
@@ -1204,7 +1204,7 @@ bool inven_destroy(struct object *obj, int amt)
 	destroyed = gear_object_for_use(player, obj, amt, false, &none_left);
 
 	/* Message */
-	msg("You destroy %s (%c).", name, label);
+	msg("You destroy %s.", name);
 
 	/* Describe what's left */
 	if (destroyed->artifact && object_is_known(destroyed)) {
