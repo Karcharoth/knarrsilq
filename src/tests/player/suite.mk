@@ -22,4 +22,5 @@ TESTPROGS += player/birth \
              player/oaths \
              player/songs \
              player/min-depth \
-             player/project
+             player/project \
+             player/pickup
