@@ -2533,6 +2533,27 @@ static enum parser_error parse_artifact_desc(struct parser *p) {
 	return PARSE_ERROR_NONE;
 }
 
+static enum parser_error parse_artifact_desc_pval(struct parser *p) {
+	struct artifact *a = parser_priv(p);
+	struct artifact_pval_text *t;
+	int pval = parser_getint(p, "pval");
+
+	if (!a) {
+		return PARSE_ERROR_MISSING_RECORD_HEADER;
+	}
+	for (t = a->pval_texts; t; t = t->next) {
+		if (t->pval == pval) break;
+	}
+	if (!t) {
+		t = mem_zalloc(sizeof(*t));
+		t->pval = pval;
+		t->next = a->pval_texts;
+		a->pval_texts = t;
+	}
+	t->text = string_append(t->text, parser_getstr(p, "text"));
+	return PARSE_ERROR_NONE;
+}
+
 static enum parser_error parse_artifact_slay(struct parser *p) {
 	struct artifact *a = parser_priv(p);
 	const char *s = parser_getstr(p, "code");
@@ -2615,6 +2636,7 @@ struct parser *init_parse_artifact(void) {
 	parser_reg(p, "flags ?str flags", parse_artifact_flags);
 	parser_reg(p, "values str values", parse_artifact_values);
 	parser_reg(p, "desc str text", parse_artifact_desc);
+	parser_reg(p, "desc-pval int pval str text", parse_artifact_desc_pval);
 	parser_reg(p, "slay str code", parse_artifact_slay);
 	parser_reg(p, "brand str code", parse_artifact_brand);
 	parser_reg(p, "ability sym skill sym ability", parse_artifact_ability);
@@ -2674,6 +2696,13 @@ static void cleanup_artifact(void)
 	int idx;
 	for (idx = 0; idx < z_info->a_max; idx++) {
 		struct artifact *art = &a_info[idx];
+		struct artifact_pval_text *t = art->pval_texts;
+		while (t) {
+			struct artifact_pval_text *next = t->next;
+			string_free(t->text);
+			mem_free(t);
+			t = next;
+		}
 		string_free(art->name);
 		string_free(art->text);
 		mem_free(art->brands);

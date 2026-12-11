@@ -23,4 +23,5 @@ TESTPROGS += player/birth \
              player/songs \
              player/min-depth \
              player/project \
-             player/pickup
+             player/pickup \
+             player/crown

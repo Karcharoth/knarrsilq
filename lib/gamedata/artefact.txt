@@ -21,6 +21,7 @@
 # defence: evasion bonus : protection dice
 # flags: flag | flag | etc
 # desc: text
+# desc-pval: pval : text
 #
 # 'name' indicates the beginning of an entry. The serial number must
 #     increase for each new item.
@@ -55,6 +56,9 @@
 #     and flags are separated by the '|' symbol.
 #
 # 'desc:' is a textual description of the artefact.
+#
+# 'desc-pval' is a description that replaces it while the artefact's pval has
+#     the given value (the Iron Crown's pval is the number of its Silmarils).
 # 
 # === Important Notes ===
 #
@@ -2171,6 +2175,15 @@ desc:Containing much of the power of he who is the mightiest among the
 desc: Ainur, this plain iron crown has mounted upon it the three
 desc: Silmarils, greatest treasures of Middle-Earth. To attempt to cut
 desc: a Silmaril from the crown, stand over it and press (k).
+desc-pval:2:Containing much of the power of he who is the mightiest among the
+desc-pval:2: Ainur, this plain iron crown has mounted upon it the two remaining
+desc-pval:2: Silmarils, greatest treasures of Middle-Earth.
+desc-pval:1:Containing much of the power of he who is the mightiest among the
+desc-pval:1: Ainur, this plain iron crown has mounted upon it the sole remaining
+desc-pval:1: Silmaril, greatest treasure of Middle-Earth.
+desc-pval:0:Once containing much of the power of he who is the mightiest among the
+desc-pval:0: Ainur, this plain iron crown now bears just three empty sockets:
+desc-pval:0: holes where should be stars.
 
 
 ## The Mighty Hammer 'Grond'

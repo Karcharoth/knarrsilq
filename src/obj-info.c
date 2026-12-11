@@ -529,7 +529,12 @@ static bool describe_flavor_text(textblock *tb, const struct object *obj,
 
 	/* Display the known artifact or object description */
 	if (obj->artifact && known && obj->artifact->text) {
-		textblock_append(tb, "%s\n\n", obj->artifact->text);
+		const struct artifact_pval_text *alt = obj->artifact->pval_texts;
+
+		/* Some artefacts look different as their pval changes */
+		while (alt && (alt->pval != obj->pval)) alt = alt->next;
+		textblock_append(tb, "%s\n\n",
+			alt ? alt->text : obj->artifact->text);
 		did_desc = true;
 	} else if (obj->kind->tval == TV_NOTE
 			&& streq(obj->kind->name, "tutorial note")) {

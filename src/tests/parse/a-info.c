@@ -72,6 +72,13 @@ int teardown_tests(void *state) {
 
 	string_free(a->name);
 	string_free(a->text);
+	while (a->pval_texts) {
+		struct artifact_pval_text *tgt = a->pval_texts;
+
+		a->pval_texts = tgt->next;
+		string_free(tgt->text);
+		mem_free(tgt);
+	}
 	mem_free(a->slays);
 	mem_free(a->brands);
 	while (a->abilities) {
@@ -388,6 +395,28 @@ static int test_flags_bad0(void *state) {
 	ok;
 }
 
+/* Descriptions for particular pvals are kept apart from the main one */
+static int test_desc_pval0(void *state) {
+	enum parser_error r = parser_parse(state, "desc-pval:2:foo");
+	struct artifact *a;
+
+	eq(r, PARSE_ERROR_NONE);
+	r = parser_parse(state, "desc-pval:2: bar");
+	eq(r, PARSE_ERROR_NONE);
+	r = parser_parse(state, "desc-pval:0:baz");
+	eq(r, PARSE_ERROR_NONE);
+	a = parser_priv(state);
+	require(a);
+	notnull(a->pval_texts);
+	eq(a->pval_texts->pval, 0);
+	require(streq(a->pval_texts->text, "baz"));
+	notnull(a->pval_texts->next);
+	eq(a->pval_texts->next->pval, 2);
+	require(streq(a->pval_texts->next->text, "foo bar"));
+	null(a->pval_texts->next->next);
+	ok;
+}
+
 static int test_values0(void *state) {
 	struct parser *p = (struct parser*) state;
 	enum parser_error r = parser_parse(p, "values:STR[1] | CON[1]");
@@ -525,6 +554,7 @@ struct test tests[] = {
 	{ "flags0", test_flags0 },
 	{ "flags_bad0", test_flags_bad0 },
 	{ "desc0", test_desc0 },
+	{ "desc_pval0", test_desc_pval0 },
 	{ "values0", test_values0 },
 	{ "values_bad0", test_values_bad0 },
 	{ "slay0", test_slay0 },

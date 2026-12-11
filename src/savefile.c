@@ -109,7 +109,7 @@ static const struct {
 	{ "messages", wr_messages, 1 },
 	{ "monster memory", wr_monster_memory, 1 },
 	{ "object memory", wr_object_memory, 2 },
-	{ "player", wr_player, 9 },
+	{ "player", wr_player, 10 },
 	{ "ignore", wr_ignore, 1 },
 	{ "misc", wr_misc, 1 },
 	{ "artifacts", wr_artifacts, 1 },
@@ -133,7 +133,8 @@ static const struct blockinfo loaders[] = {
 	{ "monster memory", rd_monster_memory, 1 },
 	{ "object memory", rd_object_memory, 2 },
 	{ "object memory", rd_object_memory, 1 },	/* no pickup settings */
-	{ "player", rd_player, 9 },
+	{ "player", rd_player, 10 },
+	{ "player", rd_player_9, 9 },
 	{ "player", rd_player_8, 8 },
 	{ "player", rd_player_7, 7 },
 	{ "player", rd_player_6, 6 },

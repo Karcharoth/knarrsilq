@@ -636,7 +636,7 @@ int rd_object_memory(void)
 /**
  * Version of the player block being read
  */
-static int player_block_version = 9;
+static int player_block_version = 10;
 static bool morgoth_state_missing = false;
 
 /**
@@ -934,8 +934,24 @@ int rd_player(void)
 		}
 		player->min_depth_counter = (depth > 1) ? (depth - 1) * 100000 : 0;
 	}
+	if (player_block_version >= 10) {
+		rd_byte(&player->crown_seen);
+	}
 
 	return 0;
+}
+
+/**
+ * Read a player block from before the states of the Iron Crown were saved
+ */
+int rd_player_9(void)
+{
+	int ret;
+
+	player_block_version = 9;
+	ret = rd_player();
+	player_block_version = 10;
+	return ret;
 }
 
 /**
@@ -947,7 +963,7 @@ int rd_player_8(void)
 
 	player_block_version = 8;
 	ret = rd_player();
-	player_block_version = 9;
+	player_block_version = 10;
 	return ret;
 }
 
@@ -960,7 +976,7 @@ int rd_player_7(void)
 
 	player_block_version = 7;
 	ret = rd_player();
-	player_block_version = 9;
+	player_block_version = 10;
 	return ret;
 }
 
@@ -973,7 +989,7 @@ int rd_player_2(void)
 
 	player_block_version = 2;
 	ret = rd_player();
-	player_block_version = 9;
+	player_block_version = 10;
 	return ret;
 }
 
@@ -986,7 +1002,7 @@ int rd_player_3(void)
 
 	player_block_version = 3;
 	ret = rd_player();
-	player_block_version = 9;
+	player_block_version = 10;
 	return ret;
 }
 
@@ -999,7 +1015,7 @@ int rd_player_6(void)
 
 	player_block_version = 6;
 	ret = rd_player();
-	player_block_version = 9;
+	player_block_version = 10;
 	return ret;
 }
 
@@ -1012,7 +1028,7 @@ int rd_player_5(void)
 
 	player_block_version = 5;
 	ret = rd_player();
-	player_block_version = 9;
+	player_block_version = 10;
 	return ret;
 }
 
@@ -1025,7 +1041,7 @@ int rd_player_4(void)
 
 	player_block_version = 4;
 	ret = rd_player();
-	player_block_version = 9;
+	player_block_version = 10;
 	return ret;
 }
 

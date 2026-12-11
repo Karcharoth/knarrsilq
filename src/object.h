@@ -251,11 +251,21 @@ enum artifact_category {
 };
 
 /**
+ * Description of an artifact while its pval has a particular value
+ */
+struct artifact_pval_text {
+	struct artifact_pval_text *next;
+	int pval;
+	char *text;
+};
+
+/**
  * Unchanging information about artifacts.
  */
 struct artifact {
 	char *name;
 	char *text;
+	struct artifact_pval_text *pval_texts;	/**< Texts for other pvals */
 
 	uint32_t aidx;
 	enum artifact_category category;

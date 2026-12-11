@@ -2554,6 +2554,7 @@ static void see_floor_items(game_event_type type, game_event_data *data,
 
 		/* Special explanation the first time you step over the crown */
 		if (obj->artifact && streq(obj->artifact->name, "of Morgoth") &&
+			(obj->pval == obj->artifact->pval) &&
 			!player->crown_hint) {
 			if (OPT(player, hjkl_movement)) {
 				msg("To attempt to prise a Silmaril from the crown, use the 'destroy' command ('Ctrl-k').");

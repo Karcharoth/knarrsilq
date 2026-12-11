@@ -286,7 +286,17 @@ static void player_know_object(struct player *p, struct object *obj)
 		int new_exp = 100;
 		if (obj->artifact) {
 			const struct artifact *art = obj->artifact;
-			if (!is_artifact_seen(art)) {
+			bool robbed_crown = (obj->pval < art->pval) &&
+				(art == lookup_artifact_name("of Morgoth"));
+			if (robbed_crown) {
+				/* Each loss of a Silmaril makes the Iron Crown a new
+				 * discovery, though not one for the history */
+				if (!(p->crown_seen & (1 << obj->pval))) {
+					p->crown_seen |= (1 << obj->pval);
+					player_exp_gain(p, new_exp);
+					p->ident_exp += new_exp;
+				}
+			} else if (!is_artifact_seen(art)) {
 				/* Mark */
 				mark_artifact_seen(art, true);
 

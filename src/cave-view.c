@@ -30,6 +30,11 @@
 #include "trap.h"
 
 /**
+ * The Iron Crown's light radius is this plus its number of Silmarils
+ */
+enum { CROWN_LIGHT_BASE = 3 };
+
+/**
  * Approximate distance between two points.
  *
  * When either the X or Y component dwarfs the other component,
@@ -728,7 +733,8 @@ static void calc_lighting(struct chunk *c, struct player *p)
 		if (obj->artifact) {
 			const struct artifact *crown = lookup_artifact_name("of Morgoth");
 			if (obj->artifact == crown) {
-				light += obj->pval;
+				/* Brighter for each Silmaril, dark with none */
+				if (obj->pval) light += CROWN_LIGHT_BASE + obj->pval;
 			}
 		}
 

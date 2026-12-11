@@ -552,6 +552,7 @@ struct player {
 	bool truce;				/* Player will not be attacked initially at 1000ft */
 	bool crown_hint;		/* Player has been told about the Iron Crown */
 	bool crown_shatter;		/* Player has had a weapon shattered by the Crown */
+	uint8_t crown_seen;		/* Bit n set: Crown seen with only n Silmarils */
 	bool cursed;			/* Player has taken a third Silmaril */
 	bool on_the_run;		/* Player is on the run from Angband */
 	bool morgoth_slain;		/* Player has slain Morgoth */
