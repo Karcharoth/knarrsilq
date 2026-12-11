@@ -1244,7 +1244,7 @@ void inven_drop(struct object *obj, int amt)
 	/* Not too many */
 	if (amt > obj->number) amt = obj->number;
 
-	/* Take off equipment, don't combine */
+	/* Take off equipment, which may combine with a stack in the pack */
 	if (object_is_equipped(player->body, obj)) {
 		equipped = true;
 		obj = inven_takeoff(obj);
@@ -1253,6 +1253,14 @@ void inven_drop(struct object *obj, int amt)
 
 	/* Get the object */
 	dropped = gear_object_for_use(player, obj, amt, false, &none_left);
+
+	/* Only what is dropped comes off the quiver */
+	if (quiver) {
+		object_desc(name, sizeof(name), dropped, ODESC_PREFIX | ODESC_FULL,
+			player);
+		msgt(MSG_WIELD, "You have removed from your quiver %s (%c).", name,
+			label);
+	}
 
 	/* Describe the dropped object */
 	object_desc(name, sizeof(name), dropped, ODESC_PREFIX | ODESC_FULL,
@@ -1284,6 +1292,23 @@ void inven_drop(struct object *obj, int amt)
 			} else {
 				total = obj->number;
 				desc_target = obj;
+			}
+		} else if (quiver) {
+			struct object *other;
+
+			/* What is left in the quiver is not counted */
+			first = NULL;
+			total = 0;
+			desc_target = dropped;
+			for (other = player->gear; other; other = other->next) {
+				if (object_slot(player->body, other) <
+						player->body.count ||
+						!object_stackable(dropped, other, OSTACK_PACK))
+					continue;
+				if (!first || gear_to_label(player, other) <
+						gear_to_label(player, first))
+					first = other;
+				total += other->number;
 			}
 		} else {
 			total = object_pack_total(player, obj, false, &first);
@@ -1364,7 +1389,7 @@ bool inven_destroy(struct object *obj, int amt)
 	strnfmt(out_val, sizeof(out_val), "Really destroy %s? ", name);
 	if (!get_check(out_val)) return false;
 
-	/* Take off equipment, don't combine */
+	/* Take off equipment, which may combine with a stack in the pack */
 	if (object_is_equipped(player->body, obj)) {
 		equipped = true;
 		obj = inven_takeoff(obj);

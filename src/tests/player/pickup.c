@@ -691,6 +691,55 @@ static int test_rest_end_pickup(void *state) {
 	ok;
 }
 
+static int gear_weight(void) {
+	struct object *obj;
+	int weight = 0;
+
+	for (obj = player->gear; obj; obj = obj->next) {
+		weight += obj->number * obj->weight;
+	}
+	return weight;
+}
+
+/* Arrows dropped from the quiver are taken off it first; only like arrows in
+ * the pack are described as left (object2.c:5233-5262) */
+static int test_drop_quiver(void *state) {
+	int sval = lookup_sval(TV_ARROW, "Arrow");
+	struct object *ammo;
+
+	empty_gear(player);
+	empty_square();
+	ammo = worn_object(TV_ARROW, "Arrow");
+	ammo->number = 20;
+	player->upkeep->total_weight = gear_weight();
+	inven_drop(ammo, 5);
+	require(msg_is(2, "You have removed from your quiver 5 Arrows ("));
+	require(msg_is(1, "You drop 5 Arrows ("));
+	require(msg_is(0, "You have no more Arrows ("));
+	eq(ammo->number, 15);
+	eq(square_object(cave, player->grid)->number, 5);
+	eq(player->upkeep->total_weight, gear_weight());
+
+	/* With some in the pack too */
+	ammo->number = 99;
+	pack_object(TV_ARROW, sval, 60);
+	inven_drop(ammo, 49);
+	require(msg_is(2, "You have removed from your quiver 49 Arrows ("));
+	require(msg_is(1, "You drop 49 Arrows ("));
+	require(msg_is(0, "You have 60 Arrows ("));
+	eq(ammo->number, 50);
+
+	/* All of them */
+	inven_drop(ammo, 50);
+	require(msg_is(2, "You have removed from your quiver 50 Arrows ("));
+	require(msg_is(1, "You drop 50 Arrows ("));
+	require(msg_is(0, "You have 60 Arrows ("));
+	null(equipped_item_by_slot_name(player, "first quiver"));
+	empty_gear(player);
+	empty_square();
+	ok;
+}
+
 const char *suite_name = "player/pickup";
 struct test tests[] = {
 	{ "pickup all", test_pickup_all },
@@ -717,5 +766,6 @@ struct test tests[] = {
 	{ "wield ammo weight", test_wield_ammo_weight },
 	{ "wear crown", test_wear_crown },
 	{ "rest end pickup", test_rest_end_pickup },
+	{ "drop quiver", test_drop_quiver },
 	{ NULL, NULL }
 };
