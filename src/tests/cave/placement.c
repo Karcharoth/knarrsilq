@@ -138,10 +138,47 @@ static int test_player_place(void *state) {
 }
 
 const char *suite_name = "cave/placement";
+/*
+ * Every stair after the first rolls ordinary or shaft on its own (half
+ * each), so ten down stairs average 1 + 9/2 ordinary ones
+ */
+static int test_stair_shafts(void *state) {
+	struct dun_data dun_test;
+	int i, ordinary = 0, shafts = 0;
+
+	memset(&dun_test, 0, sizeof(dun_test));
+	dun_test.cent_n = 20;
+	dun = &dun_test;
+	for (i = 0; i < 400; i++) {
+		struct chunk *c = make_room(5);
+		struct loc grid;
+		int n = 0;
+
+		cave = c;
+		require(alloc_stairs(c, FEAT_MORE, 10));
+		for (grid.y = 0; grid.y < c->height; grid.y++) {
+			for (grid.x = 0; grid.x < c->width; grid.x++) {
+				if (square(c, grid)->feat == FEAT_MORE) n++;
+				if (square(c, grid)->feat == FEAT_MORE_SHAFT) shafts++;
+			}
+		}
+		require(n >= 1);
+		ordinary += n;
+		cave_free(c);
+		cave = NULL;
+	}
+	dun = NULL;
+	eq(ordinary + shafts, 4000);
+	/* 2200 expected (s.d. 30); persistent shafts would give about 1400 */
+	require(ordinary > 2050 && ordinary < 2350);
+	ok;
+}
+
 struct test tests[] = {
 	{ "forge uses", test_forge_uses },
 	{ "stair spot", test_stair_spot },
 	{ "trap chance", test_trap_chance },
 	{ "player place", test_player_place },
+	{ "stair shafts", test_stair_shafts },
 	{ NULL, NULL }
 };
