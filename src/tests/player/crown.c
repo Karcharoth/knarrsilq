@@ -82,15 +82,17 @@ int teardown_tests(void *state) {
 	return 0;
 }
 
-/* An unlit floor around the player, with nothing in it */
+/* An unlit floor around the player, far from the edge of the map and with
+ * nothing in it */
 static void empty_room(void)
 {
-	struct loc grid;
+	struct loc grid, centre = loc(cave->width / 2, cave->height / 2);
 	int i;
 
 	for (i = cave_monster_max(cave) - 1; i >= 1; i--) {
 		if (cave_monster(cave, i)->race) delete_monster_idx(cave, i);
 	}
+	if (!loc_eq(player->grid, centre)) monster_swap(player->grid, centre);
 	for (grid.y = 1; grid.y < cave->height - 1; grid.y++) {
 		for (grid.x = 1; grid.x < cave->width - 1; grid.x++) {
 			struct object *obj = square_object(cave, grid);
@@ -353,6 +355,7 @@ static int test_cry(void *state) {
 	unwary = place("Orc soldier", -3, 0, ALERTNESS_UNWARY);
 	crier = place("Orc soldier", 5, 0, ALERTNESS_VERY_ALERT);
 	require(unwary && crier);
+	mflag_off(crier->mflag, MFLAG_VISIBLE);
 	player->truce = true;
 	n_msg = 0;
 	break_truce(player, false);
