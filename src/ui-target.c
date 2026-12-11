@@ -1183,7 +1183,8 @@ bool target_set_interactive(int mode, struct loc grid, int range)
 
 	/* If we haven't been given an initial location, start on the
 	   player, otherwise  honour it by going into "free targetting" mode. */
-	if (!square_in_bounds_fully(cave, grid)) {
+	if (!square_in_bounds(cave, grid) ||
+		(!square_in_bounds_fully(cave, grid) && square_isperm(cave, grid))) {
 		grid = player->grid;
 	} else {
 		show_interesting = false;

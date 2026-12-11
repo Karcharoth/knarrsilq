@@ -873,8 +873,10 @@ void textui_process_click(ui_event e)
 	y = KEY_GRID_Y(e);
 	x = KEY_GRID_X(e);
 
-	/* Check for a valid location */
-	if (!square_in_bounds_fully(cave, loc(x, y))) return;
+	/* Check for a valid location; the boundary wall is not one */
+	if (!square_in_bounds(cave, loc(x, y))) return;
+	if (!square_in_bounds_fully(cave, loc(x, y)) &&
+		square_isperm(cave, loc(x, y))) return;
 
 	/* XXX show context menu here */
 	if (loc_eq(player->grid, loc(x, y))) {
