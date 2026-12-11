@@ -2563,7 +2563,12 @@ static void see_floor_items(game_event_type type, game_event_data *data,
 			player->crown_hint = true;
 		}
 	} else {
-		ui_event e;
+		const struct object *top = floor_list[0];
+
+		/* The top object is noticed as a single one would be */
+		if (!tval_is_note(top) && !(top->notice & OBJ_NOTICE_PICKUP)) {
+			disturb(player, false);
+		}
 
 		if (!can_pickup)
 			p = "have no room for the following objects";
@@ -2575,9 +2580,12 @@ static void see_floor_items(game_event_type type, game_event_data *data,
 		show_floor(floor_list, floor_num, OLIST_WEIGHT, NULL);
 		prt(format("You %s: ", p), 0, 0);
 
-		/* Wait for it.  Use key as next command. */
-		e = inkey_ex();
-		Term_event_push(&e);
+		/* Wait for a key, unless the player is to keep moving */
+		if (player->upkeep->running || cmd_get_nrepeats() > 1) {
+			Term_fresh();
+		} else {
+			(void) inkey_ex();
+		}
 
 		/* Restore screen */
 		screen_load();
