@@ -2196,13 +2196,6 @@ void do_cmd_rest(struct command *cmd)
 		player->stealth_mode = false;
 		player->upkeep->update |= (PU_BONUS);
 		player->upkeep->redraw |= (PR_STATE | PR_SPEED);
-
-		/* If a number of turns was entered, remember it */
-		if (n > 1)
-			player_set_resting_repeat_count(player, n);
-		else if (n == 1)
-			/* If we're repeating the command, use the same count */
-			n = player_get_resting_repeat_count(player);
 	}
 
 	/* Set the counter, and stop if told to */
@@ -2216,14 +2209,16 @@ void do_cmd_rest(struct command *cmd)
 	/* Redraw the state if requested */
 	handle_stuff(player);
 
-	/* Prepare to continue, or cancel and clean up */
+	/* Prepare to continue, or cancel and clean up.  The later turns are
+	 * background commands so that CMD_REPEAT repeats the rest as asked for */
 	if (player_resting_count(player) > 0) {
 		cmdq_push(CMD_REST);
 		cmd_set_arg_choice(cmdq_peek(), "choice", first ? n : n - 1);
+		cmdq_peek()->is_background_command = true;
 	} else if (player_resting_is_special(n)) {
 		cmdq_push(CMD_REST);
 		cmd_set_arg_choice(cmdq_peek(), "choice", n);
-		player_set_resting_repeat_count(player, 0);
+		cmdq_peek()->is_background_command = true;
 	} else {
 		player_resting_cancel(player, false);
 	}

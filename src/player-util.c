@@ -1503,30 +1503,6 @@ void player_resting_complete_special(struct player *p)
 	}
 }
 
-/* Record the player's last rest count for repeating */
-static int player_resting_repeat_count = 0;
-
-/**
- * Get the number of resting turns to repeat.
- *
- * \param p The current player.
- */
-int player_get_resting_repeat_count(struct player *p)
-{
-	return player_resting_repeat_count;
-}
-
-/**
- * Set the number of resting turns to repeat.
- *
- * \param p is the player trying to rest
- * \param count is the number of turns requested for rest most recently.
- */
-void player_set_resting_repeat_count(struct player *p, int16_t count)
-{
-	player_resting_repeat_count = count;
-}
-
 /**
  * Check if the player resists (or better) an element
  */
