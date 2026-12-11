@@ -834,7 +834,7 @@ void run_step(int dir)
 				}
 
 				/* Visible monsters abort running */
-				if (square(cave, grid)->mon > 0) {
+				if (square_monster(cave, grid)) {
 					struct monster *mon = square_monster(cave, grid);
 
 					/* Visible monster */

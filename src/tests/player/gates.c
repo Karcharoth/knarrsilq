@@ -338,6 +338,33 @@ static int test_edge_flight(void *state) {
 	ok;
 }
 
+/* What is left of an interrupted travel does not lead a run off the map */
+static int test_stale_path(void *state) {
+	struct loc grid;
+	int steps;
+
+	for (steps = 2; steps <= 3; steps++) {
+		int i;
+
+		new_gates();
+		clear_level();
+		stand_at(35, LAST_ROW - 6);
+		for (grid.y = LAST_ROW - 7; grid.y <= LAST_ROW; grid.y++) {
+			for (grid.x = 24; grid.x < 46; grid.x++) {
+				square_mark(cave, grid);
+			}
+		}
+		cmdq_push(CMD_PATHFIND);
+		cmd_set_arg_point(cmdq_peek(), "point", loc(35, LAST_ROW - 1));
+		cmdq_pop(CTX_GAME);
+		disturb(player, false);
+		for (i = 0; i < steps; i++) command(CMD_WALK, DIR_S);
+		run(DIR_S);
+		eq(player->escaped, true);
+	}
+	ok;
+}
+
 const char *suite_name = "player/gates";
 struct test tests[] = {
 	{ "map", test_map },
@@ -346,5 +373,6 @@ struct test tests[] = {
 	{ "knock back", test_knock_back },
 	{ "edge fight", test_edge_fight },
 	{ "edge flight", test_edge_flight },
+	{ "stale path", test_stale_path },
 	{ NULL, NULL }
 };
