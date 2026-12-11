@@ -586,7 +586,8 @@ static void betrayal_ring_amulet(struct player *p)
 	for (i = 1; i < cave_monster_max(cave); i++) {
 		struct monster *mon = cave_monster(cave, i);
 
-		if (target_able(mon) && (distance(p->grid, mon->grid) <= 4)) {
+		if (target_able(mon) && square_in_bounds_fully(cave, mon->grid) &&
+			(distance(p->grid, mon->grid) <= 4)) {
 			count++;
 		}
 	}
@@ -606,7 +607,8 @@ static void betrayal_ring_amulet(struct player *p)
 	for (i = 1; i < cave_monster_max(cave); i++) {
 		struct monster *mon = cave_monster(cave, i);
 
-		if (target_able(mon) && (distance(p->grid, mon->grid) <= 4)) {
+		if (target_able(mon) && square_in_bounds_fully(cave, mon->grid) &&
+			(distance(p->grid, mon->grid) <= 4)) {
 			set_alertness(mon, ALERTNESS_VERY_ALERT);
 		}
 	}
@@ -631,11 +633,11 @@ static void betrayal_ring_amulet(struct player *p)
 	grid = p->grid;
 	for (i = 0; i < 1000; i++) {
 		grid = loc_sum(p->grid, loc(rand_range(-3, 3), rand_range(-3, 3)));
-		if (square_in_bounds_fully(cave, grid) && !square_iswall(cave, grid)) {
+		if (square_in_bounds(cave, grid) && !square_iswall(cave, grid)) {
 			break;
 		}
 	}
-	if (!square_in_bounds_fully(cave, grid)) grid = p->grid;
+	if (!square_in_bounds(cave, grid)) grid = p->grid;
 	drop_near(cave, &used, 0, grid, false, false);
 }
 
