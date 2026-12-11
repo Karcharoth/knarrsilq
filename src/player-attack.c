@@ -1535,6 +1535,42 @@ static struct attack_result make_ranged_throw(struct player *p,
 
 
 /**
+ * Describe what is left after one object is thrown from the quiver: like
+ * objects in the pack are counted, and what is left in the quiver is not
+ */
+static void describe_quiver_throw(struct player *p,
+		const struct object *missile, char label)
+{
+	struct object *other, *first = NULL;
+	uint16_t total = 0;
+	char name[80];
+
+	if (missile->artifact && object_is_known(missile)) {
+		object_desc(name, sizeof(name), missile,
+			ODESC_FULL | ODESC_SINGULAR, p);
+		msg("You no longer have the %s (%c).", name, label);
+		return;
+	}
+	for (other = p->gear; other; other = other->next) {
+		if (object_slot(p->body, other) < p->body.count ||
+				!object_stackable(missile, other, OSTACK_PACK))
+			continue;
+		if (!first || gear_to_label(p, other) < gear_to_label(p, first))
+			first = other;
+		total += other->number;
+	}
+	object_desc(name, sizeof(name), missile,
+		ODESC_PREFIX | ODESC_FULL | ODESC_ALTNUM | (total << 16), p);
+	if (!first) {
+		msg("You have %s (%c).", name, label);
+	} else if (total > first->number) {
+		msg("You have %s (1st %c).", name, gear_to_label(p, first));
+	} else {
+		msg("You have %s (%c).", name, gear_to_label(p, first));
+	}
+}
+
+/**
  * This is a helper function used by do_cmd_throw and do_cmd_fire.
  *
  * It abstracts out the projectile path, display code, identify and clean up
@@ -1563,6 +1599,8 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 	bool hit_body = false;
 	bool deadly_hail = false;
 	bool is_potion;
+	bool quiver_throw = !archery && object_is_in_quiver(p, obj);
+	char quiver_label = gear_to_label(p, obj);
 
 	struct object *bow = equipped_item_by_slot_name(p, "shooting");
 	struct object *missile = NULL;
@@ -1626,7 +1664,11 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 	 * would overflow it */
 	if (!archery && (obj->number == 1)) {
 		if (object_is_carried(p, obj)) {
-			missile = gear_object_for_use(p, obj, 1, true, &none_left);
+			missile = gear_object_for_use(p, obj, 1, !quiver_throw,
+				&none_left);
+			if (quiver_throw) {
+				describe_quiver_throw(p, missile, quiver_label);
+			}
 		} else {
 			missile = floor_object_for_use(p, obj, 1, true, &none_left);
 		}
@@ -1653,7 +1695,11 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 		if (missile) {
 			/* Already in hand */
 		} else if (object_is_carried(p, obj)) {
-			missile = gear_object_for_use(p, obj, 1, true, &none_left);
+			missile = gear_object_for_use(p, obj, 1, !quiver_throw,
+				&none_left);
+			if (quiver_throw) {
+				describe_quiver_throw(p, missile, quiver_label);
+			}
 		} else {
 			missile = floor_object_for_use(p, obj, 1, true, &none_left);
 		}

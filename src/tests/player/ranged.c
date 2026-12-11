@@ -29,6 +29,7 @@
 #include "z-quark.h"
 
 static char last_msg[256];
+static char have_msg[256];
 static int n_cripple, n_tears, n_vulnerable, n_stop, n_hit, n_unquiver,
 	n_overflow;
 static int last_dam;
@@ -45,6 +46,7 @@ static void msg_handler(game_event_type type, game_event_data *data,
 	if (strstr(m, " in a vulnerable spot")) n_vulnerable++;
 	if (prefix(m, "You stop before you hit ")) n_stop++;
 	if (prefix(m, "You have removed from your quiver an Arrow (")) n_unquiver++;
+	else if (prefix(m, "You have ")) my_strcpy(have_msg, m, sizeof(have_msg));
 	if (streq(m, "Your pack overflows!")) n_overflow++;
 	if (strstr(m, " hits ") || strstr(m, " pierces ")) n_hit++;
 }
@@ -61,6 +63,7 @@ static void reset_counts(void)
 	n_overflow = 0;
 	last_dam = -1;
 	last_msg[0] = '\0';
+	have_msg[0] = '\0';
 }
 
 static bool always_yes(const char *prompt)
@@ -484,6 +487,17 @@ static int test_throw_quiver(void *state) {
 	eq(n_unquiver, 1);
 	ptreq(equipped_item_by_slot_name(player, "first quiver"), ammo);
 	eq(ammo->number, 19);
+	/* What is left in the quiver is not counted (cmd2.c:4764-4769) */
+	require(prefix(have_msg, "You have no more Arrows ("));
+
+	/* Like arrows in the pack are */
+	gear_insert_end(player, make_obj(TV_ARROW, "Arrow", 5));
+	player->upkeep->update |= (PU_INVEN);
+	update_stuff(player);
+	reset_counts();
+	throw_at(ammo, 6);
+	eq(ammo->number, 18);
+	require(prefix(have_msg, "You have 5 Arrows ("));
 
 	/* The last one: the quiver slot is left empty */
 	ammo->number = 1;
