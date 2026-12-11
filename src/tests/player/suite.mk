@@ -24,4 +24,5 @@ TESTPROGS += player/birth \
              player/min-depth \
              player/project \
              player/pickup \
-             player/crown
+             player/crown \
+             player/gates

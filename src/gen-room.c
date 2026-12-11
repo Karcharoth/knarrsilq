@@ -1226,8 +1226,8 @@ bool build_gates(struct chunk *c, struct loc centre)
 		return false;
 	}
 
-	/* Determine the coordinates */
-	centre = loc(c->width / 2, c->height / 2);
+	/* Determine the coordinates, with the last row on that of the map */
+	centre = loc(c->width / 2, c->height - v->hgt + (v->hgt / 2));
 	y1 = centre.y - (v->hgt / 2);
 	x1 = centre.x - (v->wid / 2);
 	y2 = y1 + v->hgt - 1;

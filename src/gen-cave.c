@@ -1385,8 +1385,9 @@ struct chunk *gates_gen(struct player *p)
 		random_vault(p->depth, "Gates of Angband", false);
 	struct loc pgrid = loc(0, 0);
 
-	/* Make it just big enough for the room and permanent boundary. */
-	c = cave_new(2 + gates_room->hgt, 2 + gates_room->wid);
+	/* Make it just big enough for the room and permanent boundary, except that
+	 * the room's last row is the last of the map, where the player can leave */
+	c = cave_new(1 + gates_room->hgt, 2 + gates_room->wid);
 	c->depth = p->depth;
 
 	/* Fill cave area with basic granite */
@@ -1396,11 +1397,6 @@ struct chunk *gates_gen(struct player *p)
 	/* Generate permanent walls around the edge of the generated area */
 	draw_rectangle(c, 0, 0, c->height - 1, c->width - 1, FEAT_PERM, SQUARE_NONE,
 				   true);
-
-	/* Remove the bottom wall */
-	for (x = 1; x < c->width - 1; x++) {
-		square_set_feat(c, loc(x, c->height - 1), FEAT_FLOOR);
-	}
 
 	/* Build it */
 	room_build(c, profile);

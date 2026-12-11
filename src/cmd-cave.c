@@ -676,7 +676,7 @@ void do_cmd_close(struct command *cmd)
 	}
 
 	/* Monster - alert, then attack */
-	if (square(cave, grid)->mon > 0) {
+	if (square_monster(cave, grid)) {
 		msg("There is a monster in the way!");
 		py_attack(player, grid, ATT_MAIN);
 	} else
@@ -913,11 +913,12 @@ static bool do_cmd_tunnel_aux(struct loc grid)
 	struct object *current_weapon = slot_object(player, weapon_slot);
 	struct object *digger = NULL;
 	int digging_score = 0;
-	int difficulty = square_digging(cave, grid);
+	int difficulty;
     char o_name[80];
 
 	/* Verify legality */
 	if (!do_cmd_tunnel_test(grid)) return (false);
+	difficulty = square_digging(cave, grid);
 
 	/* Pick what we're digging with and our chance of success */
 	if (obj_digging_score(current_weapon)) {
@@ -1086,7 +1087,7 @@ void do_cmd_tunnel(struct command *cmd)
 	}
 
 	/* Attack any monster we run into */
-	if (square(cave, grid)->mon > 0) {
+	if (square_monster(cave, grid)) {
 		msg("There is a monster in the way!");
 		py_attack(player, grid, ATT_MAIN);
 	} else {
@@ -1130,7 +1131,7 @@ static bool do_cmd_disarm_test(struct loc grid)
 static bool do_cmd_disarm_aux(struct loc grid)
 {
 	int skill, power, difficulty, result;
-    struct trap *trap = square(cave, grid)->trap;
+    struct trap *trap = square_trap(cave, grid);
 	bool more = false;
 
 	/* Verify legality */
@@ -1260,7 +1261,7 @@ void do_cmd_disarm(struct command *cmd)
 
 
 	/* Monster */
-	if (square(cave, grid)->mon > 0) {
+	if (square_monster(cave, grid)) {
 		msg("There is a monster in the way!");
 		py_attack(player, grid, ATT_MAIN);
 	} else if (obj) {
@@ -1492,12 +1493,12 @@ static void do_cmd_alter_aux(int dir)
 	obj = square_object(cave, grid);
 
 	/* Action depends on what's there */
-	if (square(cave, grid)->mon > 0) {
+	if (square_monster(cave, grid)) {
 		/* Attack monster */
 		py_attack(player, grid, ATT_MAIN);
 	} else if ((dir != DIR_NONE) && !square_ismark(cave, grid)) {
 		/* Deal with players who can't see the square */
-		if (square_ispassable(cave, grid)) {
+		if (!square_in_bounds(cave, grid) || square_ispassable(cave, grid)) {
 			msg("You strike, but there is nothing there.");
 		} else {
 			msg("You hit something hard.");
@@ -1708,12 +1709,18 @@ void move_player(int dir, bool disarm)
 	struct loc grid = loc_sum(player->grid, ddgrid[dir]);
 	struct loc old_grid = player->grid;
 
-	int m_idx = square(cave, grid)->mon;
-	struct monster *mon = cave_monster(cave, m_idx);
+	struct monster *mon = square_monster(cave, grid);
 	bool trap = square_isdisarmabletrap(cave, grid);
-	bool door = square_iscloseddoor(cave, grid) &&
+	bool door = square_in_bounds(cave, grid) &&
+		square_iscloseddoor(cave, grid) &&
 		!square_issecretdoor(cave, grid);
 	bool confused = player->timed[TMD_CONFUSED] > 0;
+
+	/* Deal with leaving the map */
+	if (!square_in_bounds(cave, grid)) {
+		do_cmd_escape();
+		return;
+	}
 
 	/* Many things can happen on movement */
 	if (mon && monster_is_visible(mon)) {
@@ -1975,15 +1982,14 @@ void do_cmd_hold(struct command *cmd)
  */
 static bool do_cmd_walk_test(struct loc grid)
 {
-	int m_idx = square(cave, grid)->mon;
-	struct monster *mon = cave_monster(cave, m_idx);
+	struct monster *mon = square_monster(cave, grid);
 
 	/* If we don't know the grid, allow attempts to walk into it */
 	if (!square_isknown(cave, grid))
 		return true;
 
 	/* Allow attack on visible monsters if unafraid */
-	if (m_idx > 0 && monster_is_visible(mon)) {
+	if (mon && monster_is_visible(mon)) {
 		return true;
 	}
 
@@ -2036,9 +2042,9 @@ void do_cmd_walk(struct command *cmd)
         return;
     }
 
-	/* Verify the intended square, unless the player may be escaping */
+	/* Verify the intended square */
 	grid = loc_sum(player->grid, ddgrid[dir]);
-	if (square_in_bounds_fully(cave, grid) && !do_cmd_walk_test(grid)) {
+	if (!do_cmd_walk_test(grid)) {
 		return;
 	}
 
@@ -2047,15 +2053,9 @@ void do_cmd_walk(struct command *cmd)
 		/* Confused movements use energy no matter what */
 		player->upkeep->energy_use = z_info->move_energy;
 	
-	/* Verify walkability, first checking for if the player is escaping */
+	/* Verify walkability */
 	grid = loc_sum(player->grid, ddgrid[dir]);
-	if (!square_in_bounds_fully(cave, grid)
-			&& square_ispassable(cave, grid)
-			&& !square_monster(cave, grid)) {
-		/* Deal with leaving the map */
-		do_cmd_escape();
-		return;
-	} else if (!do_cmd_walk_test(grid)) {
+	if (!do_cmd_walk_test(grid)) {
 		return;
 	}
 

@@ -597,7 +597,7 @@ static bool run_test(const struct player *p)
 		grid = loc_sum(p->grid, ddgrid[new_dir]);
 
 		/* Visible monsters abort running */
-		if (square(cave, grid)->mon > 0) {
+		if (square_monster(cave, grid)) {
 			struct monster *mon = square_monster(cave, grid);
 			if (monster_is_visible(mon)) {
 				return true;
@@ -884,12 +884,8 @@ void run_step(int dir)
 	/* Move the player */
 	move_player(run_cur_dir, false);
 
-	/* Check if the player is escaping */
-	if (!square_in_bounds_fully(cave, player->grid)) {
-		/* Deal with leaving the map */
-		do_cmd_escape();
-		return;
-	}
+	/* Nothing more to do if the player has left the map */
+	if (player->escaped) return;
 
 	/* Decrease counter if it hasn't been cancelled */
 	/* occurs after movement so that using p->u->running as flag works */
