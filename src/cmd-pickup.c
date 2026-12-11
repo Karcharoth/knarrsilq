@@ -342,6 +342,15 @@ void player_pickup_all(struct player *p)
  * player's pickup options apply only just after a step.  Something the player
  * has just dropped is not taken back because its kind is always picked up.
  *
+ * Known problems with the per-kind pickup settings, left as they are:
+ * - a dropped "always pickup" object is skipped by one automatic pickup
+ *   only; the next command of any kind, even a key the interface handles by
+ *   itself, picks it up again unless the player has stepped off the grid
+ * - the skip goes by kind, not by object, so any object of the dropped kind
+ *   on top of the pile is skipped too
+ * - only the top object of the pile is looked at, so an "always pickup"
+ *   object beneath another is not taken
+ *
  * Returns true if the object was picked up.
  */
 bool player_autopickup_top(struct player *p)
