@@ -1416,7 +1416,7 @@ static int rd_objects_aux(struct chunk *c)
 		struct object *obj = rd_item();
 		if (!obj)
 			break;
-		if (square_in_bounds_fully(c, obj->grid)) {
+		if (!loc_is_zero(obj->grid) && square_in_bounds(c, obj->grid)) {
 			pile_insert_end(&c->squares[obj->grid.y][obj->grid.x].obj, obj);
 		}
 		assert(obj->oidx);

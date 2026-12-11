@@ -15,12 +15,17 @@
 #include "mon-move.h"
 #include "mon-util.h"
 #include "monster.h"
+#include "obj-make.h"
+#include "obj-pile.h"
+#include "obj-tval.h"
+#include "obj-util.h"
 #include "player-birth.h"
 #include "player-calcs.h"
 #include "player-path.h"
 #include "player-timed.h"
 #include "player-util.h"
 #include "project.h"
+#include "savefile.h"
 #include "target.h"
 #include "trap.h"
 
@@ -432,6 +437,32 @@ static int test_edge_leap(void *state) {
 	ok;
 }
 
+/* An object on the last row is still there after saving and loading */
+static int test_edge_object(void *state) {
+	struct loc grid = loc(36, LAST_ROW);
+	struct object *obj = object_new();
+	bool note = false;
+
+	new_gates();
+	clear_level();
+	object_prep(obj, lookup_kind(TV_SWORD, lookup_sval(TV_SWORD, "Dagger")),
+		0, RANDOMISE);
+	obj->number = 1;
+	require(floor_carry(cave, grid, obj, &note));
+	require(savefile_save("TestGates"));
+
+	play_again = true;
+	wipe_mon_list(cave, player);
+	cleanup_angband();
+	init_angband();
+	play_again = false;
+	require(savefile_load("TestGates", false));
+	file_delete("TestGates");
+	eq(cave->height, LAST_ROW + 1);
+	notnull(square_object(cave, grid));
+	ok;
+}
+
 const char *suite_name = "player/gates";
 struct test tests[] = {
 	{ "map", test_map },
@@ -444,5 +475,6 @@ struct test tests[] = {
 	{ "edge fire", test_edge_fire },
 	{ "edge friend", test_edge_friend },
 	{ "edge leap", test_edge_leap },
+	{ "edge object", test_edge_object },
 	{ NULL, NULL }
 };
