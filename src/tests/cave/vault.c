@@ -226,11 +226,60 @@ static int test_archers(void *state) {
 }
 
 const char *suite_name = "cave/vault";
+/*
+ * Forges inside a greater vault roll at double depth: at 1000 ft about
+ * 1 - 0.989^40 = 36% of them are enchanted (unique forge already made),
+ * against 1 - 0.989^20 = 20% at the plain depth
+ */
+static int test_greater_vault_forges(void *state) {
+	struct dun_data dun_test;
+	int forges = 0, good = 0, tries = 0;
+
+	memset(&dun_test, 0, sizeof(dun_test));
+	dun_test.cent = mem_zalloc(z_info->level_room_max * sizeof(struct loc));
+	dun_test.corner = mem_zalloc(z_info->level_room_max
+		* sizeof(struct rectangle));
+	dun = &dun_test;
+	player->depth = 20;
+	player->unique_forge_made = true;
+	while (forges < 600 && tries++ < 20000) {
+		struct chunk *c = create_rock_cave(66, 198, 20);
+		struct loc grid;
+
+		cave = c;
+		dun->cent_n = 0;
+		memset(player->vaults, 0, z_info->v_max * sizeof(bool));
+		if (build_greater_vault(c, loc(99, 33))) {
+			for (grid.y = 0; grid.y < c->height; grid.y++) {
+				for (grid.x = 0; grid.x < c->width; grid.x++) {
+					if (!square_isforge(c, grid)) continue;
+					require(square_isgreatervault(c, grid));
+					forges++;
+					if (square(c, grid)->feat == FEAT_FORGE_GOOD) good++;
+				}
+			}
+		}
+		wipe_mon_list(c, player);
+		cave = NULL;
+		cave_free(c);
+	}
+	mem_free(dun_test.cent);
+	mem_free(dun_test.corner);
+	dun = NULL;
+	player->depth = 0;
+	require(forges >= 600);
+	/* 36% expected; 20% would be about 8 standard deviations below 29% */
+	require(good * 100 > forges * 29);
+	require(good * 100 < forges * 43);
+	ok;
+}
+
 struct test tests[] = {
 	{ "surface_shallow", test_surface_shallow },
 	{ "surface_deep", test_surface_deep },
 	{ "sunlight_and_thralls", test_sunlight_and_thralls },
 	{ "webs", test_webs },
 	{ "archers", test_archers },
+	{ "greater vault forges", test_greater_vault_forges },
 	{ NULL, NULL }
 };

@@ -883,8 +883,21 @@ static bool build_vault_type(struct chunk *c, struct loc centre,
 		return false;
 	}
 
+	/* Mark greater vaults first, so their forges roll at double depth */
+	if (streq(typ, "Greater vault")) {
+		generate_mark(c, y1 + 1, x1 + 1, y2 - 1, x2 - 1, SQUARE_G_VAULT);
+	}
+
 	/* Build the vault */
 	if (!build_vault(c, centre, v, flip_d)) {
+		if (streq(typ, "Greater vault")) {
+			struct loc grid;
+			for (grid.y = y1 + 1; grid.y < y2; grid.y++) {
+				for (grid.x = x1 + 1; grid.x < x2; grid.x++) {
+					sqinfo_off(square(c, grid)->info, SQUARE_G_VAULT);
+				}
+			}
+		}
 		return false;
 	}
 
@@ -898,10 +911,9 @@ static bool build_vault_type(struct chunk *c, struct loc centre,
 
 	ROOM_LOG("%s (%s)", typ, v->name);
 
-	/* Memorise and mark greater vaults */
+	/* Memorise greater vaults */
 	if (streq(typ, "Greater vault")) {
 		player->vaults[v->index] = true;
-		generate_mark(c, y1 + 1, x1 + 1, y2 - 1, x2 - 1, SQUARE_G_VAULT);
 		assert(!c->vault_name);
 		c->vault_name = string_make(v->name);
 	}
