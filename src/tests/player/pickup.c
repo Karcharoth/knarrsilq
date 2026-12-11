@@ -740,6 +740,39 @@ static int test_drop_quiver(void *state) {
 	ok;
 }
 
+/* A lantern emptied from a stack goes back to the pack, overfilling a full
+ * one, without changing the burden (cmd3.c:1695-1724) */
+static int test_refuel_lantern_stack(void *state) {
+	int sval = lookup_sval(TV_LIGHT, "Brass Lantern");
+	struct object *lamp, *stack;
+
+	empty_gear(player);
+	empty_square();
+	lamp = worn_object(TV_LIGHT, "Brass Lantern");
+	stack = pack_object(TV_LIGHT, sval, 2);
+	stack->timeout = 500;
+	lamp->timeout = 1000;
+	fill_pack();
+	player->upkeep->total_weight = gear_weight();
+	cmdq_push(CMD_USE);
+	cmd_set_arg_item(cmdq_peek(), "item", stack);
+	cmdq_pop(CTX_GAME);
+	require(msg_is(0, "You fuel your lamp."));
+	eq(lamp->timeout, 1500);
+	eq(stack->number, 1);
+	null(square_object(cave, player->grid));
+	eq(pack_slots_used(player), z_info->pack_size + 1);
+	eq(player->upkeep->total_weight, gear_weight());
+	pack_overflow(NULL);
+	require(msg_is(2, "Your pack overflows!"));
+	require(msg_is(1, "You drop a Brass Lantern (0 turns) ("));
+	require(msg_is(0, "You have no more Brass Lanterns (0 turns) ("));
+	eq(player->upkeep->total_weight, gear_weight());
+	empty_gear(player);
+	empty_square();
+	ok;
+}
+
 const char *suite_name = "player/pickup";
 struct test tests[] = {
 	{ "pickup all", test_pickup_all },
@@ -767,5 +800,6 @@ struct test tests[] = {
 	{ "wear crown", test_wear_crown },
 	{ "rest end pickup", test_rest_end_pickup },
 	{ "drop quiver", test_drop_quiver },
+	{ "refuel lantern stack", test_refuel_lantern_stack },
 	{ NULL, NULL }
 };

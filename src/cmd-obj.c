@@ -1032,10 +1032,12 @@ static bool refill_lamp(struct object *lamp, struct object *obj)
 			used->timeout = 0;
 
 			/* Carry or drop */
-			if (object_is_carried(player, obj) && inven_carry_okay(used))
-				inven_carry(player, used, true, true);
-			else
+			if (object_is_carried(player, obj)) {
+				player->upkeep->total_weight -= used->weight;
+				inven_carry(player, used, true, false);
+			} else {
 				drop_near(cave, &used, 0, player->grid, false, true);
+			}
 		} else {
 			/* Empty a single lantern */
 			obj->timeout = 0;
