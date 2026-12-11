@@ -14,11 +14,14 @@
 #include "mon-make.h"
 #include "mon-move.h"
 #include "mon-util.h"
+#include "monster.h"
 #include "player-birth.h"
 #include "player-calcs.h"
 #include "player-path.h"
 #include "player-timed.h"
 #include "player-util.h"
+#include "project.h"
+#include "target.h"
 #include "trap.h"
 
 #define LAST_ROW 32
@@ -365,6 +368,38 @@ static int test_stale_path(void *state) {
 	ok;
 }
 
+/* The field of fire includes the last row (cave.c update_view), but no
+ * projection path enters it (project_path) */
+static int test_edge_fire(void *state) {
+	struct monster *mon;
+	struct loc from = loc(34, LAST_ROW);
+
+	/* Standing on it, everything else in view can be shot at */
+	new_gates();
+	clear_level();
+	stand_at(from.x, from.y);
+	require(square_isfire(cave, loc(34, LAST_ROW - 5)));
+	require(square_isfire(cave, loc(40, LAST_ROW - 2)));
+	require(square_isfire(cave, loc(29, LAST_ROW - 1)));
+	require(square_isfire(cave, loc(39, LAST_ROW)));
+	require(projectable(cave, from, loc(40, LAST_ROW - 2), PROJECT_NONE));
+	require(projectable(cave, from, loc(29, LAST_ROW - 1), PROJECT_NONE));
+	require(!projectable(cave, from, loc(39, LAST_ROW), PROJECT_NONE));
+	require(!projectable(cave, loc(39, LAST_ROW), from, PROJECT_NONE));
+	mon = place("Orc soldier", loc(40, LAST_ROW - 2));
+	notnull(mon);
+	mflag_on(mon->mflag, MFLAG_VISIBLE);
+	require(target_able(mon));
+
+	/* A monster on it can shoot up at the player, not the other way */
+	from.y--;
+	stand_at(from.x, from.y);
+	require(square_isfire(cave, loc(39, LAST_ROW)));
+	require(projectable(cave, loc(39, LAST_ROW), from, PROJECT_NONE));
+	require(!projectable(cave, from, loc(39, LAST_ROW), PROJECT_NONE));
+	ok;
+}
+
 const char *suite_name = "player/gates";
 struct test tests[] = {
 	{ "map", test_map },
@@ -374,5 +409,6 @@ struct test tests[] = {
 	{ "edge fight", test_edge_fight },
 	{ "edge flight", test_edge_flight },
 	{ "stale path", test_stale_path },
+	{ "edge fire", test_edge_fire },
 	{ NULL, NULL }
 };

@@ -882,7 +882,7 @@ void update_fire(struct chunk *c, struct player *p)
 				new = fire_info[g];
 
 				/* Check bounds */
-				if (!square_in_bounds_fully(c, grid)) continue;
+				if (!square_in_bounds(c, grid)) continue;
 
 				/* If the player is in a pit, skip non-adjacent grids */
 				if (in_pit && (distance(grid, p->grid) > 1)) {
