@@ -695,6 +695,11 @@ bool obj_can_throw(const struct object *obj)
 /* Can only put on wieldable items */
 bool obj_can_wear(const struct object *obj)
 {
+	/* Despite being a crown, the Iron Crown cannot be worn */
+	if (obj->artifact && streq(obj->artifact->name, "of Morgoth")) {
+		return false;
+	}
+
 	return (wield_slot(obj) >= 0);
 }
 

@@ -649,6 +649,20 @@ static int test_wield_ammo_weight(void *state) {
 	ok;
 }
 
+/* The Iron Crown cannot be chosen to be worn */
+static int test_wear_crown(void *state) {
+	struct object *obj = object_new();
+
+	object_prep(obj, lookup_kind(TV_CROWN, 1), 0, RANDOMISE);
+	require(obj_can_wear(obj));
+	obj->artifact = lookup_artifact_name("of Morgoth");
+	require(obj->artifact);
+	require(!obj_can_wear(obj));
+	obj->artifact = NULL;
+	object_free(obj);
+	ok;
+}
+
 const char *suite_name = "player/pickup";
 struct test tests[] = {
 	{ "pickup all", test_pickup_all },
@@ -673,5 +687,6 @@ struct test tests[] = {
 	{ "wield overflow", test_wield_overflow },
 	{ "wield label", test_wield_label },
 	{ "wield ammo weight", test_wield_ammo_weight },
+	{ "wear crown", test_wear_crown },
 	{ NULL, NULL }
 };
