@@ -20,6 +20,7 @@
 #include "player-birth.h"
 #include "player-calcs.h"
 #include "player-util.h"
+#include "trap.h"
 #include "z-quark.h"
 
 static void empty_gear(struct player *p) {
@@ -50,6 +51,27 @@ static struct object *floor_object(int tval, int sval, int num) {
 	return obj;
 }
 
+/*
+ * Leave nothing on the level that could disturb the player: searching while
+ * resting may find a hidden trap or door, and a monster may come into view
+ */
+static void quiet_level(void) {
+	struct loc grid;
+	int i;
+
+	for (i = cave_monster_max(cave) - 1; i > 0; i--) {
+		if (cave_monster(cave, i)->race) delete_monster_idx(cave, i);
+	}
+	for (grid.y = 0; grid.y < cave->height; grid.y++) {
+		for (grid.x = 0; grid.x < cave->width; grid.x++) {
+			if (square_issecretdoor(cave, grid)) {
+				square_set_feat(cave, grid, FEAT_CLOSED);
+			}
+			square_destroy_trap(cave, grid);
+		}
+	}
+}
+
 int setup_tests(void **state) {
 	set_file_paths();
 	init_angband();
@@ -64,6 +86,7 @@ int setup_tests(void **state) {
 	on_new_level();
 	object_pile_free(cave, square_object(cave, player->grid));
 	square_set_obj(cave, player->grid, NULL);
+	quiet_level();
 	return 0;
 }
 
