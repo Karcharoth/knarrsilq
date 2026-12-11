@@ -415,6 +415,23 @@ static int test_edge_friend(void *state) {
 	ok;
 }
 
+/* A leap that a monster has turned towards the edge (by changing places
+ * with the player in the air) ends where the player is */
+static int test_edge_leap(void *state) {
+	new_gates();
+	clear_level();
+	stand_at(35, LAST_ROW);
+	player->previous_action[1] = DIR_S;
+	player->upkeep->leaping = true;
+	player->upkeep->knocked_back = false;
+	cmdq_push(CMD_LEAP);
+	cmdq_pop(CTX_GAME);
+	eq(player->upkeep->leaping, false);
+	eq(player->escaped, false);
+	require(loc_eq(player->grid, loc(35, LAST_ROW)));
+	ok;
+}
+
 const char *suite_name = "player/gates";
 struct test tests[] = {
 	{ "map", test_map },
@@ -426,5 +443,6 @@ struct test tests[] = {
 	{ "stale path", test_stale_path },
 	{ "edge fire", test_edge_fire },
 	{ "edge friend", test_edge_friend },
+	{ "edge leap", test_edge_leap },
 	{ NULL, NULL }
 };

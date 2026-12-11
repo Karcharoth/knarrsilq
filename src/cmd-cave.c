@@ -1662,6 +1662,12 @@ void do_cmd_leap(struct command *cmd)
 	/* Store the action type */
 	player->previous_action[0] = dir;
 
+	/* The edge of the map ends the leap */
+	if (!square_in_bounds(cave, end)) {
+		player_land(player);
+		return;
+	}
+
     /* Solid objects end the leap */
 	if (!square_ispassable(cave, end)) {
 		if (square_isrubble(cave, end)) {
