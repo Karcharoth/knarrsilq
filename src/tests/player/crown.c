@@ -337,7 +337,8 @@ static int test_cry(void *state) {
 	break_truce(player, false);
 	eq(player->truce, false);
 	require(n_msg >= 1);
-	notnull(strstr(msgs[0], " lets out a cry! The tension is broken."));
+	require(!monster_is_visible(crier));
+	require(streq(msgs[0], "Something lets out a cry! The tension is broken."));
 	require(loc_eq(cave->monster_noise.centre, crier->grid));
 	ok;
 }

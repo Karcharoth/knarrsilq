@@ -298,7 +298,8 @@ void break_truce(struct player *p, bool obvious)
 			if (mon->alertness < ALERTNESS_ALERT) continue;
 			
 			/* Get the monster name (using 'something' for hidden creatures) */
-			monster_desc(m_name, sizeof(m_name), mon, MDESC_STANDARD);
+			monster_desc(m_name, sizeof(m_name), mon,
+						 MDESC_CAPITAL | MDESC_IND_HID | MDESC_COMMA);
 			crier = mon;
 			
 			p->truce = false;
