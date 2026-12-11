@@ -491,6 +491,15 @@ int cmd_get_nrepeats(void)
 }
 
 /**
+ * Return whether the last command taken from the queue was a background
+ * command, such as the later turns of a rest.
+ */
+bool cmd_is_background(void)
+{
+	return cmd_queue[prev_cmd_idx(cmd_tail)].is_background_command;
+}
+
+/**
  * Do not allow the current command to be repeated by the user using the
  * "repeat last command" command.
  */

@@ -348,6 +348,11 @@ void cmd_disable_repeat_floor_item(void);
  */
 int cmd_get_nrepeats(void);
 
+/**
+ * Whether the last command taken from the queue was a background command.
+ */
+bool cmd_is_background(void);
+
 
 
 /**

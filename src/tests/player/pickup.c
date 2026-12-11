@@ -663,6 +663,34 @@ static int test_wear_crown(void *state) {
 	ok;
 }
 
+/* What is left of a completed rest does not pick anything up */
+static int test_rest_end_pickup(void *state) {
+	struct object *first, *second;
+
+	empty_gear(player);
+	empty_square();
+	second = floor_object(TV_FLASK, 1, 1);
+	first = floor_object(TV_CLOAK, 1, 1);
+	require(first && second);
+	first->notice |= OBJ_NOTICE_PICKUP;
+	second->notice |= OBJ_NOTICE_PICKUP;
+	player->upkeep->playing = true;
+	player->upkeep->key_handled = false;
+	player->chp = player->mhp - 1;
+	cmdq_push(CMD_REST);
+	cmd_set_arg_choice(cmdq_peek(), "choice", REST_COMPLETE);
+	process_player();
+	require(player_is_resting(player));
+	ptreq(square_object(cave, player->grid), second);
+	player->chp = player->mhp;
+	player->csp = player->msp;
+	process_player();
+	require(!player_is_resting(player));
+	ptreq(square_object(cave, player->grid), second);
+	empty_square();
+	ok;
+}
+
 const char *suite_name = "player/pickup";
 struct test tests[] = {
 	{ "pickup all", test_pickup_all },
@@ -688,5 +716,6 @@ struct test tests[] = {
 	{ "wield label", test_wield_label },
 	{ "wield ammo weight", test_wield_ammo_weight },
 	{ "wear crown", test_wear_crown },
+	{ "rest end pickup", test_rest_end_pickup },
 	{ NULL, NULL }
 };

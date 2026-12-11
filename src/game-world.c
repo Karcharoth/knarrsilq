@@ -975,6 +975,9 @@ void process_player(void)
 		if (!player->upkeep->playing)
 			break;
 
+		/* What is left of an interrupted or completed rest is no command */
+		if (popped && cmd_is_background()) normal_command = false;
+
 		/* Automatic pickup of the top object after a new command */
 		if (normal_command && !player->is_dead &&
 			!player->upkeep->generate_level &&
