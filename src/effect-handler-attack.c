@@ -379,7 +379,8 @@ bool effect_handler_DEADFALL(effect_handler_context_t *context)
 		struct loc grid = loc_sum(pgrid, ddgrid_ddd[i]);
 
 		/* Skip walls, closed doors, rubble, chasms and monsters */
-		if (!square_ispassable(cave, grid) || square_ischasm(cave, grid) ||
+		if (!square_in_bounds(cave, grid) ||
+			!square_ispassable(cave, grid) || square_ischasm(cave, grid) ||
 			square(cave, grid)->mon) continue;
 
 		/* Count "safe" grids, apply the randomizer */
@@ -514,7 +515,8 @@ bool effect_handler_EARTHQUAKE(effect_handler_context_t *context)
 						struct loc test = loc_sum(pgrid, ddgrid_ddd[i]);
 
 						/* Skip non-empty grids */
-						if (!square_isempty(cave, test)) continue;
+						if (!square_in_bounds(cave, test) ||
+							!square_isempty(cave, test)) continue;
 
 						/* Count "safe" grids, apply the randomizer */
 						if ((++num > 1) && (randint0(num) != 0)) continue;

@@ -431,7 +431,7 @@ bool square_ischasm(struct chunk *c, struct loc grid)
  * True if the square is marked
  */
 bool square_ismark(struct chunk *c, struct loc grid) {
-	assert(square_in_bounds(c, grid));
+	if (!square_in_bounds(c, grid)) return false;
 	return sqinfo_has(square(c, grid)->info, SQUARE_MARK);
 }
 
@@ -505,7 +505,7 @@ bool square_wasseen(struct chunk *c, struct loc grid) {
  * True if the square has a known trap
  */
 bool square_istrap(struct chunk *c, struct loc grid) {
-	assert(square_in_bounds(c, grid));
+	if (!square_in_bounds(c, grid)) return false;
 	return sqinfo_has(square(c, grid)->info, SQUARE_TRAP);
 }
 
@@ -1127,7 +1127,7 @@ void square_set_trap(struct chunk *c, struct loc grid, struct trap *trap)
 
 void square_add_trap(struct chunk *c, struct loc grid)
 {
-	assert(square_in_bounds_fully(c, grid));
+	assert(square_in_bounds(c, grid));
 	if (!square_isempty(c, grid)) return;
 	place_trap(c, grid, -1, c->depth);
 }

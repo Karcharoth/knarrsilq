@@ -1351,7 +1351,7 @@ int project_path(struct chunk *c, struct loc *gp, int range, struct loc grid1,
 	}
 
 	/* Accept last grid as the new endpoint if allowed */
-	if (!(flg & PROJECT_LEAVE))
+	if (!(flg & PROJECT_LEAVE) && (step > 0))
 		*grid2 = gp[step - 1];
 
 	/* Return count of grids in projection path */

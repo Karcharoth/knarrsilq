@@ -800,7 +800,8 @@ bool player_can_leap(struct player *p, struct loc grid, int dir)
 		/* Can't jump without a run up */
 		msg("You cannot leap without a run up.");
 		return false;
-	} else if (square_ismark(cave, end) && !square_ispassable(cave, end)) {
+	} else if (!square_in_bounds(cave, end) ||
+			   (square_ismark(cave, end) && !square_ispassable(cave, end))) {
 		/* Need room to land */
 		msg("You cannot leap over as there is no room to land.");
 		return false;
@@ -1731,7 +1732,7 @@ void search(struct player *p)
 	/* Search the adjacent grids */
 	for (grid.y = (p->grid.y - 1); grid.y <= (p->grid.y + 1); grid.y++) {
 		for (grid.x = (p->grid.x - 1); grid.x <= (p->grid.x + 1); grid.x++) {
-			if (!loc_eq(grid, p->grid)) {
+			if (!loc_eq(grid, p->grid) && square_in_bounds(cave, grid)) {
 				search_square(p, grid, 1, true);
 			}
 		}

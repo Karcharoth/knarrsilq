@@ -643,6 +643,7 @@ int trap_placement_chance(struct chunk *c, struct loc grid)
             for (x = grid.x - 1; x <= grid.x + 1; x++) {
 				struct loc check = loc(x, y);
 				if (loc_eq(grid, check)) continue;
+				if (!square_in_bounds(c, check)) continue;
 
 				/* Item */
 				if (square_object(c, check)) chance += 10;
@@ -660,7 +661,8 @@ int trap_placement_chance(struct chunk *c, struct loc grid)
 		for (d = 0; d < 4; d += 2) {
 			struct loc adj1 = loc_sum(grid, ddgrid_ddd[d]);
 			struct loc adj2 = loc_sum(grid, ddgrid_ddd[d + 1]);
-			if (square_isimpassable(c, adj1) && square_isimpassable(c, adj2)) {
+			if (square_in_bounds(c, adj1) && square_in_bounds(c, adj2) &&
+				square_isimpassable(c, adj1) && square_isimpassable(c, adj2)) {
 				chance += 10;
 			}
 		}

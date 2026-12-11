@@ -326,8 +326,8 @@ void update_flow(struct chunk *c, struct flow *flow, struct monster *mon)
 	struct queue *queue = q_new(c->height * c->width);
 
 	/* Set all the grids to maximum */
-	for (y = 1; y < c->height - 1; y++) {
-		for (x = 1; x < c->width - 1; x++) {
+	for (y = 0; y < c->height; y++) {
+		for (x = 0; x < c->width; x++) {
 			flow->grids[y][x] = z_info->flow_max;
 		}
 	}
@@ -437,8 +437,8 @@ static void update_scent(void)
 	/* Loop the age and adjust scent values when necessary */
 	if (cave->scent_age <= 0) {
 		/* Update scent for all grids */
-		for (y = 1; y < cave->height - 1; y++) {
-			for (x = 1; x < cave->width - 1; x++) {
+		for (y = 0; y < cave->height; y++) {
+			for (x = 0; x < cave->width; x++) {
 				/* Ignore non-existent scent */
 				if (cave->scent.grids[y][x] == 0) continue;
 

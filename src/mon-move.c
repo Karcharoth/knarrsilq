@@ -1063,7 +1063,8 @@ static bool get_move_retreat(struct monster *mon, struct loc *tgrid)
 			grid = loc_sum(mon->grid, ddgrid_ddd[i]);
 
 			/* Check for (accessible) stairs */
-			if (square_isstairs(cave, grid) &&
+			if (square_in_bounds(cave, grid) &&
+				square_isstairs(cave, grid) &&
 				(monster_entry_chance(cave, mon, grid, &dummy) > 0) &&
 				!square_isplayer(cave, grid)) {
 				*tgrid = grid;
@@ -1687,7 +1688,8 @@ static bool get_move(struct monster *mon, struct loc *tgrid, bool *fear,
 				/* If also adjacent to monster */
 				if (distance(mon->grid, grid) == 1) {
 					/* if it is free... */
-					if (square_ispassable(cave, grid) &&
+					if (square_in_bounds(cave, grid) &&
+						square_ispassable(cave, grid) &&
 						!square_monster(cave, grid)) {
 						/* and has a lower count... */
 						if ((adj_mon_count(grid) <= count) &&
@@ -1709,7 +1711,9 @@ static bool get_move(struct monster *mon, struct loc *tgrid, bool *fear,
 				/* If walls on either side of monster (#) */
 				struct loc wall1 = loc(mgrid.x + dy, mgrid.y + dx);
 				struct loc wall2 = loc(mgrid.x - dy, mgrid.y - dx);
-				if (square_isrock(cave, wall1) &&
+				if (square_in_bounds(cave, wall1) &&
+					square_in_bounds(cave, wall2) &&
+					square_isrock(cave, wall1) &&
 					square_isrock(cave, wall2)) {
 					/* If there is a monster in 1 of the 3 squares behind (X) */
 					struct loc grid1 = loc_diff(wall1, loc(dx, dy));
@@ -1749,7 +1753,9 @@ static bool get_move(struct monster *mon, struct loc *tgrid, bool *fear,
 				struct loc gridw = loc_sum(mgrid, loc(-1, 0));
 
 				/* If walls north and south of monster ('#') */
-				if (square_isrock(cave, gridn) &&
+				if (square_in_bounds(cave, gridn) &&
+					square_in_bounds(cave, grids) &&
+					square_isrock(cave, gridn) &&
 					square_isrock(cave, grids)) {
 					/* If there is a monster in 1 of the 3 squares behind (X) */
 					struct loc grid1 = loc_diff(mgrid, loc(dx, -1));
@@ -1767,7 +1773,9 @@ static bool get_move(struct monster *mon, struct loc *tgrid, bool *fear,
 							return true;
 						}
 					}
-				} else if (square_isrock(cave, gride) &&
+				} else if (square_in_bounds(cave, gride) &&
+						   square_in_bounds(cave, gridw) &&
+						   square_isrock(cave, gride) &&
 						   square_isrock(cave, gridw)) {
 					/* If walls east and west of monster (#) and there is
 					 * a monster in one of the three squares behind (X) */

@@ -56,7 +56,8 @@ bool knock_back(struct loc grid1, struct loc grid2)
     struct loc next = loc_sum(grid2, ddgrid[dir]);
     
     /* First try to knock it straight back */
-    if (!square_iswall(cave, next) && (square_monster(cave, next) == NULL)) {
+    if (square_in_bounds(cave, next) && !square_iswall(cave, next) &&
+		(square_monster(cave, next) == NULL)) {
         grid3 = next;
         knocked = true;
     } else {
@@ -68,7 +69,8 @@ bool knock_back(struct loc grid1, struct loc grid2)
         for (i = 0; i < 2; i++) {
             d = cycle[chome[dir_from_delta(ddy[dir], ddx[dir])] + mod];
             grid3 = loc_sum(grid2, ddgrid[d]);
-            if (!square_iswall(cave, grid3) &&
+            if (square_in_bounds(cave, grid3) &&
+				!square_iswall(cave, grid3) &&
 				(square_monster(cave, grid3) == NULL) &&
 				!square_isplayer(cave, grid3)) {
                 knocked = true;
