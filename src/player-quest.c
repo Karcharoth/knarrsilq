@@ -259,6 +259,9 @@ void shatter_weapon(struct player *p, int silnum)
 	for (i = 1; i < cave_monster_max(cave); i++) {
 		struct monster *mon = cave_monster(cave, i);
 
+		/* Ignore dead monsters */
+		if (!mon->race) continue;
+
 		/* If Morgoth, then anger him */
 		if (rf_has(mon->race->flags, RF_QUESTOR)) {
 			if ((mon->cdis <= 5) && los(cave, p->grid, mon->grid)) {
@@ -276,7 +279,7 @@ void shatter_weapon(struct player *p, int silnum)
 void break_truce(struct player *p, bool obvious)
 {
 	int i;
-	struct monster *mon = NULL;
+	struct monster *mon = NULL, *crier = NULL;
 	char m_name[80];
 	
 	if (p->truce) {
@@ -296,6 +299,7 @@ void break_truce(struct player *p, bool obvious)
 			
 			/* Get the monster name (using 'something' for hidden creatures) */
 			monster_desc(m_name, sizeof(m_name), mon, MDESC_STANDARD);
+			crier = mon;
 			
 			p->truce = false;
 		}
@@ -307,7 +311,7 @@ void break_truce(struct player *p, bool obvious)
 				msg("%s lets out a cry! The tension is broken.", m_name);
 
 				/* Make a lot of noise */
-				cave->monster_noise.centre = mon->grid;
+				cave->monster_noise.centre = crier->grid;
 				update_flow(cave, &cave->monster_noise, NULL);
 				monsters_hear(false, false, -10);
 			} else {
@@ -381,7 +385,7 @@ void prise_silmaril(struct player *p)
 	bool freed = false;
 	int net_dam = 0;
 	int hit_result = 0;
-	int pd = 0;
+	int pd = 10;
 	int noise = 0;
 	int mds = p->state.mds;
 	int attack_mod = p->state.skill_use[SKILL_MELEE];
@@ -392,13 +396,11 @@ void prise_silmaril(struct player *p)
 
 	switch (obj->pval) {
 		case 3: {
-			pd = 15;
 			noise = 5;
 			freed_msg = "You have freed a Silmaril!";
 			break;
 		}
 		case 2: {
-			pd = 25;
 			noise = 10;
 			if (p->crown_shatter) {
 				freed_msg = "The fates be damned! You free a second Silmaril.";
@@ -408,7 +410,6 @@ void prise_silmaril(struct player *p)
 			break;
 		}
 		case 1: {
-			pd = 30;
 			noise = 15;
 			freed_msg = "You free the final Silmaril. You have a very bad feeling about this.";
 			msg("Looking into the hallowed light of the final Silmaril, you are filled with a strange dread.");
@@ -502,26 +503,21 @@ void prise_silmaril(struct player *p)
 			break_truce(p, true);
 
 			/* Add a note to the notes file */
-			history_add(p, "Cut a Silmaril from Morgoth's crown.",
+			history_add(p, "Cut a Silmaril from Morgoth's crown",
 						HIST_SILMARIL);
 		}
 	} else {
 		/* If you fail to prise out a Silmaril... */
 		msg("Try though you might, you were unable to free a Silmaril.");
-		msg("Perhaps you should try again or use a different weapon.");
-
-		if (pd == 15) {
-			msg("(The combat rolls window shows what is happening.)");
-		}
 
 		/* Break the truce if creatures see */
 		break_truce(p, false);
 	}
 
 	/* Check for taking of final Silmaril */
-	if ((pd == 30) && freed) {
-		msg("Until you escape you must now roll twice for every skill check, taking the worse result each time.");
-		msg("You hear a cry of veangance echo through the iron hells.");
+	if (freed && !obj->pval) {
+		msg("You hear a cry of vengeance echo through the iron hells.");
+		msg("You feel your doom awaiting you.");
 		wake_all_monsters(p);
 		anger_morgoth(p, 2);
 	}
@@ -536,11 +532,12 @@ int silmarils_possessed(struct player *p)
 	struct object *obj;
 
 	for (obj = p->gear; obj; obj = obj->next) {
-		if (tval_is_light(obj) && of_has(obj->flags, OF_NO_FUEL) &&
-			(obj->pval == 7)) {
+		if (tval_is_light(obj) &&
+			(obj->sval == lookup_sval(TV_LIGHT, "Silmaril"))) {
 			silmarils += obj->number;
 		}
-		if (obj->artifact && streq(obj->kind->name, "Massive Iron Crown")) {
+		if (obj->artifact &&
+			(obj->artifact == lookup_artifact_name("of Morgoth"))) {
 			silmarils += obj->pval;
 		}
 	}
