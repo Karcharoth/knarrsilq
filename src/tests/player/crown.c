@@ -36,6 +36,16 @@ static void msg_handler(game_event_type type, game_event_data *data,
 	}
 }
 
+/* The protection dice of the last attempt at the crown */
+static int prt_dice, prt_sides;
+
+static void damage_handler(game_event_type type, game_event_data *data,
+		void *user)
+{
+	prt_dice = data->combat_damage.pd;
+	prt_sides = data->combat_damage.ps;
+}
+
 static bool say_yes(const char *prompt)
 {
 	return true;
@@ -60,12 +70,14 @@ int setup_tests(void **state) {
 	}
 	player->gear = NULL;
 	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
+	event_add_handler(EVENT_COMBAT_DAMAGE, damage_handler, NULL);
 	get_check_hook = say_yes;
 	return 0;
 }
 
 int teardown_tests(void *state) {
 	event_remove_handler(EVENT_MESSAGE, msg_handler, NULL);
+	event_remove_handler(EVENT_COMBAT_DAMAGE, damage_handler, NULL);
 	cleanup_angband();
 	return 0;
 }
@@ -259,8 +271,11 @@ static int test_prise(void *state) {
 	require(streq(msgs[0], "Try though you might, you were unable to free a Silmaril."));
 
 	set_strength(true);
+	prt_dice = prt_sides = 0;
 	prise_silmaril(player);
 	eq(crown->pval, 2);
+	eq(prt_dice, 10);
+	eq(prt_sides, 4);
 	require(streq(msgs[0], "You have freed a Silmaril!"));
 	eq(note_count(note), 1);
 	eq(player->crown_seen, 1 << 2);
@@ -269,8 +284,11 @@ static int test_prise(void *state) {
 	notes = note_count("Found The Massive Iron Crown of Morgoth");
 	exp = player->ident_exp;
 	set_strength(true);
+	prt_dice = prt_sides = 0;
 	prise_silmaril(player);
 	eq(crown->pval, 1);
+	eq(prt_dice, 10);
+	eq(prt_sides, 4);
 	require(streq(msgs[0], "The fates be damned! You free a second Silmaril."));
 	eq(player->ident_exp, exp + 100);
 	eq(player->cursed, false);
@@ -278,8 +296,11 @@ static int test_prise(void *state) {
 	eq(player->ident_exp, exp + 100);
 
 	set_strength(true);
+	prt_dice = prt_sides = 0;
 	prise_silmaril(player);
 	eq(crown->pval, 0);
+	eq(prt_dice, 10);
+	eq(prt_sides, 4);
 	eq(player->cursed, true);
 	eq(player->ident_exp, exp + 200);
 	eq(n_msg, 5);
