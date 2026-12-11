@@ -26,9 +26,11 @@
 #include "player-calcs.h"
 #include "player-util.h"
 #include "target.h"
+#include "z-quark.h"
 
 static char last_msg[256];
-static int n_cripple, n_tears, n_vulnerable, n_stop, n_hit, n_unquiver;
+static int n_cripple, n_tears, n_vulnerable, n_stop, n_hit, n_unquiver,
+	n_overflow;
 static int last_dam;
 
 static void msg_handler(game_event_type type, game_event_data *data,
@@ -43,6 +45,7 @@ static void msg_handler(game_event_type type, game_event_data *data,
 	if (strstr(m, " in a vulnerable spot")) n_vulnerable++;
 	if (prefix(m, "You stop before you hit ")) n_stop++;
 	if (prefix(m, "You have removed from your quiver an Arrow (")) n_unquiver++;
+	if (streq(m, "Your pack overflows!")) n_overflow++;
 	if (strstr(m, " hits ") || strstr(m, " pierces ")) n_hit++;
 }
 
@@ -55,6 +58,7 @@ static void damage_handler(game_event_type type, game_event_data *data,
 static void reset_counts(void)
 {
 	n_cripple = n_tears = n_vulnerable = n_stop = n_hit = n_unquiver = 0;
+	n_overflow = 0;
 	last_dam = -1;
 	last_msg[0] = '\0';
 }
@@ -492,6 +496,69 @@ static int test_throw_quiver(void *state) {
 	ok;
 }
 
+/* The thrown weapon has left the pack before the off-hand weapon it allowed is
+ * taken off (cmd2.c:4690, 4764-4769, 4829), so a full pack does not overflow.
+ * With a similar weapon underfoot an overflow would merge the two. */
+static int test_throw_two_weapon(void *state) {
+	int underfoot;
+
+	for (underfoot = 0; underfoot < 2; underfoot++) {
+		struct object *dagger = make_obj(TV_SWORD, "Dagger", 1);
+		struct object *sword = make_obj(TV_SWORD, "Curved Sword", 1);
+		struct object *obj;
+		int i, n_floor = 0;
+
+		make_strip();
+		disarm();
+		for (i = 0; i < z_info->pack_size; i++) {
+			obj = make_obj(TV_POTION, "Clarity", 1);
+			notnull(obj);
+			/* Inscribe it so it doesn't stack */
+			obj->note = quark_add(format("%d", i));
+			gear_insert_end(player, obj);
+		}
+		add_ability(&dagger->abilities,
+					lookup_ability(SKILL_MELEE, "Two Weapon Fighting"));
+		if (underfoot) {
+			obj = object_new();
+			object_copy(obj, dagger);
+			drop_near(cave, &obj, 0, player->grid, false, false);
+		}
+		gear_insert_end(player, dagger);
+		inven_wield(dagger, slot_by_name(player, "weapon"));
+		update_stuff(player);
+		gear_insert_end(player, sword);
+		inven_wield(sword, slot_by_name(player, "arm"));
+		update_stuff(player);
+		ptreq(equipped_item_by_slot_name(player, "arm"), sword);
+		eq(pack_slots_used(player), z_info->pack_size);
+
+		reset_counts();
+		throw_at(dagger, 6);
+		eq(n_overflow, 0);
+		null(equipped_item_by_slot_name(player, "weapon"));
+		null(equipped_item_by_slot_name(player, "arm"));
+		require(object_is_carried(player, sword));
+		eq(pack_slots_used(player), z_info->pack_size + 1);
+		for (obj = player->gear; obj; obj = obj->next) {
+			require(obj->kind != lookup_kind(TV_SWORD,
+				lookup_sval(TV_SWORD, "Dagger")));
+		}
+
+		/* The thrown one lies further along the strip */
+		for (i = 1; i < 10; i++) {
+			obj = square_object(cave, loc_sum(start, loc(i, 0)));
+			if (obj && obj->tval == TV_SWORD) n_floor += obj->number;
+		}
+		eq(n_floor, 1);
+		obj = square_object(cave, player->grid);
+		eq(obj ? obj->number : 0, underfoot);
+		disarm();
+		make_strip();
+	}
+	ok;
+}
+
 static void fletch_start(struct object *obj)
 {
 	player->upkeep->energy_use = 0;
@@ -591,6 +658,7 @@ struct test tests[] = {
 	{ "auto-throw-nearest", test_auto_throw_nearest },
 	{ "add-stun", test_add_stun },
 	{ "throw-quiver", test_throw_quiver },
+	{ "throw-two-weapon", test_throw_two_weapon },
 	{ "fletchery", test_fletchery },
 	{ NULL, NULL }
 };

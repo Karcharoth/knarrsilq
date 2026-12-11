@@ -1565,7 +1565,7 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 	bool is_potion;
 
 	struct object *bow = equipped_item_by_slot_name(p, "shooting");
-	struct object *missile;
+	struct object *missile = NULL;
 	char o_name[80];
 	int shot;
 	const struct artifact *crown = lookup_artifact_name("of Morgoth");
@@ -1621,6 +1621,17 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 	path_n = project_path(cave, path_g, range, grid, &path_end,
 						  archery ? PROJECT_THRU : 0);
 
+	/* A single thrown object is in hand before anything else can move it: a
+	 * weapon may be what allows the off-hand one, whose return to a full pack
+	 * would overflow it */
+	if (!archery && (obj->number == 1)) {
+		if (object_is_carried(p, obj)) {
+			missile = gear_object_for_use(p, obj, 1, true, &none_left);
+		} else {
+			missile = floor_object_for_use(p, obj, 1, true, &none_left);
+		}
+	}
+
 	/* Handle stuff */
 	handle_stuff(p);
 
@@ -1639,7 +1650,9 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 		targets_remaining = false;
 
 		/* Get the missile */
-		if (object_is_carried(p, obj)) {
+		if (missile) {
+			/* Already in hand */
+		} else if (object_is_carried(p, obj)) {
 			missile = gear_object_for_use(p, obj, 1, true, &none_left);
 		} else {
 			missile = floor_object_for_use(p, obj, 1, true, &none_left);
