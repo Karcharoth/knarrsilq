@@ -126,8 +126,10 @@ void ignore_birth_init(void)
 	int i, j;
 
 	/* Reset ignore bits */
-	for (i = 0; i < z_info->k_max; i++)
+	for (i = 0; i < z_info->k_max; i++) {
 		k_info[i].ignore = false;
+		k_info[i].pickup = KIND_PICKUP_NORMAL;
+	}
 
 	/* Clear the ignore bytes */
 	for (i = ITYPE_NONE; i < ITYPE_MAX; i++)

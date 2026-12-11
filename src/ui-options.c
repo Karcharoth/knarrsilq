@@ -1738,12 +1738,18 @@ static void ignore_sval_menu_display(struct menu *menu, int oid, bool cursor,
 			(!aware && (kind->ignore & IGNORE_IF_UNAWARE)))
 		c_put_str(COLOUR_L_RED, "*", row, col + 1);
 
-	/* Pickup setting, for aware kinds */
-	if (aware && (kind->pickup == KIND_PICKUP_NEVER)) {
-		c_put_str(COLOUR_L_BLUE, " (Never pickup)", row,
-			col + 4 + strlen(buf));
-	} else if (aware && (kind->pickup == KIND_PICKUP_ALWAYS)) {
-		c_put_str(COLOUR_L_GREEN, " (Always pickup)", row,
+	/* Pickup setting, for aware kinds; blanks replace an earlier one */
+	if (aware) {
+		const char *label = "";
+
+		if (kind->pickup == KIND_PICKUP_NEVER) {
+			attr = COLOUR_L_BLUE;
+			label = "(Never Pickup)";
+		} else if (kind->pickup == KIND_PICKUP_ALWAYS) {
+			attr = COLOUR_L_GREEN;
+			label = "(Always Pickup)";
+		}
+		c_put_str(attr, format(" %-15s", label), row,
 			col + 4 + strlen(buf));
 	}
 }
@@ -1878,7 +1884,7 @@ static bool sval_menu(int tval, const char *desc)
 
 	/* Help text */
 	prt(format("Ignore the following %s:", desc), 0, 0);
-	prt("'t' toggles ignore; 'n' Never pickup, 'a' Always pickup (known kinds)",
+	prt("'t' toggles ignore; 'n' Never Pickup, 'a' Always Pickup (known kinds)",
 		1, 0);
 
 	/* Run menu */
