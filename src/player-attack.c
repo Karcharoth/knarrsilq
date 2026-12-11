@@ -2126,7 +2126,7 @@ void do_cmd_throw(struct command *cmd) {
 		msgt(MSG_WIELD, "You have removed from your quiver %s (%c).",
 			o_name, gear_to_label(player, obj));
 	} else if (object_is_equipped(player->body, obj)) {
-		inven_takeoff(obj);
+		obj = inven_takeoff(obj);
 	}
 
 	ranged_helper(player, obj, dir, range, shots, false, false);

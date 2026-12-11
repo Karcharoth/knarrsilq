@@ -593,7 +593,7 @@ static void betrayal_ring_amulet(struct player *p)
 	if ((count <= 4) || !one_in_(100 / count) || p->truce) return;
 
 	/* Take it off */
-	inven_takeoff(obj);
+	obj = inven_takeoff(obj);
 	object_desc(o_name, sizeof(o_name), obj, ODESC_BASE, p);
 	if (neck) {
 		msg("Your %s comes loose from its chain and falls!", o_name);

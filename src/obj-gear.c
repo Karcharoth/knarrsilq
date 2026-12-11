@@ -814,6 +814,84 @@ void inven_carry(struct player *p, struct object *obj, bool absorb,
 		sound(MSG_QUIVER);
 }
 
+static void drop_overflow(struct object *obj);
+
+/**
+ * Check whether two stacks can be combined, at least in part.  A full stack
+ * combines with nothing, neither as the one carried nor as the one added.
+ */
+static bool inven_stacks_combine(const struct object *obj1,
+								 const struct object *obj2)
+{
+	return obj1->number < obj1->kind->base->max_stack &&
+		obj2->number < obj2->kind->base->max_stack &&
+		object_stackable(obj1, obj2, OSTACK_PACK);
+}
+
+/**
+ * Put a loose object at the end of the gear list, as the newest item.
+ */
+static void gear_add(struct player *p, struct object *obj)
+{
+	gear_insert_end(p, obj);
+
+	/* Remove cave object details */
+	obj->held_m_idx = 0;
+	obj->grid = loc(0, 0);
+	obj->marked = false;
+	obj->notice &= ~(OBJ_NOTICE_PICKUP);
+
+	p->upkeep->total_weight += obj->number * obj->weight;
+}
+
+/**
+ * Move a loose object into similar stacks in the quiver (if quiver is true;
+ * ammunition only) or in the pack, filling each stack in turn.  Each stack
+ * that cannot take all that is left is described.
+ *
+ * Returns the stack that took the last of the object, which is then gone;
+ * or NULL if the object holds what is left.
+ */
+static struct object *inven_absorb(struct player *p, struct object *obj,
+								   bool quiver)
+{
+	struct object *gear_obj;
+	char o_name[80];
+
+	if (quiver && !tval_is_ammo(obj)) return NULL;
+
+	for (gear_obj = p->gear; gear_obj; gear_obj = gear_obj->next) {
+		int before = gear_obj->number;
+
+		if (quiver != object_is_in_quiver(p, gear_obj)) continue;
+		if (!quiver && object_is_equipped(p->body, gear_obj)) continue;
+		if (!inven_stacks_combine(gear_obj, obj)) continue;
+
+		p->upkeep->update |= (PU_BONUS | PU_INVEN);
+		p->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
+		if (object_mergeable(gear_obj, obj, OSTACK_PACK)) {
+			/* The whole object fits */
+			p->upkeep->total_weight += obj->number * obj->weight;
+			object_absorb(gear_obj, obj);
+			calc_inventory(p);
+			return gear_obj;
+		}
+
+		/* Fill this stack and keep the rest */
+		object_absorb_partial(gear_obj, obj);
+		p->upkeep->total_weight +=
+			(gear_obj->number - before) * gear_obj->weight;
+		calc_inventory(p);
+		msg(quiver ? "You combine them with the arrows in your quiver." :
+			"You combine them with some items in your pack.");
+		object_desc(o_name, sizeof(o_name), gear_obj,
+			ODESC_PREFIX | ODESC_FULL, p);
+		msg("You have %s (%c).", o_name, gear_to_label(p, gear_obj));
+		if (quiver) sound(MSG_QUIVER);
+	}
+	return NULL;
+}
+
 /**
  * Combine an object with similar stacks in the quiver (if quiver is true;
  * ammunition only) or in the pack, filling each stack in turn and describing
@@ -824,42 +902,14 @@ void inven_carry(struct player *p, struct object *obj, bool absorb,
  */
 bool inven_combine(struct player *p, struct object *obj, bool quiver)
 {
-	struct object *gear_obj;
+	struct object *stack = inven_absorb(p, obj, quiver);
 	char o_name[80];
 
-	if (quiver && !tval_is_ammo(obj)) return false;
-
-	for (gear_obj = p->gear; gear_obj; gear_obj = gear_obj->next) {
-		int before = gear_obj->number;
-		bool done = false;
-
-		if (quiver != object_is_in_quiver(p, gear_obj)) continue;
-		if (!quiver && object_is_equipped(p->body, gear_obj)) continue;
-		if (!object_stackable(gear_obj, obj, OSTACK_PACK)) continue;
-
-		if (object_mergeable(gear_obj, obj, OSTACK_PACK)) {
-			/* The whole object fits */
-			p->upkeep->total_weight += obj->number * obj->weight;
-			object_absorb(gear_obj, obj);
-			done = true;
-		} else {
-			/* Fill this stack and keep the rest */
-			object_absorb_partial(gear_obj, obj);
-			p->upkeep->total_weight +=
-				(gear_obj->number - before) * gear_obj->weight;
-			msg(quiver ? "You combine them with the arrows in your quiver." :
-				"You combine them with some items in your pack.");
-		}
-		p->upkeep->update |= (PU_BONUS | PU_INVEN);
-		p->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
-		update_stuff(p);
-		object_desc(o_name, sizeof(o_name), gear_obj,
-			ODESC_PREFIX | ODESC_FULL, p);
-		msg("You have %s (%c).", o_name, gear_to_label(p, gear_obj));
-		if (quiver) sound(MSG_QUIVER);
-		if (done) return true;
-	}
-	return false;
+	if (!stack) return false;
+	object_desc(o_name, sizeof(o_name), stack, ODESC_PREFIX | ODESC_FULL, p);
+	msg("You have %s (%c).", o_name, gear_to_label(p, stack));
+	if (quiver) sound(MSG_QUIVER);
+	return true;
 }
 
 /**
@@ -881,7 +931,7 @@ static int fired_ammo_slot(const struct player *p, const struct object *obj)
 
 /**
  * Check whether the player can pick up an object, whatever its weight: there
- * is a free pack slot, a similar stack (even a full one), or an empty quiver
+ * is a free pack slot, a similar stack which is not full, or an empty quiver
  * slot for ammunition the player has fired.
  */
 bool inven_pickup_okay(const struct player *p, const struct object *obj)
@@ -890,7 +940,7 @@ bool inven_pickup_okay(const struct player *p, const struct object *obj)
 
 	if (pack_slots_used(p) < z_info->pack_size) return true;
 	for (gear_obj = p->gear; gear_obj; gear_obj = gear_obj->next) {
-		if (object_stackable(gear_obj, obj, OSTACK_PACK)) return true;
+		if (inven_stacks_combine(gear_obj, obj)) return true;
 	}
 	return fired_ammo_slot(p, obj) >= 0;
 }
@@ -911,23 +961,29 @@ void inven_pickup(struct player *p, struct object *obj)
 	if (inven_combine(p, obj, true)) return;
 
 	slot = fired_ammo_slot(p, obj);
-	if (slot < 0 && inven_combine(p, obj, false)) return;
+	if (slot >= 0) {
+		gear_add(p, obj);
+		inven_wield(obj, slot);
+		return;
+	}
+	if (inven_combine(p, obj, false)) return;
 
 	/* Only one item can overfill the pack at a time */
 	if (pack_is_overfull()) pack_overflow(NULL);
 
 	inven_carry(p, obj, false, false);
-	if (slot >= 0) {
-		inven_wield(obj, slot);
-		return;
-	}
 	object_desc(o_name, sizeof(o_name), obj, ODESC_PREFIX | ODESC_FULL, p);
 	msg("You have %s (%c).", o_name, gear_to_label(p, obj));
 }
 
 
 /**
- * Wield or wear a single item from the pack or floor
+ * Wield or wear a single item from the pack or floor, or a whole stack of
+ * ammunition
+ *
+ * The item leaves the pack or the floor first, then whatever it replaces is
+ * taken off.  If that overfills the pack, pack_overflow() drops it at the
+ * start of the player's next turn.
  */
 void inven_wield(struct object *obj, int slot)
 {
@@ -938,19 +994,14 @@ void inven_wield(struct object *obj, int slot)
 	char o_name[80];
 	bool dummy = false;
 	bool split = false;
-	int num = tval_is_ammo(obj) ?
-		((object_is_carried(player, obj)) ?
-			obj->number : inven_carry_num(player, obj)) : 1;
+	bool from_floor = !object_is_carried(player, obj);
+	int num = tval_is_ammo(obj) ? obj->number : 1;
 	struct ability *ability;
 
 	/* Deal with wielding of shield or second weapon when already wielding a
 	 * hand and a half weapon */
 	bool less_effective = weapon && (slot == shield_slot)
 		&& of_has(weapon->flags, OF_HAND_AND_A_HALF) && !old;
-
-	/* Increase equipment counter if empty slot */
-	if (old == NULL)
-		player->upkeep->equip_cnt++;
 
 	/* Take a turn */
 	player->upkeep->energy_use = z_info->move_energy;
@@ -959,38 +1010,25 @@ void inven_wield(struct object *obj, int slot)
 	player->previous_action[0] = ACTION_MISC;
 	
 	/* It's either a gear object or a floor object */
-	if (object_is_carried(player, obj)) {
-		/* Split off a new object if necessary */
-		if (obj->number > num) {
-			split = true;
-			wielded = gear_object_for_use(player, obj, num, false, &dummy);
-
-			/* It's still carried; keep its weight in the total. */
-			assert(wielded->number == 1);
-			player->upkeep->total_weight += wielded->weight;
-
-			/* The new item needs new gear and known gear entries */
-			wielded->next = obj->next;
-			obj->next = wielded;
-			wielded->prev = obj;
-			if (wielded->next)
-				(wielded->next)->prev = wielded;
-		} else {
-			/* Just use the object directly */
-			wielded = obj;
-		}
-	} else {
-		/* Get a floor item and carry it */
+	if (from_floor) {
 		wielded = floor_object_for_use(player, obj, num, false, &dummy);
-		inven_carry(player, wielded, false, false);
 		split = (wielded != obj);
+	} else if (obj->number > num) {
+		/* Split off a new object */
+		split = true;
+		wielded = gear_object_for_use(player, obj, num, false, &dummy);
+	} else {
+		/* Just use the object directly */
+		wielded = obj;
+		gear_excise_object(player, wielded);
 	}
 
-	/* Wear the new stuff */
-	player->body.slots[slot].obj = wielded;
+	/* Take off what it replaces */
+	if (old) inven_takeoff(old);
 
 	/* Deal with wielding of two-handed weapons when already using a shield */
-	if (of_has(obj->flags, OF_TWO_HANDED) && slot_object(player, shield_slot)) {
+	if (of_has(wielded->flags, OF_TWO_HANDED) &&
+			slot_object(player, shield_slot)) {
 		/* Take off shield */
 		inven_takeoff(player->body.slots[shield_slot].obj);
 	}
@@ -1002,6 +1040,12 @@ void inven_wield(struct object *obj, int slot)
 		/* Stop wielding two handed weapon */
 		inven_takeoff(weapon);
 	}
+
+	/* Wear the new stuff */
+	gear_add(player, wielded);
+	if (from_floor) apply_autoinscription(player, wielded);
+	player->body.slots[slot].obj = wielded;
+	player->upkeep->equip_cnt++;
 
 	/* Where is the item now */
 	if (tval_is_melee_weapon(wielded))
@@ -1068,12 +1112,8 @@ void inven_wield(struct object *obj, int slot)
 		}
 	}
 
-	/* See if we have to overflow the pack */
-	combine_pack(player);
-	pack_overflow(old);
-
 	/* Recalculate bonuses, torch, mana, gear */
-	player->upkeep->notice |= (PN_IGNORE);
+	player->upkeep->notice |= (PN_IGNORE | PN_COMBINE);
 	player->upkeep->update |= (PU_BONUS | PU_INVEN | PU_UPDATE_VIEW);
 	player->upkeep->redraw |= (PR_INVEN | PR_EQUIP | PR_ARC | PR_ARMOR);
 	player->upkeep->redraw |= (PR_MELEE | PR_STATS | PR_HP | PR_MANA |PR_SPEED);
@@ -1088,20 +1128,26 @@ void inven_wield(struct object *obj, int slot)
  * Take off a non-cursed equipment item
  *
  * Note that taking off an item when "full" may cause that item
- * to fall to the ground.
+ * to fall to the ground; pack_overflow() does that at the start of the
+ * player's next turn.
  *
- * Note also that this function does not try to combine the taken off item
- * with other inventory items - that must be done by the calling function.
+ * The item combines with similar stacks in the pack.  Returns the pack item
+ * it has become part of, which is the item itself if any of it is left over;
+ * otherwise the item no longer exists.
  */
-void inven_takeoff(struct object *obj)
+struct object *inven_takeoff(struct object *obj)
 {
+	struct object *carried;
 	int slot = equipped_item_slot(player->body, obj);
 	const char *act;
 	char o_name[80];
 	struct ability *ability;
 
 	/* Paranoia */
-	if (slot == player->body.count) return;
+	if (slot == player->body.count) return obj;
+
+	/* Only one item can overfill the pack at a time */
+	if (pack_is_overfull()) drop_overflow(NULL);
 
 	/* Describe the object */
 	object_desc(o_name, sizeof(o_name), obj, ODESC_PREFIX | ODESC_FULL,
@@ -1123,8 +1169,7 @@ void inven_takeoff(struct object *obj)
 		act = "You were wearing";
 
 	/* De-equip the object */
-	player->body.slots[slot].obj = NULL;
-	player->upkeep->equip_cnt--;
+	gear_excise_object(player, obj);
 
 	/* Remove its abilities from the player unless another item grants them */
 	for (ability = obj->abilities; ability; ability = ability->next) {
@@ -1143,14 +1188,24 @@ void inven_takeoff(struct object *obj)
 		}
 	}
 
+	/* Put it in the pack, as the newest item if it does not combine */
+	carried = inven_absorb(player, obj, false);
+	if (carried) {
+		cmd_disable_repeat();
+	} else {
+		gear_add(player, obj);
+		carried = obj;
+	}
+	calc_inventory(player);
+
 	player->upkeep->update |= (PU_BONUS | PU_INVEN | PU_UPDATE_VIEW);
 	player->upkeep->notice |= (PN_IGNORE);
-	update_stuff(player);
 
 	/* Message */
-	msgt(MSG_WIELD, "%s %s (%c).", act, o_name, gear_to_label(player, obj));
+	msgt(MSG_WIELD, "%s %s (%c).", act, o_name,
+		gear_to_label(player, carried));
 
-	return;
+	return carried;
 }
 
 
@@ -1192,7 +1247,8 @@ void inven_drop(struct object *obj, int amt)
 	/* Take off equipment, don't combine */
 	if (object_is_equipped(player->body, obj)) {
 		equipped = true;
-		inven_takeoff(obj);
+		obj = inven_takeoff(obj);
+		label = gear_to_label(player, obj);
 	}
 
 	/* Get the object */
@@ -1311,7 +1367,7 @@ bool inven_destroy(struct object *obj, int amt)
 	/* Take off equipment, don't combine */
 	if (object_is_equipped(player->body, obj)) {
 		equipped = true;
-		inven_takeoff(obj);
+		obj = inven_takeoff(obj);
 	}
 
 	/* Get the object */
@@ -1384,17 +1440,9 @@ bool inven_destroy(struct object *obj, int amt)
 static bool inven_can_stack_partial(const struct object *obj1,
 									const struct object *obj2)
 {
-	if (!object_stackable(obj1, obj2, OSTACK_PACK)) {
-		return false;
-	}
-
-	/* Verify the numbers are suitable for uneven stacks.  Want the
-	 * leading stack, obj1, to have its count maximized. */
-	if (obj1->number == obj1->kind->base->max_stack) {
-		return false;
-	}
-
-	return true;
+	/* Want the leading stack, obj1, to have its count maximized; leave a
+	 * full obj2 as it is. */
+	return inven_stacks_combine(obj1, obj2);
 }
 
 
@@ -1529,16 +1577,14 @@ bool pack_is_overfull(void)
 }
 
 /**
- * Overflow an item from the pack, if it is overfull.
+ * Drop an item from the overfull pack: obj, or if it is NULL the newest item.
  */
-void pack_overflow(struct object *obj)
+static void drop_overflow(struct object *obj)
 {
 	int i;
 	char o_name[80];
 	char label;
 	bool known_art;
-
-	if (!pack_is_overfull()) return;
 
 	/* Disturbing */
 	disturb(player, false);
@@ -1580,6 +1626,16 @@ void pack_overflow(struct object *obj)
 	/* Describe */
 	msg("%s %s (%c).", known_art ? "You no longer have the" : "You have",
 		o_name, label);
+}
+
+/**
+ * Overflow an item from the pack, if it is overfull.
+ */
+void pack_overflow(struct object *obj)
+{
+	if (!pack_is_overfull()) return;
+
+	drop_overflow(obj);
 
 	/* Notice, update, redraw */
 	if (player->upkeep->notice) notice_stuff(player);

@@ -705,7 +705,7 @@ static void melee_effect_handler_DISARM(melee_effect_handler_context_t *context)
 			o_name);
 
 		/* Take off equipment */
-		inven_takeoff(obj);
+		obj = inven_takeoff(obj);
 
 		/* Get the original object */
 		dislodged = gear_object_for_use(context->p, obj, 1, false, &none_left);

@@ -27,7 +27,7 @@ static void empty_gear(struct player *p) {
 		struct object *curr = p->gear;
 		bool none_left = false;
 
-		if (object_is_equipped(p->body, curr)) inven_takeoff(curr);
+		if (object_is_equipped(p->body, curr)) curr = inven_takeoff(curr);
 		curr = gear_object_for_use(p, curr, curr->number, false,
 			&none_left);
 		object_free(curr);
@@ -412,6 +412,243 @@ static int test_rest_count(void *state) {
 	ok;
 }
 
+/* A full stack neither makes room nor combines */
+static int test_pickup_full_stack(void *state) {
+	struct object *carried, *obj;
+
+	/* With a free slot the objects become a new pack item */
+	empty_gear(player);
+	empty_square();
+	carried = pack_object(TV_FLASK, 1, 99);
+	player->upkeep->total_weight = 0;
+	obj = floor_object(TV_FLASK, 1, 5);
+	require(obj);
+	msg("Mark.");
+	player_pickup_all(player);
+	null(square_object(cave, player->grid));
+	eq(carried->number, 99);
+	eq(obj->number, 5);
+	eq(pack_slots_used(player), 2);
+	require(msg_is(0, "You have 5 Flasks of oil ("));
+	require(msg_is(1, "Mark."));
+
+	/* With a full pack they are refused */
+	empty_gear(player);
+	carried = pack_object(TV_FLASK, 1, 99);
+	fill_pack();
+	player->upkeep->total_weight = 0;
+	obj = floor_object(TV_FLASK, 1, 5);
+	require(obj);
+	player->upkeep->energy_use = 0;
+	player_pickup_all(player);
+	ptreq(square_object(cave, player->grid), obj);
+	eq(player->upkeep->energy_use, 0);
+	require(msg_is(0, "You have no room for 5 Flasks of oil."));
+	obj->notice |= OBJ_NOTICE_PICKUP;
+	require(!player_autopickup_top(player));
+
+	/* A full stack from the floor stays whole */
+	empty_gear(player);
+	empty_square();
+	carried = pack_object(TV_FLASK, 1, 5);
+	player->upkeep->total_weight = 0;
+	obj = floor_object(TV_FLASK, 1, 99);
+	require(obj);
+	player_pickup_all(player);
+	require(msg_is(0, "You have 99 Flasks of oil ("));
+	combine_pack(player);
+	eq(carried->number, 5);
+	eq(obj->number, 99);
+	ok;
+}
+
+/* A full stack in the quiver takes no more ammunition */
+static int test_full_quiver(void *state) {
+	struct object *quiver, *obj;
+
+	empty_gear(player);
+	empty_square();
+	quiver = pack_object(TV_ARROW, 1, 99);
+	inven_wield(quiver, wield_slot(quiver));
+	require(object_is_in_quiver(player, quiver));
+	obj = floor_object(TV_ARROW, 1, 5);
+	require(obj);
+	require(!inven_combine(player, obj, true));
+	player->upkeep->total_weight = 0;
+	player_pickup_all(player);
+	eq(quiver->number, 99);
+	eq(obj->number, 5);
+	require(!object_is_in_quiver(player, obj));
+	ok;
+}
+
+/* Fired ammunition returns to the quiver before the pack overflows */
+static int test_fired_before_overflow(void *state) {
+	struct object *arrows, *obj;
+
+	empty_gear(player);
+	empty_square();
+	pack_object(TV_FLASK, 1, 97);
+	fill_pack();
+	player->upkeep->total_weight = 0;
+	arrows = floor_object(TV_ARROW, 1, 3);
+	obj = floor_object(TV_FLASK, 1, 5);
+	require(arrows && obj);
+	arrows->notice |= OBJ_NOTICE_PICKUP;
+	player_pickup_all(player);
+	require(object_is_in_quiver(player, arrows));
+	require(msg_is(1, "You have 3 Flasks of oil ("));
+	require(msg_is(0, "In your quiver you have 3 Arrows"));
+	require(pack_is_overfull());
+	pack_overflow(NULL);
+	require(msg_is(1, "You drop 3 Flasks of oil ("));
+	empty_square();
+	ok;
+}
+
+/* Wear an object which has just been put in the pack */
+static struct object *worn_object(int tval, const char *name) {
+	struct object *obj = pack_object(tval, lookup_sval(tval, name), 1);
+
+	inven_wield(obj, wield_slot(obj));
+	return obj;
+}
+
+/* An item taken off with a full pack is the one that is dropped */
+static int test_takeoff_overflow(void *state) {
+	struct object *sword;
+	char label;
+
+	empty_gear(player);
+	empty_square();
+	sword = worn_object(TV_SWORD, "Longsword");
+	fill_pack();
+	ptreq(inven_takeoff(sword), sword);
+	label = gear_to_label(player, sword);
+	ptreq(player->upkeep->inven[z_info->pack_size], sword);
+	require(suffix(message_str(0), format("(%c).", label)));
+	pack_overflow(NULL);
+	ptreq(square_object(cave, player->grid), sword);
+	require(msg_is(1, "You drop a Longsword"));
+	require(suffix(message_str(1), format("(%c).", label)));
+	require(suffix(message_str(0), format("(%c).", label)));
+	ok;
+}
+
+/* An item taken off joins a similar stack in the pack, unless it is full */
+static int test_takeoff_combine(void *state) {
+	struct object *worn, *stack;
+
+	empty_gear(player);
+	stack = pack_object(TV_CLOAK, 1, 3);
+	inven_wield(stack, wield_slot(stack));
+	worn = slot_object(player, wield_slot(stack));
+	require(worn && worn != stack);
+	eq(stack->number, 2);
+	ptreq(inven_takeoff(worn), stack);
+	eq(stack->number, 3);
+	eq(pack_slots_used(player), 1);
+	eq(player->upkeep->total_weight, 3 * stack->weight);
+	eq(player->upkeep->equip_cnt, 0);
+	require(msg_is(0, "You were wearing a "));
+
+	inven_wield(stack, wield_slot(stack));
+	worn = slot_object(player, wield_slot(stack));
+	stack->number = 99;
+	ptreq(inven_takeoff(worn), worn);
+	eq(stack->number, 99);
+	eq(worn->number, 1);
+	ok;
+}
+
+/* Wielding from the floor with a full pack drops what was wielded */
+static int test_wield_overflow(void *state) {
+	struct object *sword, *shield, *axe;
+
+	empty_gear(player);
+	empty_square();
+	sword = worn_object(TV_SWORD, "Longsword");
+	shield = worn_object(TV_SHIELD, "Round Shield");
+	fill_pack();
+	axe = floor_object(TV_SWORD, lookup_sval(TV_SWORD, "Greatsword"), 1);
+	require(axe);
+	inven_wield(axe, wield_slot(axe));
+
+	/* The sword makes way for the shield; the shield waits for a turn */
+	require(msg_is(5, "You were wielding a Longsword"));
+	require(msg_is(4, "Your pack overflows!"));
+	require(msg_is(3, "You drop a Longsword"));
+	require(msg_is(2, "You have no more Longswords"));
+	require(msg_is(1, "You were wearing a Round Shield"));
+	require(msg_is(0, "You are wielding a Greatsword"));
+	require(object_is_equipped(player->body, axe));
+	ptreq(square_object(cave, player->grid), sword);
+	ptreq(player->upkeep->inven[z_info->pack_size], shield);
+	pack_overflow(NULL);
+	require(msg_is(1, "You drop a Round Shield"));
+	require(!object_is_carried(player, shield));
+	eq(pack_slots_used(player), z_info->pack_size);
+	empty_square();
+	ok;
+}
+
+/* The replaced item is labelled with its place once the new one has left */
+static int test_wield_label(void *state) {
+	struct object *sword, *dagger;
+
+	empty_gear(player);
+	sword = worn_object(TV_SWORD, "Longsword");
+	dagger = pack_object(TV_SWORD, lookup_sval(TV_SWORD, "Dagger"), 1);
+	inven_wield(dagger, wield_slot(dagger));
+	ptreq(player->upkeep->inven[0], sword);
+	require(msg_is(1, "You were wielding a Longsword"));
+	require(suffix(message_str(1), "(a)."));
+	ok;
+}
+
+/* Give the command to wield an object */
+static void command_wield(struct object *obj) {
+	cmdq_push(CMD_WIELD);
+	cmd_set_arg_item(cmdq_peek(), "item", obj);
+	cmdq_pop(CTX_GAME);
+}
+
+/* Wielding ammunition takes the whole stack if one of it can be lifted */
+static int test_wield_ammo_weight(void *state) {
+	int limit = (weight_limit(player->state) * 3) / 2;
+	struct object *quiver, *obj;
+	int weight;
+
+	empty_gear(player);
+	empty_square();
+	quiver = floor_object(TV_ARROW, 1, 40);
+	require(quiver);
+	weight = quiver->weight;
+	player->upkeep->total_weight = limit - weight;
+	command_wield(quiver);
+	require(object_is_in_quiver(player, quiver));
+	eq(quiver->number, 40);
+	null(square_object(cave, player->grid));
+	eq(player->upkeep->total_weight, limit + 39 * weight);
+
+	/* The same when it joins a stack in the quiver */
+	player->upkeep->total_weight = limit - weight;
+	obj = floor_object(TV_ARROW, 1, 30);
+	require(obj);
+	command_wield(obj);
+	eq(quiver->number, 70);
+	null(square_object(cave, player->grid));
+	eq(player->upkeep->total_weight, limit + 29 * weight);
+
+	/* Moving arrows from the pack does not change the weight */
+	obj = pack_object(TV_ARROW, 1, 10);
+	player->upkeep->total_weight = 80 * weight;
+	command_wield(obj);
+	eq(quiver->number, 80);
+	eq(player->upkeep->total_weight, 80 * weight);
+	ok;
+}
+
 const char *suite_name = "player/pickup";
 struct test tests[] = {
 	{ "pickup all", test_pickup_all },
@@ -428,5 +665,13 @@ struct test tests[] = {
 	{ "autopickup interface", test_autopickup_interface },
 	{ "birth resets", test_birth_resets },
 	{ "rest count", test_rest_count },
+	{ "pickup full stack", test_pickup_full_stack },
+	{ "full quiver", test_full_quiver },
+	{ "fired before overflow", test_fired_before_overflow },
+	{ "takeoff overflow", test_takeoff_overflow },
+	{ "takeoff combine", test_takeoff_combine },
+	{ "wield overflow", test_wield_overflow },
+	{ "wield label", test_wield_label },
+	{ "wield ammo weight", test_wield_ammo_weight },
 	{ NULL, NULL }
 };

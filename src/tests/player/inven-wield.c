@@ -49,7 +49,7 @@ static bool empty_gear(struct player *p) {
 				curr = next;
 				continue;
 			}
-			inven_takeoff(curr);
+			curr = inven_takeoff(curr);
 		}
 
 		none_left = false;
@@ -526,6 +526,10 @@ static int test_inven_wield_pack_full_overflow(void *state) {
 	old_slots = pack_slots_used(player);
 	require(wield_slot(obj2) == slot);
 	inven_wield(obj2, slot);
+	/* The old one is carried until the player's next turn. */
+	require(pack_is_overfull());
+	ptreq(player->upkeep->inven[z_info->pack_size], obj1);
+	pack_overflow(NULL);
 	/* Wielded one is split off. */
 	require(!object_is_equipped(player->body, obj2));
 	require(object_is_carried(player, obj2));
@@ -570,6 +574,10 @@ static int test_inven_wield_floor_full_overflow(void *state) {
 	require(floor_carry(cave, player->grid, obj2, &note));
 	require(wield_slot(obj2) == slot);
 	inven_wield(obj2, slot);
+	/* The old one is carried until the player's next turn. */
+	require(pack_is_overfull());
+	ptreq(player->upkeep->inven[z_info->pack_size], obj1);
+	pack_overflow(NULL);
 	require(object_is_equipped(player->body, obj2));
 	require(object_is_carried(player, obj2));
 	require(obj2->number == 1);

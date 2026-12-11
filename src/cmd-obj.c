@@ -236,8 +236,6 @@ void do_cmd_takeoff(struct command *cmd)
 		msg("You can now wield your %s more effectively.", o_name);
 	}
 
-	combine_pack(player);
-	pack_overflow(obj);
 	player->upkeep->energy_use = z_info->move_energy;
 
 	/* Store the action type */
@@ -300,14 +298,14 @@ void do_cmd_wield(struct command *cmd)
 		struct object *quiver2_obj =
 			equipped_item_by_slot_name(player, "second quiver");
 
-		if (quiver1_obj
+		if (quiver1_obj && obj->number < obj->kind->base->max_stack
 				&& object_similar(quiver1_obj, obj, OSTACK_PACK)
 				&& quiver1_obj->number
 				< quiver1_obj->kind->base->max_stack) {
 			slot = quiver1_slot;
 			equip_obj = quiver1_obj;
 			combine = true;
-		} else if (quiver2_obj
+		} else if (quiver2_obj && obj->number < obj->kind->base->max_stack
 				&& object_similar(quiver2_obj, obj, OSTACK_PACK)
 				&& quiver2_obj->number
 				< quiver2_obj->kind->base->max_stack) {
@@ -472,20 +470,12 @@ void do_cmd_wield(struct command *cmd)
 		if (object_is_carried(player, obj)) {
 			wielded = gear_object_for_use(player, obj, quantity,
 				false, &dummy);
-			object_absorb(equip_obj, wielded);
 		} else {
-			/*
-			 * Limit the quantity by the player's weight limit.
-			 * By the prior check on the weight limit, the quantity
-			 * will be at least one.
-			 */
-			quantity = MIN(quantity, inven_carry_num(player, obj));
-			assert(quantity);
-
 			wielded = floor_object_for_use(player, obj, quantity,
 				false, &dummy);
-			inven_carry(player, wielded, true, false);
 		}
+		player->upkeep->total_weight += quantity * wielded->weight;
+		object_absorb(equip_obj, wielded);
 
 		/* Take a turn */
 		player->upkeep->energy_use = z_info->move_energy;
@@ -502,17 +492,6 @@ void do_cmd_wield(struct command *cmd)
 		player->upkeep->update |= (PU_BONUS | PU_INVEN);
 		player->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
 	} else {
-		inven_takeoff(equip_obj);
-		/*
-		 * Need to handle possible pack overflow if wielding from the
-		 * floor.  Do not want to call combine_pack() if wielding from
-		 * the pack because that could leave obj dangling if it combined
-		 * with the taken off item.
-		 */
-		if (!object_is_carried(player, obj)) {
-			combine_pack(player);
-			pack_overflow(equip_obj);
-		}
 		inven_wield(obj, slot);
 	}
 

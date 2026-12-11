@@ -821,6 +821,7 @@ void calc_bonuses(struct player *p, struct player_state *state, bool known_only,
 		msg("You can no longer wield both weapons.");
 		if (!handle_stickied_removal(p, off)) {
 			inven_takeoff(off);
+			off = NULL;
 			p->upkeep->energy_use = z_info->move_energy;
 			p->previous_action[0] = ACTION_MISC;
 			if (weapon && of_has(weapon->kind->flags, OF_HAND_AND_A_HALF)) {

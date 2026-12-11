@@ -65,16 +65,15 @@ static bool flush_gear(void) {
 	struct object *curr = player->gear;
 
 	while (curr != NULL) {
-		struct object *next = curr->next;
 		bool none_left = false;
 
 		if (object_is_equipped(player->body, curr)) {
-			inven_takeoff(curr);
+			curr = inven_takeoff(curr);
 		}
 		curr = gear_object_for_use(player, curr, curr->number, false,
 			&none_left);
 		object_free(curr);
-		curr = next;
+		curr = player->gear;
 		if (!none_left) {
 			return false;
 		}
