@@ -2305,7 +2305,10 @@ static bool make_move(struct monster *mon, struct loc *tgrid, bool fear,
 		next = loc_sum(current, ddgrid[dir]);
 
 		/* Check Bounds */
-		if (!square_in_bounds(cave, next)) continue;
+		if (!square_in_bounds(cave, next)) {
+			moves_data[i].move_chance = 0;
+			continue;
+		}
 
 		/* Store this grid's movement data. */
 		moves_data[i].move_chance =	monster_entry_chance(cave, mon, next, bash);

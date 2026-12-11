@@ -10,6 +10,7 @@
 #include "game-world.h"
 #include "generate.h"
 #include "init.h"
+#include "mon-calcs.h"
 #include "mon-make.h"
 #include "mon-move.h"
 #include "mon-util.h"
@@ -285,6 +286,58 @@ static int test_edge_fight(void *state) {
 	ok;
 }
 
+/* Give every monster a turn as a monster in flight */
+static void all_flee(void)
+{
+	int i;
+
+	for (i = 1; i < cave_monster_max(cave); i++) {
+		struct monster *mon = cave_monster(cave, i);
+
+		if (!mon->race) continue;
+		mon->energy = z_info->move_energy;
+		mon->tmp_morale = -300;
+		calc_morale(mon);
+		calc_stance(mon);
+	}
+	notice_stuff(player);
+	handle_stuff(player);
+	process_monsters(0);
+}
+
+/* Monsters on the last row run from a player up the hill: the direction
+ * straight away from the player leads off the map */
+static int test_edge_flight(void *state) {
+	const char *names[] = { "Orc soldier", "Orc archer", "Wolf", "Cave troll",
+		"Easterling warrior", "Twisted bat" };
+	int i, j, bout;
+
+	player->stat_base[STAT_CON] = 25;
+	player->upkeep->update |= PU_BONUS | PU_HP;
+	update_stuff(player);
+
+	for (bout = 0; bout < 20; bout++) {
+		new_gates();
+		clear_level();
+		stand_at(35, LAST_ROW - 5);
+
+		/* One monster in half of the bouts, a crowd in the others */
+		notnull(place("Orc soldier", loc(40, LAST_ROW)));
+		for (j = 0; (bout % 2) && (j < 11); j++) {
+			struct loc grid = loc(22 + randint0(26), LAST_ROW);
+
+			if (square_monster(cave, grid)) continue;
+			place(names[randint0(N_ELEMENTS(names))], grid);
+		}
+		for (i = 0; i < 10; i++) {
+			player->chp = player->mhp;
+			all_flee();
+			eq(player->is_dead, false);
+		}
+	}
+	ok;
+}
+
 const char *suite_name = "player/gates";
 struct test tests[] = {
 	{ "map", test_map },
@@ -292,5 +345,6 @@ struct test tests[] = {
 	{ "run", test_run },
 	{ "knock back", test_knock_back },
 	{ "edge fight", test_edge_fight },
+	{ "edge flight", test_edge_flight },
 	{ NULL, NULL }
 };
