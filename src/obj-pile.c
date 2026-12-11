@@ -523,8 +523,9 @@ static void object_absorb_merge(struct object *obj1, const struct object *obj2,
 {
 	int total;
 
-	/* First object gains any extra knowledge from second */
-	obj1->notice |= obj2->notice;
+	/* First object gains any extra knowledge from second, but not the mark
+	 * of having been thrown or fired */
+	obj1->notice |= (obj2->notice & ~(OBJ_NOTICE_PICKUP));
 
 	/* Merge inscriptions */
 	if (obj2->note)

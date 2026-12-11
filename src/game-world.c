@@ -915,7 +915,7 @@ void process_player(void)
 
 	/* Repeat until energy is reduced */
 	do {
-		bool normal_command;
+		bool normal_command, popped;
 
 		/* Refresh */
 		notice_stuff(player);
@@ -963,17 +963,26 @@ void process_player(void)
 			!player_is_resting(player) && (cmd_get_nrepeats() == 0);
 
 		/* Get a command from the queue if there is one */
-		if (!cmdq_pop(CTX_GAME))
+		player->upkeep->dropped_kind = NULL;
+		popped = cmdq_pop(CTX_GAME);
+
+		/* Without one, a command that the interface has just dealt with
+		 * by itself still counts as a new command */
+		if (!popped && !player->upkeep->key_handled)
 			break;
+		player->upkeep->key_handled = false;
 
 		if (!player->upkeep->playing)
 			break;
 
 		/* Automatic pickup of the top object after a new command */
 		if (normal_command && !player->is_dead &&
-			!player->upkeep->generate_level) {
-			player_autopickup_top(player);
+			!player->upkeep->generate_level &&
+			player_autopickup_top(player)) {
+			popped = true;
 		}
+		if (!popped)
+			break;
 
 		process_player_cleanup();
 	} while (!player->upkeep->energy_use &&
@@ -1077,6 +1086,7 @@ static void on_leave_level(void) {
 void run_game_loop(void)
 {
 	/* Process the character until energy use or another command is needed */
+	player->upkeep->key_handled = true;
 	while (player->upkeep->playing) {
 		process_player();
 		if (player->upkeep->energy_use) {

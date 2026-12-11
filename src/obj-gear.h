@@ -60,6 +60,9 @@ bool inven_carry_okay(const struct object *obj);
 void inven_item_charges(struct object *obj);
 void inven_carry(struct player *p, struct object *obj, bool absorb,
 				 bool message);
+bool inven_combine(struct player *p, struct object *obj, bool quiver);
+bool inven_pickup_okay(const struct player *p, const struct object *obj);
+void inven_pickup(struct player *p, struct object *obj);
 void inven_wield(struct object *obj, int slot);
 void inven_takeoff(struct object *item);
 void inven_drop(struct object *obj, int amt);

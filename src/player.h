@@ -409,6 +409,7 @@ struct player_upkeep {
 	bool autosave;			/* True if autosave is pending */
 	bool generate_level;	/* True if level needs regenerating */
 	bool dropping;			/* True if auto-drop is in progress */
+	bool key_handled;		/* True if the interface has just handled input */
 
 	int energy_use;			/* Energy use this turn */
 
@@ -418,6 +419,7 @@ struct player_upkeep {
 	struct monster_race *monster_race;	/* Monster race trackee */
 	struct object *object;				/* Object trackee */
 	struct object_kind *object_kind;	/* Object kind trackee */
+	struct object_kind *dropped_kind;	/* Kind dropped by this command */
 
 	uint32_t notice;		/* Bit flags for pending actions such as
 							 * reordering inventory, ignoring, etc. */

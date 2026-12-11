@@ -71,7 +71,7 @@ void do_cmd_refuel(struct command *cmd);
 /* cmd-pickup.c */
 void player_pickup_item(struct player *p, struct object *obj, bool menu);
 void player_pickup_all(struct player *p);
-void player_autopickup_top(struct player *p);
+bool player_autopickup_top(struct player *p);
 void do_cmd_pickup(struct command *cmd);
 void do_cmd_autopickup(struct command *cmd);
 

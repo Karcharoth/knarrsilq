@@ -544,6 +544,7 @@ void do_cmd_drop(struct command *cmd)
 	if (cmd_get_quantity(cmd, "quantity", &amt, obj->number) != CMD_OK)
 		return;
 
+	player->upkeep->dropped_kind = obj->kind;
 	inven_drop(obj, amt);
 	player->upkeep->energy_use = z_info->move_energy;
 

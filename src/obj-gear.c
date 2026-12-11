@@ -729,6 +729,9 @@ void inven_carry(struct player *p, struct object *obj, bool absorb,
 {
 	bool combining = false;
 
+	/* Once carried, an object no longer counts as thrown or fired */
+	obj->notice &= ~(OBJ_NOTICE_PICKUP);
+
 	/* Check for combining, if appropriate */
 	if (absorb) {
 		struct object *combine_item = NULL;
@@ -809,6 +812,117 @@ void inven_carry(struct player *p, struct object *obj, bool absorb,
 
 	if (object_is_in_quiver(p, obj))
 		sound(MSG_QUIVER);
+}
+
+/**
+ * Combine an object with similar stacks in the quiver (if quiver is true;
+ * ammunition only) or in the pack, filling each stack in turn and describing
+ * it.
+ *
+ * Returns true if the whole object was absorbed, in which case it is gone;
+ * otherwise the object holds what is left.
+ */
+bool inven_combine(struct player *p, struct object *obj, bool quiver)
+{
+	struct object *gear_obj;
+	char o_name[80];
+
+	if (quiver && !tval_is_ammo(obj)) return false;
+
+	for (gear_obj = p->gear; gear_obj; gear_obj = gear_obj->next) {
+		int before = gear_obj->number;
+		bool done = false;
+
+		if (quiver != object_is_in_quiver(p, gear_obj)) continue;
+		if (!quiver && object_is_equipped(p->body, gear_obj)) continue;
+		if (!object_stackable(gear_obj, obj, OSTACK_PACK)) continue;
+
+		if (object_mergeable(gear_obj, obj, OSTACK_PACK)) {
+			/* The whole object fits */
+			p->upkeep->total_weight += obj->number * obj->weight;
+			object_absorb(gear_obj, obj);
+			done = true;
+		} else {
+			/* Fill this stack and keep the rest */
+			object_absorb_partial(gear_obj, obj);
+			p->upkeep->total_weight +=
+				(gear_obj->number - before) * gear_obj->weight;
+			msg(quiver ? "You combine them with the arrows in your quiver." :
+				"You combine them with some items in your pack.");
+		}
+		p->upkeep->update |= (PU_BONUS | PU_INVEN);
+		p->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
+		update_stuff(p);
+		object_desc(o_name, sizeof(o_name), gear_obj,
+			ODESC_PREFIX | ODESC_FULL, p);
+		msg("You have %s (%c).", o_name, gear_to_label(p, gear_obj));
+		if (quiver) sound(MSG_QUIVER);
+		if (done) return true;
+	}
+	return false;
+}
+
+/**
+ * Find an empty quiver slot for ammunition the player has fired; returns -1
+ * if there is none or the object is something else.
+ */
+static int fired_ammo_slot(const struct player *p, const struct object *obj)
+{
+	int i;
+
+	if (!tval_is_ammo(obj) || !(obj->notice & OBJ_NOTICE_PICKUP)) return -1;
+	for (i = 0; i < p->body.count; i++) {
+		if (slot_type_is(p, i, EQUIP_QUIVER) && !p->body.slots[i].obj) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+/**
+ * Check whether the player can pick up an object, whatever its weight: there
+ * is a free pack slot, a similar stack (even a full one), or an empty quiver
+ * slot for ammunition the player has fired.
+ */
+bool inven_pickup_okay(const struct player *p, const struct object *obj)
+{
+	const struct object *gear_obj;
+
+	if (pack_slots_used(p) < z_info->pack_size) return true;
+	for (gear_obj = p->gear; gear_obj; gear_obj = gear_obj->next) {
+		if (object_stackable(gear_obj, obj, OSTACK_PACK)) return true;
+	}
+	return fired_ammo_slot(p, obj) >= 0;
+}
+
+/**
+ * Carry the whole of an object which has been picked up, describing where it
+ * goes.  What does not fit in similar stacks becomes a new pack item, and may
+ * overfill the pack; pack_overflow() then drops it.
+ *
+ * Ammunition the player has fired goes back to an empty quiver slot, which
+ * takes a turn.
+ */
+void inven_pickup(struct player *p, struct object *obj)
+{
+	char o_name[80];
+	int slot;
+
+	if (inven_combine(p, obj, true)) return;
+
+	slot = fired_ammo_slot(p, obj);
+	if (slot < 0 && inven_combine(p, obj, false)) return;
+
+	/* Only one item can overfill the pack at a time */
+	if (pack_is_overfull()) pack_overflow(NULL);
+
+	inven_carry(p, obj, false, false);
+	if (slot >= 0) {
+		inven_wield(obj, slot);
+		return;
+	}
+	object_desc(o_name, sizeof(o_name), obj, ODESC_PREFIX | ODESC_FULL, p);
+	msg("You have %s (%c).", o_name, gear_to_label(p, obj));
 }
 
 
@@ -1421,6 +1535,8 @@ void pack_overflow(struct object *obj)
 {
 	int i;
 	char o_name[80];
+	char label;
+	bool known_art;
 
 	if (!pack_is_overfull()) return;
 
@@ -1430,7 +1546,7 @@ void pack_overflow(struct object *obj)
 	/* Warning */
 	msg("Your pack overflows!");
 
-	/* Get the last proper item */
+	/* Get the last proper item, which is the newest one */
 	for (i = 1; i <= z_info->pack_size; i++)
 		if (!player->upkeep->inven[i])
 			break;
@@ -1448,14 +1564,22 @@ void pack_overflow(struct object *obj)
 		player);
 
 	/* Message */
-	msg("You drop %s.", o_name);
+	label = gear_to_label(player, obj);
+	msg("You drop %s (%c).", o_name, label);
+	known_art = obj->artifact && object_is_known(obj);
+
+	/* Describe what is left, which is nothing */
+	object_desc(o_name, sizeof(o_name), obj,
+		known_art ? (ODESC_FULL | ODESC_SINGULAR) :
+		(ODESC_PREFIX | ODESC_FULL | ODESC_ALTNUM), player);
 
 	/* Excise the object and drop it (carefully) near the player */
 	gear_excise_object(player, obj);
 	drop_near(cave, &obj, 0, player->grid, false, true);
 
 	/* Describe */
-	msg("You no longer have %s.", o_name);
+	msg("%s %s (%c).", known_art ? "You no longer have the" : "You have",
+		o_name, label);
 
 	/* Notice, update, redraw */
 	if (player->upkeep->notice) notice_stuff(player);

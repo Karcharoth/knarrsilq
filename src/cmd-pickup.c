@@ -60,33 +60,42 @@ static const struct object *find_stack_object_in_inventory(const struct object *
 
 
 /**
- * Determine if an object can be picked up automatically and return the
- * number to pick up.
+ * Determine if an object can be picked up automatically.
  *
- * Aware kinds set to "never pickup" are left; aware kinds set to "always
- * pickup", and objects thrown or fired by the player, are taken.
- * Inscriptions play no part.  The player's pickup options are consulted
- * only if `options` is true.
+ * It must fit, but its weight does not matter.  Aware kinds set to "never
+ * pickup" are left; aware kinds set to "always pickup", and objects thrown or
+ * fired by the player, are taken.  Inscriptions play no part.  The player's
+ * pickup options are consulted only if `options` is true.
  */
-static int auto_pickup_okay(const struct object *obj, bool options)
+static bool auto_pickup_okay(const struct object *obj, bool options)
 {
-	int num = inven_carry_num(player, obj);
-
-	if (!num) return 0;
+	if (!inven_pickup_okay(player, obj)) return false;
 
 	if (object_flavor_is_aware(obj)) {
-		if (obj->kind->pickup == KIND_PICKUP_NEVER) return 0;
-		if (obj->kind->pickup == KIND_PICKUP_ALWAYS) return num;
+		if (obj->kind->pickup == KIND_PICKUP_NEVER) return false;
+		if (obj->kind->pickup == KIND_PICKUP_ALWAYS) return true;
 	}
-	if (obj->notice & OBJ_NOTICE_PICKUP) return num;
-	if (!options) return 0;
-	if (OPT(player, pickup_always)) return num;
-	if (OPT(player, pickup_inven) &&
-		find_stack_object_in_inventory(obj, NULL)) {
-		return num;
-	}
+	if (obj->notice & OBJ_NOTICE_PICKUP) return true;
+	if (!options) return false;
+	if (OPT(player, pickup_always)) return true;
+	return OPT(player, pickup_inven) &&
+		find_stack_object_in_inventory(obj, NULL);
+}
 
-	return 0;
+/**
+ * Pick up the whole of an object from the player's grid
+ */
+static void player_pickup_whole(struct player *p, struct object *obj)
+{
+	/* Set ignore status */
+	p->upkeep->notice |= PN_IGNORE;
+
+	square_excise_object(cave, p->grid, obj);
+	delist_object(cave, obj);
+	inven_pickup(p, obj);
+
+	/* Break the truce if creatures see */
+	break_truce(p, false);
 }
 
 
@@ -94,8 +103,7 @@ static int auto_pickup_okay(const struct object *obj, bool options)
  * Move an object from a floor pile to the player's gear, checking first
  * whether partial pickup is needed
  */
-static void player_pickup_aux(struct player *p, struct object *obj,
-							  int auto_max, bool domsg)
+static void player_pickup_aux(struct player *p, struct object *obj, bool domsg)
 {
 	int max = inven_carry_num(p, obj);
 
@@ -105,11 +113,6 @@ static void player_pickup_aux(struct player *p, struct object *obj,
 
 	/* Set ignore status */
 	p->upkeep->notice |= PN_IGNORE;
-
-	/* Allow auto-pickup to limit the number if it wants to */
-	if (auto_max && max > auto_max) {
-		max = auto_max;
-	}
 
 	/* Carry the object, prompting for number if necessary */
 	if (max == obj->number) {
@@ -121,10 +124,7 @@ static void player_pickup_aux(struct player *p, struct object *obj,
 		bool dummy;
 		struct object *picked_up;
 
-		if (auto_max)
-			num = auto_max;
-		else
-			num = get_quantity(NULL, max);
+		num = get_quantity(NULL, max);
 		if (!num) return;
 		picked_up = floor_object_for_use(p, obj, num, false, &dummy);
 		inven_carry(p, picked_up, true, domsg);
@@ -132,9 +132,6 @@ static void player_pickup_aux(struct player *p, struct object *obj,
 
 	/* Break the truce if creatures see */
 	break_truce(p, false);
-
-	/* Automatic pickup takes no time */
-	if (auto_max) return;
 
 	/* Store the action type */
 	p->previous_action[0] = ACTION_MISC;
@@ -209,7 +206,7 @@ void player_pickup_item(struct player *p, struct object *obj, bool menu)
 	if (obj) {
 		mem_free(floor_list);
 		if (inven_carry_num(p, obj) > 0) {
-			player_pickup_aux(p, obj, 0, domsg);
+			player_pickup_aux(p, obj, domsg);
 		}
 		return;
 	}
@@ -257,7 +254,7 @@ void player_pickup_item(struct player *p, struct object *obj, bool menu)
 	/* Pick up object, if legal */
 	if (current) {
 		/* Pick up the object */
-		player_pickup_aux(p, current, 0, domsg);
+		player_pickup_aux(p, current, domsg);
 	}
 
 	/*
@@ -271,26 +268,12 @@ void player_pickup_item(struct player *p, struct object *obj, bool menu)
 }
 
 /**
- * Number of an object that the pack and quiver have room for, whatever its
- * weight
- */
-static int pickup_room(struct player *p, const struct object *obj)
-{
-	int weight = p->upkeep->total_weight;
-	int num;
-
-	p->upkeep->total_weight = -(obj->weight * obj->number);
-	num = inven_carry_num(p, obj);
-	p->upkeep->total_weight = weight;
-	return num;
-}
-
-/**
  * Pick up every object on the player's grid that can be carried, in one
  * turn; taking nothing takes no time.
  *
  * An object is too heavy if one of it would take the player over one and a
- * half times the weight limit; otherwise the whole stack is taken.
+ * half times the weight limit; otherwise the whole stack is taken, and any
+ * of it that does not fit overflows the pack.
  */
 void player_pickup_all(struct player *p)
 {
@@ -319,7 +302,6 @@ void player_pickup_all(struct player *p)
 	/* Scan the pile */
 	for (obj = square_object(cave, p->grid); obj; obj = next) {
 		char o_name[80];
-		int num;
 
 		next = obj->next;
 		object_desc(o_name, sizeof(o_name), obj, ODESC_PREFIX | ODESC_FULL,
@@ -328,8 +310,7 @@ void player_pickup_all(struct player *p)
 		disturb(p, false);
 
 		/* Note that the pack is too full */
-		num = pickup_room(p, obj);
-		if (!num) {
+		if (!inven_pickup_okay(p, obj)) {
 			msg("You have no room for %s.", o_name);
 			continue;
 		}
@@ -342,26 +323,11 @@ void player_pickup_all(struct player *p)
 		}
 
 		/* Pick up the object */
-		if (num >= obj->number) {
-			square_excise_object(cave, p->grid, obj);
-			delist_object(cave, obj);
-			inven_carry(p, obj, true, true);
-		} else {
-			bool dummy;
-			struct object *picked_up =
-				floor_object_for_use(p, obj, num, false, &dummy);
-			inven_carry(p, picked_up, true, true);
-		}
+		player_pickup_whole(p, obj);
 		done_pickup = true;
-
-		/* Break the truce if creatures see */
-		break_truce(p, false);
 	}
 
 	if (done_pickup) {
-		/* Set ignore status */
-		p->upkeep->notice |= PN_IGNORE;
-
 		/* Store the action type */
 		p->previous_action[0] = ACTION_MISC;
 
@@ -372,22 +338,26 @@ void player_pickup_all(struct player *p)
 
 /**
  * Pick up the top object of the player's grid if automatic pickup allows,
- * without taking any time.  The player's pickup options apply only just
- * after a step.
+ * which takes no time unless fired ammunition goes back to the quiver.  The
+ * player's pickup options apply only just after a step.  Something the player
+ * has just dropped is not taken back because its kind is always picked up.
+ *
+ * Returns true if the object was picked up.
  */
-void player_autopickup_top(struct player *p)
+bool player_autopickup_top(struct player *p)
 {
 	struct object *obj = square_object(cave, p->grid);
 	int action = p->previous_action[0];
 	bool moved = (action >= 1) && (action <= 9) && (action != 5);
-	int num;
 
-	if (!obj || ignore_item_ok(p, obj)) return;
-	num = auto_pickup_okay(obj, moved);
-	if (num) {
-		player_pickup_aux(p, obj, num, true);
-		p->upkeep->redraw |= (PR_ITEMLIST);
-	}
+	if (!obj || ignore_item_ok(p, obj)) return false;
+	if (obj->kind == p->upkeep->dropped_kind &&
+		obj->kind->pickup == KIND_PICKUP_ALWAYS) return false;
+	if (!auto_pickup_okay(obj, moved)) return false;
+
+	player_pickup_whole(p, obj);
+	p->upkeep->redraw |= (PR_ITEMLIST);
+	return true;
 }
 
 /**
@@ -409,16 +379,12 @@ static bool do_autopickup(struct player *p)
 
 		/* Ignore all hidden objects and non-objects */
 		if (!ignore_item_ok(p, obj)) {
-			int auto_num;
-
 			/* Disturb */
 			disturb(p, false);
 
 			/* Automatically pick up items into the backpack */
-			auto_num = auto_pickup_okay(obj, true);
-			if (auto_num) {
-				/* Pick up the object (as much as possible) with message */
-				player_pickup_aux(p, obj, auto_num, true);
+			if (auto_pickup_okay(obj, true)) {
+				player_pickup_whole(p, obj);
 				picked_up = true;
 			}
 		}

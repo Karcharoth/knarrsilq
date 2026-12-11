@@ -326,6 +326,8 @@ void calc_inventory(struct player *p)
 		* sizeof(*old_pack));
 	bool *assigned = mem_alloc(n_max * sizeof(*assigned));
 	struct object *current;
+	struct object *overflow = NULL;
+	int joverflow = -1, n_pack = 0;
 	int i, j;
 
 	/*
@@ -336,9 +338,21 @@ void calc_inventory(struct player *p)
 		assert(j < n_max);
 		assigned[j] = object_is_equipped(p->body, current)
 			|| object_is_in_quiver(p, current);
+		if (!assigned[j]) {
+			overflow = current;
+			joverflow = j;
+			++n_pack;
+		}
 	}
 	for (; j < n_max; ++j) {
 		assigned[j] = false;
+	}
+
+	/* When the pack is overfull, the newest item is in the overflow slot */
+	if (n_pack > z_info->pack_size) {
+		assigned[joverflow] = true;
+	} else {
+		overflow = NULL;
 	}
 
 	/* Copy the current pack */
@@ -371,6 +385,12 @@ void calc_inventory(struct player *p)
 
 			current = current->next;
 			++j;
+		}
+
+		/* The overflow slot is already decided */
+		if (overflow && i == z_info->pack_size) {
+			first = overflow;
+			jfirst = joverflow;
 		}
 
 		/* Allocate */
