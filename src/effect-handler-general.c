@@ -414,6 +414,8 @@ bool effect_handler_POISON_DAMAGE(effect_handler_context_t *context)
 	int net = (res > 0) ? dam / res : dam * (-res);
 
 	net = (net > prt) ? net - prt : 0;
+	event_signal_combat_attack(EVENT_COMBAT_ATTACK, source_player(),
+		source_player(), true, -1, -1, -1, -1, false);
 	event_signal_combat_damage(EVENT_COMBAT_DAMAGE, context->value.dice,
 		context->value.sides, dam, -1, -1, prt, 100, PROJ_POIS, false);
 	if (net > 0) {
