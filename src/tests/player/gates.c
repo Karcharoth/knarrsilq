@@ -400,6 +400,21 @@ static int test_edge_fire(void *state) {
 	ok;
 }
 
+/* An ally of a unique on the last row is looked for on the map only */
+static int test_edge_friend(void *state) {
+	struct monster_group_info info = { 0, 0 };
+	struct monster_race *race = lookup_monster("Balcmeg, the Relentless");
+
+	new_gates();
+	clear_level();
+	stand_at(35, LAST_ROW - 6);
+	require(rf_has(race->flags, RF_UNIQUE_FRIEND));
+	require(place_new_monster(cave, loc(35, LAST_ROW), race, false, true, info,
+		ORIGIN_DROP));
+	notnull(square_monster(cave, loc(35, LAST_ROW)));
+	ok;
+}
+
 const char *suite_name = "player/gates";
 struct test tests[] = {
 	{ "map", test_map },
@@ -410,5 +425,6 @@ struct test tests[] = {
 	{ "edge flight", test_edge_flight },
 	{ "stale path", test_stale_path },
 	{ "edge fire", test_edge_fire },
+	{ "edge friend", test_edge_friend },
 	{ NULL, NULL }
 };
