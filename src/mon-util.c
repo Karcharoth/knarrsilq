@@ -1012,22 +1012,13 @@ void monster_death(struct monster *mon, struct player *p, bool by_player,
 
 	/* When the player kills a Unique, it stays dead */
 	if (rf_has(race->flags, RF_UNIQUE)) {
-		char unique_name[80];
 		race->max_num = 0;
 
-		/*
-		 * This gets the correct name if we slay an invisible
-		 * unique and don't have See Invisible.
-		 */
-		monster_desc(unique_name, sizeof(unique_name), mon, MDESC_DIED_FROM);
-
-		/* Log the slaying of a unique */
-		if (streq(race->base->name, "deathblade")) {
-			strnfmt(buf, sizeof(buf), "Subdued %s", unique_name);
-		} else if (monster_is_nonliving(mon)) {
-			strnfmt(buf, sizeof(buf), "Destroyed %s", unique_name);
+		/* Log the slaying of a unique, by the race's real name */
+		if (monster_is_nonliving(mon)) {
+			strnfmt(buf, sizeof(buf), "Destroyed %s", race->name);
 		} else {
-			strnfmt(buf, sizeof(buf), "Killed %s", unique_name);
+			strnfmt(buf, sizeof(buf), "Slew %s", race->name);
 		}
 		history_add(p, buf, HIST_SLAY_UNIQUE);
 	}

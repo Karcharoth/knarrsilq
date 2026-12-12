@@ -20,10 +20,14 @@
 #include "combat.h"
 #include "game-world.h"
 #include "init.h"
+#include "mon-lore.h"
 #include "obj-desc.h"
 #include "obj-gear.h"
 #include "obj-info.h"
 #include "obj-knowledge.h"
+#include "obj-make.h"
+#include "obj-pile.h"
+#include "obj-tval.h"
 #include "obj-util.h"
 #include "player.h"
 #include "player-abilities.h"
@@ -31,6 +35,7 @@
 #include "player-timed.h"
 #include "player-util.h"
 #include "project.h"
+#include "score.h"
 #include "ui-abilities.h"
 #include "ui-birth.h"
 #include "ui-display.h"
@@ -448,6 +453,98 @@ void display_player(int mode)
 }
 
 /**
+ * Add the weight to the description of a weapon, bow or digger in the
+ * character dump.
+ */
+static void dump_add_weight(char *o_name, size_t len, const struct object *obj)
+{
+	int wgt = obj->weight * obj->number;
+
+	if (!obj->weight) return;
+	if (!tval_is_melee_weapon(obj) && (obj->tval != TV_BOW)) return;
+	my_strcat(o_name, format(" %d.%1d lb", wgt / 10, wgt % 10), len);
+}
+
+/**
+ * Dump the abilities the character has learnt, in the order of ability.txt.
+ */
+static void dump_abilities(ang_file *fff)
+{
+	struct ability *ability;
+
+	file_putf(fff, "\n\n  [Abilities]\n\n");
+	for (ability = abilities; ability; ability = ability->next) {
+		if (!locate_ability(player->abilities, ability)) continue;
+		if (streq(ability->name, "Bane") && (player->bane_type > 0)) {
+			file_putf(fff, "%s-%s\n", bane_names[player->bane_type],
+				ability->name);
+		} else if (streq(ability->name, "Oath") &&
+				(player->oath_type > 0)) {
+			if (player_oath_broken(player, player->oath_type)) {
+				file_putf(fff, "%s: %s (Broken)\n", ability->name,
+					oath_name[player->oath_type]);
+			} else {
+				file_putf(fff, "%s: %s\n", ability->name,
+					oath_name[player->oath_type]);
+			}
+		} else {
+			file_putf(fff, "%s\n", ability->name);
+		}
+	}
+	file_putf(fff, "\n\n");
+}
+
+/**
+ * Dump the monsters seen or slain in this life.
+ */
+static void dump_enemies(ang_file *fff)
+{
+	int i;
+
+	file_putf(fff, "\n\n  [Enemies]\n\n");
+	for (i = 1; i < z_info->r_max; i++) {
+		const struct monster_race *race = &r_info[i];
+		const struct monster_lore *lore = &l_list[i];
+
+		if (!race->name) continue;
+		if (!lore->psights && !lore->pkills) continue;
+		if (rf_has(race->flags, RF_UNIQUE)) {
+			file_putf(fff, "  %-7s %s \n",
+				lore->pkills ? "(slain)" : "(seen)", race->name);
+		} else {
+			file_putf(fff, "%3d /%3d  %-40s\n", lore->pkills,
+				lore->psights, race->name);
+		}
+	}
+	file_putf(fff, "\n\n");
+}
+
+/**
+ * Dump the standard artefacts made in this game, and whether each was found.
+ */
+static void dump_artefacts(ang_file *fff)
+{
+	int i;
+
+	file_putf(fff, "\n\n  [Artefacts]\n\n");
+	for (i = 0; i < z_info->a_max - player->self_made_arts; i++) {
+		const struct artifact *art = &a_info[i];
+		struct object body = OBJECT_NULL, *fake = &body;
+		char o_name[120];
+
+		if (!art->name || !is_artifact_created(art)) continue;
+		make_fake_artifact(fake, art);
+		ident(fake);
+		object_desc(o_name, sizeof(o_name), fake,
+			ODESC_PREFIX | ODESC_BASE | ODESC_SPOIL, NULL);
+		object_wipe(fake);
+		file_putf(fff, "%s %s\n", o_name,
+			is_artifact_seen(art) ? "(found)" : "");
+	}
+	file_putf(fff, "\n\n");
+}
+
+/**
  * Write a character dump
  */
 void write_character_dump(ang_file *fff)
@@ -457,11 +554,14 @@ void write_character_dump(ang_file *fff)
 	int a;
 	wchar_t c;
 
-	char o_name[80];
+	char o_name[120];
 
 	int n;
 	char buf[1024];
 	char *p;
+
+	bool challenges = false;
+	struct high_score score;
 
 
 	/* Begin dump */
@@ -510,12 +610,7 @@ void write_character_dump(ang_file *fff)
 		{
 			file_putf(fff, "> %s\n", message_str((int16_t)i));
 		}
-		if (streq(player->died_from, "Retiring")) {
-			file_putf(fff, "\nRetired.\n\n");
-		} else {
-			file_putf(fff, "\nKilled by %s.\n\n",
-				player->died_from);
-		}
+		file_putf(fff, "\nKilled by %s.\n\n", player->died_from);
 
 		file_putf(fff, "\n  [Screenshot]\n\n");
 		file_mini_screenshot(fff);
@@ -531,6 +626,7 @@ void write_character_dump(ang_file *fff)
 
 		object_desc(o_name, sizeof(o_name), obj,
 			ODESC_PREFIX | ODESC_FULL, player);
+		dump_add_weight(o_name, sizeof(o_name), obj);
 		file_putf(fff, "%c) %s\n", gear_to_label(player, obj), o_name);
 		object_info_chardump(fff, obj, 5, 72);
 	}
@@ -544,10 +640,16 @@ void write_character_dump(ang_file *fff)
 
 		object_desc(o_name, sizeof(o_name), obj,
 			ODESC_PREFIX | ODESC_FULL, player);
+		dump_add_weight(o_name, sizeof(o_name), obj);
 		file_putf(fff, "%c) %s\n", gear_to_label(player, obj), o_name);
 		object_info_chardump(fff, obj, 5, 72);
 	}
 	file_putf(fff, "\n\n");
+
+	/* Dump abilities, enemies and, if dead, artefacts */
+	dump_abilities(fff);
+	dump_enemies(fff);
+	if (player->is_dead) dump_artefacts(fff);
 
 	/* Dump character history */
 	dump_history(fff);
@@ -589,6 +691,22 @@ void write_character_dump(ang_file *fff)
 		file_putf(fff, "\n");
 	}
 
+	/* Dump the challenges taken, if any */
+	for (i = 0; i < OPT_MAX; i++) {
+		if (option_type(i) == OP_BIRTH && player->opts.opt[i]) {
+			challenges = true;
+		}
+	}
+	if (challenges) {
+		file_putf(fff, "  [Challenges]\n\n");
+		for (i = 0; i < OPT_MAX; i++) {
+			if (option_type(i) == OP_BIRTH && player->opts.opt[i]) {
+				file_putf(fff, "%-45s\n", option_desc(i));
+			}
+		}
+		file_putf(fff, "\n");
+	}
+
 	/*
 	 * Display the randart seed, if applicable.  Use the same format as is
 	 * used when constructing the randart file name.
@@ -597,6 +715,10 @@ void write_character_dump(ang_file *fff)
 		file_putf(fff, "  [Artefact label]\n\n");
 		file_putf(fff, "%08lx\n\n", (unsigned long)seed_randart);
 	}
+
+	/* Display a "score" */
+	build_score(&score, player, player->died_from, NULL);
+	file_putf(fff, "  ['Score' %.9d]\n\n", score_points(&score));
 }
 
 /**

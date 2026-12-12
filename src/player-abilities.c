@@ -499,7 +499,7 @@ bool player_can_gain_ability(struct player *p, struct ability *ability)
 	return player_ability_cost(p, ability) <= p->new_exp;
 }
 
-static const char *bane_names[] = {
+const char *bane_names[] = {
 	#define BANE(a, b) b,
 	#include "list-bane-types.h"
 	#undef BANE

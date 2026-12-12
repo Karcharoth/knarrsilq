@@ -745,7 +745,6 @@ void prepare_next_level(struct player *p)
 				struct object *obj = square_object(cave, grid);
 				while (obj) {
 					if (obj->artifact) {
-						history_lose_artifact(p, obj->artifact);
 						mark_artifact_created(obj->artifact, true);
 					}
 					obj = obj->next;

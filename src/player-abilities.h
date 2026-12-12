@@ -55,6 +55,7 @@ enum {
 #define OATH_IRON_FLAG		0x04
 
 extern const char *oath_name[OATH_MAX];
+extern const char *bane_names[];
 extern const char *oath_desc1[OATH_MAX];
 extern const char *oath_desc2[OATH_MAX];
 extern const char *oath_reward[OATH_MAX];

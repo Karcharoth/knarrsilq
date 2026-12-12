@@ -719,9 +719,13 @@ static void process_player_cleanup(void)
 	/* Check for greater vault squares */
 	if (square_isgreatervault(cave, player->grid) && cave->vault_name) {
 		char note[120];
+		bitflag flags[HIST_SIZE];
 
+		/* The note carries the depth of the level the vault is on */
 		strnfmt(note, sizeof(note), "Entered %s", cave->vault_name);
-		history_add(player, note, HIST_VAULT_ENTERED);
+		hist_wipe(flags);
+		hist_on(flags, HIST_VAULT_ENTERED);
+		history_add_full(player, flags, 0, cave->depth, player->turn, note);
 
 		/* Give a message unless it is the Gates or the Throne Room */
 		if (player->depth > 0 && player->depth < 20) {

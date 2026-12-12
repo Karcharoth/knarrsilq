@@ -851,7 +851,6 @@ void tutorial_prepare_section(const char *name, struct player *p)
 				for (obj = square_object(cave, grid);
 						obj; obj = obj->next) {
 					if (!obj->artifact) continue;
-					history_lose_artifact(p, obj->artifact);
 					mark_artifact_created(
 						obj->artifact, true);
 				}

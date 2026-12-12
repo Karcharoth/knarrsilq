@@ -23,12 +23,47 @@
 #include "ui-output.h"
 
 /**
- * Print the header for the history display
+ * Print the header for the history display: the title, the entries made at
+ * birth, and the column headings.  Return the number of rows used.
  */
-static void print_history_header(void)
+static int print_history_header(const struct history_info *list, size_t n)
 {
+	int row = 1;
+	size_t i;
+
 	c_put_str(COLOUR_WHITE, "[Player history]", 0, 0);
-	c_put_str(COLOUR_L_BLUE, "      Turn   Depth  Note", 1, 0);
+	for (i = 0; i < n; i++) {
+		if (!hist_has(list[i].type, HIST_PLAYER_BIRTH)) continue;
+		c_put_str(COLOUR_WHITE, list[i].event, row++, 0);
+	}
+	c_put_str(COLOUR_L_BLUE, "      Turn   Depth  Note", row++, 0);
+	return row;
+}
+
+/**
+ * Format one history entry in the columns of the history display.
+ */
+static void format_history_entry(char *buf, size_t len,
+		const struct history_info *entry)
+{
+	char depth[16];
+
+	if (entry->dlev == 0) {
+		my_strcpy(depth, "Gates", sizeof(depth));
+	} else {
+		strnfmt(depth, sizeof(depth), "%d\'", entry->dlev * 50);
+	}
+	strnfmt(buf, len, "%10ld%8s  %s", (long)entry->turn, depth,
+		entry->event);
+}
+
+/**
+ * Whether a history entry is one of the group written at death or escape.
+ */
+static bool history_is_ending(const struct history_info *entry)
+{
+	return hist_has(entry->type, HIST_PLAYER_DEATH) ||
+		hist_has(entry->type, HIST_ESCAPE);
 }
 
 
@@ -39,7 +74,7 @@ void history_display(void)
 {
 	struct history_info *history_list_local = NULL;
 	size_t max_item = history_get_list(player, &history_list_local);
-	int row, wid, hgt, page_size;
+	int row, wid, hgt, page_size, top;
 	char buf[PLAYER_NAME_LEN + 106];
 	static size_t first_item = 0;
 	size_t i;
@@ -59,26 +94,16 @@ void history_display(void)
 		Term_clear();
 
 		/* Print everything to screen */
-		print_history_header();
+		top = print_history_header(history_list_local, max_item);
 
 		row = 0;
-		for (i = first_item; row <= page_size && i < max_item; i++)
-		{
-			strnfmt(buf, sizeof(buf), "%10ld%7d\'  %s",
-				(long)history_list_local[i].turn,
-				history_list_local[i].dlev * 50,
-				(!hist_has(history_list_local[i].type,
-				HIST_USER_INPUT))
-				? history_list_local[i].event
-				: history_expand_user_input(
-				history_list_local[i].event, player, NULL, 0,
-				true));
-
-			if (hist_has(history_list_local[i].type, HIST_ARTIFACT_LOST))
-				my_strcat(buf, " (LOST)", sizeof(buf));
-
-			/* Size of header = 3 lines */
-			prt(buf, row + 2, 0);
+		for (i = first_item; row <= page_size - (top - 2) && i < max_item;
+				i++) {
+			if (hist_has(history_list_local[i].type, HIST_PLAYER_BIRTH))
+				continue;
+			format_history_entry(buf, sizeof(buf),
+				&history_list_local[i]);
+			prt(buf, row + top, 0);
 			row++;
 		}
 		prt("[Arrow keys scroll, p/PgUp for previous page, n/PgDn for next page, ESC to exit.]", hgt - 1, 0);
@@ -138,22 +163,31 @@ void dump_history(ang_file *file)
 	char buf[PLAYER_NAME_LEN + 106];
 
 	file_putf(file, "[Player history]\n");
+	for (i = 0; i < max_item; i++) {
+		if (hist_has(history_list_local[i].type, HIST_PLAYER_BIRTH))
+			file_putf(file, "%s\n", history_list_local[i].event);
+	}
 	file_putf(file, "      Turn   Depth  Note\n");
 
 	for (i = 0; i < max_item; i++) {
-		strnfmt(buf, sizeof(buf), "%10ld%7d\'  %s",
-			(long)history_list_local[i].turn,
-			history_list_local[i].dlev * 50,
-			(!hist_has(history_list_local[i].type, HIST_USER_INPUT))
-			? history_list_local[i].event
-			: history_expand_user_input(history_list_local[i].event,
-			player, NULL, 0, true));
+		bool ending = history_is_ending(&history_list_local[i]);
 
-		if (hist_has(history_list_local[i].type, HIST_ARTIFACT_LOST))
-			my_strcat(buf, " (LOST)", sizeof(buf));
+		if (hist_has(history_list_local[i].type, HIST_PLAYER_BIRTH))
+			continue;
 
+		/* A blank line before the notes made at death or escape */
+		if (ending && (i == 0 ||
+				!history_is_ending(&history_list_local[i - 1])))
+			file_put(file, "\n");
+
+		format_history_entry(buf, sizeof(buf), &history_list_local[i]);
 		file_putf(file, "%s", buf);
 		file_put(file, "\n");
+
+		/* And one after them */
+		if (ending && (i + 1 == max_item ||
+				!history_is_ending(&history_list_local[i + 1])))
+			file_put(file, "\n");
 	}
 
 	return;

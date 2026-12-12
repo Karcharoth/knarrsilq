@@ -305,7 +305,7 @@ static void player_know_object(struct player *p, struct object *obj)
 				p->ident_exp += new_exp;
 
 				/* Record in the history */
-				history_find_artifact(p, art);
+				history_find_artifact(p, obj);
 			}
 		} else if (obj->ego) {
 			/* We now know about the special item type */

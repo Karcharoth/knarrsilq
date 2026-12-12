@@ -63,11 +63,7 @@ bool history_add(struct player *p, const char *text, int type);
 bool history_is_artifact_known(struct player *p, const struct artifact *artifact);
 const struct artifact *history_lookup_artifact(const char *name,
 		const char *text);
-void history_find_artifact(struct player *p, const struct artifact *artifact);
-void history_lose_artifact(struct player *p, const struct artifact *artifact);
-void history_unmask_unknown(struct player *p);
+void history_find_artifact(struct player *p, const struct object *obj);
+void history_add_birth(struct player *p);
 size_t history_get_list(struct player *p, struct history_info **list);
-const char *history_expand_user_input(const char *note, const struct player *p,
-		char *buf, size_t len, bool prefix);
-
 #endif /* !HISTORY_H */
