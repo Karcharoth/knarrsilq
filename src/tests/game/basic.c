@@ -17,6 +17,7 @@
 #include "obj-make.h"
 #include "obj-pile.h"
 #include "obj-smith.h"
+#include "obj-util.h"
 #include "player-abilities.h"
 #include "savefile.h"
 #include "player.h"
@@ -86,6 +87,7 @@ int setup_tests(void **state) {
 int teardown_tests(void *state) {
 	file_delete("Test1");
 	file_delete("Test2");
+	file_delete("Test3");
 	wipe_mon_list(cave, player);
 	cleanup_angband();
 	return 0;
@@ -214,29 +216,23 @@ static int test_drop_eat(void *state) {
 	ok;
 }
 
-/* Smithed artifacts are kept in the savefile and dropped at a new birth */
-static int test_smithed_save(void *state) {
+/* Append a smithed artifact record as smithing does; return its index */
+static int add_smithed_artifact(const char *name, int tval, int sval)
+{
 	struct artifact tmpl;
-	struct object *obj, *found = NULL;
-	struct object_kind *kind;
-	const struct artifact *art;
-	int aidx, file_max = z_info->a_file_max;
+	int aidx = z_info->a_max;
 
-	notnull(player->gear);
-	kind = player->gear->kind;
-
-	/* Append a record as smithing does */
 	memset(&tmpl, 0, sizeof(tmpl));
-	tmpl.name = (char *) "of Testing";
-	tmpl.tval = kind->tval;
-	tmpl.sval = kind->sval;
+	tmpl.name = (char *) name;
+	tmpl.tval = tval;
+	tmpl.sval = sval;
 	tmpl.pval = 2;
 	tmpl.att = 3;
 	tmpl.dd = 2;
 	tmpl.ds = 5;
 	tmpl.weight = 70;
 	tmpl.cost = 1234;
-	tmpl.level = 10;
+	tmpl.level = 0;
 	tmpl.rarity = 1;
 	tmpl.category = ARTIFACT_SELF_MADE;
 	tmpl.modifiers[0] = 1;
@@ -245,7 +241,6 @@ static int test_smithed_save(void *state) {
 	tmpl.slays = mem_zalloc(z_info->slay_max * sizeof(bool));
 	tmpl.slays[1] = true;
 	add_ability(&tmpl.abilities, abilities);
-	aidx = z_info->a_max;
 	z_info->a_max = aidx + 1;
 	a_info = mem_realloc(a_info, z_info->a_max * sizeof(*a_info));
 	aup_info = mem_realloc(aup_info, z_info->a_max * sizeof(*aup_info));
@@ -258,11 +253,30 @@ static int test_smithed_save(void *state) {
 	mem_free(tmpl.slays);
 	release_ability_list(tmpl.abilities);
 	player->self_made_arts++;
+	return aidx;
+}
 
-	obj = object_new();
-	object_prep(obj, kind, 0, MINIMISE);
+/* Put an object of the given smithed artifact in the pack */
+static void carry_smithed_artifact(int aidx)
+{
+	struct object *obj = object_new();
+
+	object_prep(obj, lookup_kind(a_info[aidx].tval, a_info[aidx].sval), 0,
+		MINIMISE);
 	obj->artifact = &a_info[aidx];
 	inven_carry(player, obj, false, false);
+}
+
+/* Smithed artifacts are kept in the savefile */
+static int test_smithed_save(void *state) {
+	struct object *obj, *found = NULL;
+	const struct artifact *art;
+	int tval, sval, i, file_max = z_info->a_file_max;
+
+	notnull(player->gear);
+	tval = player->gear->tval;
+	sval = player->gear->sval;
+	carry_smithed_artifact(add_smithed_artifact("of Testing", tval, sval));
 
 	eq(savefile_save("Test2"), true);
 	reset_before_load();
@@ -275,15 +289,16 @@ static int test_smithed_save(void *state) {
 	art = &a_info[file_max];
 	require(streq(art->name, "of Testing"));
 	eq(art->aidx, file_max);
-	eq(art->tval, kind->tval);
-	eq(art->sval, kind->sval);
+	eq(art->tval, tval);
+	eq(art->sval, sval);
 	eq(art->pval, 2);
 	eq(art->att, 3);
 	eq(art->dd, 2);
 	eq(art->ds, 5);
 	eq(art->weight, 70);
 	eq(art->cost, 1234);
-	eq(art->level, 10);
+	eq(art->level, 0);
+	eq(art->rarity, 1);
 	eq(art->category, ARTIFACT_SELF_MADE);
 	eq(art->modifiers[0], 1);
 	eq(art->el_info[ELEM_FIRE].res_level, 1);
@@ -300,12 +315,56 @@ static int test_smithed_save(void *state) {
 	}
 	notnull(found);
 
-	/* Random generation never chooses it */
-	eq(z_info->a_file_max, file_max);
+	/*
+	 * Random generation never chooses it: with every other artifact
+	 * already made and this one free, level 0 and rarity 1, no object
+	 * of its kind becomes it
+	 */
+	for (i = 0; i < z_info->a_max; i++) {
+		aup_info[i].created = true;
+	}
+	aup_info[file_max].created = false;
+	for (i = 0; i < 500; i++) {
+		obj = object_new();
+		object_prep(obj, lookup_kind(tval, sval), 40, RANDOMISE);
+		player->num_artefacts = 0;
+		apply_magic(obj, 40, true, true, true);
+		require(obj->artifact != art);
+		object_delete(NULL, &obj);
+	}
+	ok;
+}
 
-	/* A new character starts without it */
-	player_init(player);
+/*
+ * A dead character's smithed artifacts are not inherited: a new character
+ * born from that save can smith, save and load again
+ */
+static int test_smithed_dead(void *state) {
+	int tval, sval, file_max = z_info->a_file_max;
+
+	player->is_dead = true;
+	eq(savefile_save("Test3"), true);
+	reset_before_load();
+	eq(savefile_load("Test3", false), true);
+	eq(player->is_dead, true);
+	eq(z_info->a_max, file_max + 1);
+
+	/* Birth removes the old record */
+	eq(player_make_simple(NULL, NULL, "Tester"), true);
 	eq(z_info->a_max, file_max);
+	eq(player->self_made_arts, 0);
+	prepare_next_level(player);
+	on_new_level();
+
+	notnull(player->gear);
+	tval = player->gear->tval;
+	sval = player->gear->sval;
+	carry_smithed_artifact(add_smithed_artifact("of Testing", tval, sval));
+	eq(savefile_save("Test3"), true);
+	reset_before_load();
+	eq(savefile_load("Test3", false), true);
+	eq(z_info->a_max, file_max + 1);
+	eq(player->self_made_arts, 1);
 	ok;
 }
 
@@ -317,5 +376,6 @@ struct test tests[] = {
 	{ "droppickup", test_drop_pickup },
 	{ "dropeat", test_drop_eat },
 	{ "smithedsave", test_smithed_save },
+	{ "smitheddead", test_smithed_dead },
 	{ NULL, NULL }
 };

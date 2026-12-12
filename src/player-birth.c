@@ -23,6 +23,7 @@
 #include "game-world.h"
 #include "init.h"
 #include "mon-lore.h"
+#include "mon-make.h"
 #include "monster.h"
 #include "obj-gear.h"
 #include "obj-ignore.h"
@@ -308,6 +309,16 @@ void player_init(struct player *p)
 {
 	int i;
 	struct player_options opts_save = p->opts;
+
+	/*
+	 * A level loaded with an earlier character goes with it; its objects
+	 * may be smithed artifacts, which are removed below
+	 */
+	if (cave) {
+		if (p->upkeep) wipe_mon_list(cave, p);
+		cave_free(cave);
+		cave = NULL;
+	}
 
 	player_cleanup_members(p);
 
