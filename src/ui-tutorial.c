@@ -64,9 +64,15 @@ static void textui_tutorial_textblock_append_command_phrase(textblock *tb,
 				break;
 			}
 			if (streq(cmds_all[i].list[j].desc, command_name)) {
-				int mode = OPT(player, hjkl_movement) ?
-					KEYMAP_MODE_ROGUE : KEYMAP_MODE_ORIG;
-				keycode_t code = cmds_all[i].list[j].key[mode];
+				/* Choose the keymap as textui_process_key() does */
+				int mode = OPT(player, angband_keyset) ?
+					KEYMAP_MODE_ANGBAND : KEYMAP_MODE_ORIG;
+				keycode_t code;
+
+				if (OPT(player, hjkl_movement)) {
+					mode |= KEYMAP_MODE_ROGUE;
+				}
+				code = cmds_all[i].list[j].key[mode];
 
 				/*
 				 * If a keymap doesn't specify a key, use the

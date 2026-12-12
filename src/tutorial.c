@@ -99,6 +99,9 @@ void (*tutorial_textblock_append_object_symbol_hook)(textblock *tb,
 	const struct object_kind *kind) = NULL;
 
 
+/* Where notes were last looked for; notes are shown once per arrival */
+static struct loc tutorial_note_grid = { -1, -1 };
+
 static place_thing_func place_ftable[] = {
 	#define TSYM(a, b, c, d) d,
 	#include "list-tutorial-sym.h"
@@ -800,7 +803,14 @@ static void tutorial_handle_player_move(game_event_type t, game_event_data *d,
 		}
 	}
 
-	/* Check for a tutorial note in the current grid. */
+	/*
+	 * Check for a tutorial note in the current grid, once per arrival:
+	 * disturb() signals a move when it stops a run.
+	 */
+	if (loc_eq(player->grid, tutorial_note_grid)) {
+		return;
+	}
+	tutorial_note_grid = player->grid;
 	obj = square_object(cave, player->grid);
 	while (obj) {
 		if (obj->kind == tutorial_parsed_data.note_kind) {
@@ -937,6 +947,9 @@ void tutorial_prepare_section(const char *name, struct player *p)
 	}
 	tutorial_parsed_data.trigger_gate_map[section->v.section.rows + 2] =
 		NULL;
+
+	/* No notes have been shown in this section yet. */
+	tutorial_note_grid = loc(-1, -1);
 
 	/* Remember the death note for this section. */
 	tutorial_parsed_data.curr_death_note =

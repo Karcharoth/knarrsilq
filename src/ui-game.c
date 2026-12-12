@@ -81,6 +81,18 @@ struct savefile_getter_impl {
 bool arg_wizard;			/* Command arg -- Request wizard mode */
 
 /**
+ * Save from the command; refused, with a message, in the tutorial.
+ */
+static void save_game_command(void)
+{
+	if (in_tutorial()) {
+		msg("You cannot save games during the tutorial.");
+		return;
+	}
+	save_game();
+}
+
+/**
  * Buffer to hold the current savefile name
  */
 char savefile[1024];
@@ -192,7 +204,7 @@ struct cmd_info cmd_util[] =
 {
 	{ "Interact with options", { 'O', 'O', '=', '=' }, CMD_NULL, do_cmd_xxx_options, NULL, 0, NULL, NULL, NULL, 0 },
 
-	{ "Save and don't quit", { KTRL('S') }, CMD_NULL, save_game, player_can_save_prereq, 0, NULL, NULL, NULL, 0 },
+	{ "Save and don't quit", { KTRL('S') }, CMD_NULL, save_game_command, NULL, 0, NULL, NULL, NULL, 0 },
 	{ "Save and quit", { KTRL('X') }, CMD_NULL, textui_quit, NULL, 0, NULL, NULL, NULL, 0 },
 	{ "Retire character and quit", { 'Q' }, CMD_NULL, textui_cmd_retire, NULL, 0, NULL, NULL, NULL, 0 },
 	{ "Redraw the screen", { KTRL('R') }, CMD_NULL, do_cmd_redraw, NULL, 0, NULL, NULL, NULL, 0 },

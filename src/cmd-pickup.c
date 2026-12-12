@@ -71,6 +71,9 @@ static bool auto_pickup_okay(const struct object *obj, bool options)
 {
 	if (!inven_pickup_okay(player, obj)) return false;
 
+	/* Notes are never picked up automatically */
+	if (tval_is_note(obj)) return false;
+
 	if (object_flavor_is_aware(obj)) {
 		if (obj->kind->pickup == KIND_PICKUP_NEVER) return false;
 		if (obj->kind->pickup == KIND_PICKUP_ALWAYS) return true;
