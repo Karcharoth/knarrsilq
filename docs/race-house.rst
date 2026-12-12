@@ -30,9 +30,9 @@ Skill mastery or penalty
 
 Weapon proficiency
 ------------------
-* All elves (Noldor and Sindar) have a blade proficiency
+* All elves (Noldor and Sindar) have a bow proficiency
 
-  - This gives them a bonus of 1 to their melee so long as they are using a blade (sword or dagger).
+  - This gives them a bonus of 1 to their archery so long as they are using a bow.
 
 * Dwarves (Naugrim) have an axe proficiency
 

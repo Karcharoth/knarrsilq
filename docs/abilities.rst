@@ -2,438 +2,368 @@
 Abilities
 =========
 
+Each skill has its own abilities, which you buy with experience on the character sheet. The level is the number of points you must have bought in the skill (not counting bonuses from stats, race, house, items or anything else) before you can buy the ability; where other abilities are listed, you also need at least one of them. The descriptions below are those the game shows.
+
 Melee
 -----
 Power
-  * Gives a bonus of +1 damage sides to your melee attacks.
-  * But increases the amount needed to score each level of critical hit by 1.
-
-    - e.g. need to hit by 8 + weapon-weight instead of 7 + weapon-weight.
+  * Level 1.
+  * Gives a bonus of +1 damage sides to your melee attacks, but makes it harder to score critical hits (increasing the base required by 1).
 
 Finesse
-  * Lowers the amount needed to score each level of critical hit by 1.
-
-    - e.g. need to hit by 6 + weapon-weight instead of 7 + weapon-weight.
-
-Throwing Mastery
-  * Gives a +5 bonus to melee when using throwing attacks.
-  * Prevents thrown items from breaking.
-
-Polearm Mastery
-  * Gives a +1 bonus to melee when using polearms.
-  * Allows you to ‘set’ a polearm to intercept attackers.
-
-    - If you waited last turn (pressed ‘5’ / ‘z’) and any opponent who wasn’t adjacent to you moves into an adjacent position, you get a free attack on them.
-    - Note that you don’t get the free attack if you cannot see the opponent or you are confused.
-
-Charge
-  * If you attack an opponent after having just moved towards that opponent (so that your move and attack are in the same direction or at most 45° apart), then your attack is calculated as if you had 3 more points of strength and dexterity.
-  * The damage bonus is only gained if this is a regular, flanking, or controlled retreat attack.
-
-Follow-Through
-  * If you kill an opponent, you get a free ‘follow-through’ attack on another opponent adjacent to you.
-
-    - Note that you don’t get the free attack if you cannot see the opponent or you are confused.
-  * The follow-up attack only applies if the killing blow was a regular, flanking, controlled retreat, or follow-through attack (so it can be chained).
-
-Zone of Control
-  * If an opponent moves between two squares which are both adjacent to you, you get a free attack.
-
-    - Note that you don’t get the free attack if you cannot see the opponent or you are confused.
-
-Subtlety
-  * If you wield a one handed weapon and have nothing in your off-hand, then the amount needed to score each level of critical hit is reduced by 2.
-
-    - Note that hand-and-a-half weapons like Bastard Swords do not count as one handed weapons for these purposes.
-
-Momentum
-  * Allows you to apply your strength more effectively with your weapon. Your strength bonus to damage is usually limited by the weapon weight in pounds. With Momentum, this upper limit is doubled.
-
-    - For example a character could get up to 3 bonus damage sides with a 1.5 lb shortsword.
-    - This works for melee and thrown weapons.
-
-Rapid Attack
-  * You receive two melee attacks instead of one, but they are calculated as if you had 3 fewer points of strength and dexterity.
-  * The extra attack is only gained if this is a regular, flanking, or controlled retreat attack.
-
-    - In other cases the single attack doesn’t suffer the above penalties.
-
-Two-weapon Fighting
-  * You can wield a weapon in your off-hand instead of a shield.
-  * Only one-handed weapons can be placed in your off-hand (no hand-and-a-half weapons).
-  * You receive an attack with this weapon which is calculated as if you had 3 fewer points of strength and dexterity.
-  * The extra attack is only gained if this is a regular, flanking, or controlled retreat attack.
+  * Level 2.
+  * Lowers the base number needed to get critical hits with melee from 7 to 5.
 
 Knock Back
-  * When you hit a monster, you make a skill check to see if you can force them back a square. You roll twice your effective strength with that attack against twice their constitution. Your effective strength includes the modifiers for abilities like Charge or Rapid Attack, it is capped by the weight of your weapon, and then there is a +2 bonus if wielding a weapon with two hands.
+  * Level 3.
+  * You have a chance to knock enemies back a square in melee depending upon your effective strength and your opponent's constitution.
 
-    - They are only knocked back if there is an empty square for them to move into.
-    - They miss their next turn if they are actually moved back.
-    - Opportunist attacks don’t trigger Knock Back
+Polearm Mastery
+  * Level 4.
+  * Gives you +2 to attack with polearms (spears & glaives) and lets you set them to receive free attacks on advancing enemies when you wait (z or 5).
+
+Charge
+  * Level 5.
+  * When you attack an opponent immediately after moving towards it, your attack is calculated as if you had 3 points more strength and dexterity.
+
+Follow-Through
+  * Level 6; requires Power or Finesse.
+  * Allows you to continue your attack if you kill an opponent, moving onto the next adjacent enemy.
+
+Impale
+  * Level 7; requires Power or Polearm Mastery.
+  * When using a polearm or greatsword you can strike through or past opponents to attack an opponent behind.
+
+Subtlety
+  * Level 8; requires Finesse.
+  * Lowers the base number needed to get critical hits with melee by 2 points, when you are using a one handed weapon with the other hand free.
 
 Whirlwind Attack
-  * When you attack an enemy in an open area (no walls or rubble adjacent to you), you get a free attack on all other enemies that are adjacent to you.
+  * Level 9; requires Polearm Mastery or Follow-Through.
+  * Whenever you attack an enemy, you get a free attack on all other enemies adjacent to you. The original attack must be a regular, flanking or controlled retreat attack.
 
-    - Note that you do get the free attacks even if you cannot see the opponent or you are confused.
-  * The extra attacks are only gained if this is a regular, flanking, or controlled retreat attack.
-  * Note that all the attacks are treated as whirlwind attacks, so they are incompatible with many other abilities.
+Zone of Control
+  * Level 10; requires Finesse or Polearm Mastery.
+  * You get a free attack whenever an opponent moves between two squares which are adjacent to you.
+
+Smite
+  * Level 11; requires Knock Back or Charge.
+  * When using a two-handed weapon, the first main attack you make on your turn rolls the maximum possible damage to all opponents it hits. If you make such an attack, you lose a turn to recover.
+
+Two Weapon Fighting
+  * Level 12; requires Finesse or Parry.
+  * Allows you to wield a one-handed weapon in your off-hand for an extra attack (calculated as if you had 3 points less strength and dexterity).
+
+Rapid Attack
+  * Level 13; requires Subtlety or Opportunist.
+  * Grants you an extra melee attack, but your attacks are calculated as if you had 3 points less strength and dexterity.
 
 Strength
-  * You gain a point of Strength.
+  * Level 20.
+  * You gain a point of strength.
 
 Archery
 -------
-Careful Shot
-  * Halves the chance of arrows breaking (from 20% to 10%).
+Rout
+  * Level 2.
+  * Firing at fleeing monsters is calculated as if you had 5 points more dexterity.
 
-Precision
-  * Lowers the amount needed to score each level of critical hit by 1.
-
-    - i.e. need to hit by 6 + bow-weight instead of 7 + bow-weight.
+Fletchery
+  * Level 3.
+  * Allows you to use the '-' command to give ordinary arrows a +3 bonus. Takes one turn for each arrow.
 
 Point Blank Archery
-  * When you provoke attacks of opportunity by firing your bow, the enemy you fired at doesn’t get one.
+  * Level 4.
+  * The monster you are firing at cannot get an attack of opportunity.
+
+Puncture
+  * Level 5.
+  * Whenever an enemy's armour roll would fully block your archery damage roll, you deal the enemy a flat five damage instead.
+
+Ambush
+  * Level 6.
+  * Grants an additional critical damage die whenever you hit an unwary or sleeping monster with an arrow.
 
 Versatility
-  * If you have more skill points in archery than in melee, you gain a bonus to melee of half the difference between the two scores (rounding down).
+  * Level 7.
+  * If you have more skill points in archery than in melee, you gain a bonus to melee of half the difference between them.
 
 Crippling Shot
-  * If you score a critical hit using archery (and do at least 1 point of net damage), your opponent has to make a Will check against 4 times the level of your critical hit. If they fail, they become slowed for one round for each level of the critical hit.
+  * Level 8; requires Puncture or Ambush.
+  * Your critical hits sometimes temporarily slow monsters (depending on the level of critical and the monster's Will).
 
-Flaming Arrows
-  * Your arrows do an extra die of damage against enemies that are not fire-resistant, but they always break.
-
-    - Remember that you can turn abilities off when you don’t wish to use them.
-
-Rapid Fire
-  * When you fire at an enemy, you fire two arrows instead of one, but the attacks are calculated as if you had 3 fewer points of strength and dexterity.
-
-    - If the first shot kills the enemy and there are no more enemies in that direction, there will be no second shot.
-    - Note that if it is your final arrow there will be only one shot and no penalty.
+Deadly Hail
+  * Level 9; requires Rout or Puncture.
+  * Arrows fired the turn after killing an enemy with an arrow do twice their normal damage.
 
 Dexterity
-  * You gain a point of Dexterity.
+  * Level 10.
+  * You gain a point of dexterity.
 
 Evasion
 -------
 Dodging
-  * Gives you a bonus of +3 to evasion if you moved last turn.
-
-    - This is not displayed on the side of the screen, but does happen.
+  * Level 2.
+  * Gives you a +3 bonus to evasion if you moved on your last turn.
 
 Blocking
-  * Doubles the number of dice of protection granted by your shield against ranged attacks, and also against melee attacks on any turn where you wait (press ‘5’ / ‘z’).
+  * Level 3.
+  * Doubles the protection roll for your shield against all attacks if you did not move on your last turn.
 
 Parry
-  * Doubles the evasion bonus granted by your weapon.
-
-    - This bonus does not apply to a weapon wielded in your off-hand.
+  * Level 4.
+  * Doubles the evasion bonus granted by your primary melee weapon.
 
 Crowd Fighting
-  * Halves the bonus to melee that opponents get for surrounding you.
+  * Level 5.
+  * Halves the bonus opponents get for surrounding you.
 
 Leaping
-  * You can leap over a square of a chasm, a false floor, or a pit.
-
-    - You must have moved roughly towards it on the previous turn.
-    - It takes the usual two turns to reach your destination, one of which is spent in the air and you can’t do anything in this turn, but can be attacked.
+  * Level 6.
+  * You can leap over a chasm or trap if you moved towards it the previous turn. (Roosts and webs are not leapable).
 
 Sprinting
-  * You gain +1 speed if you move four or more squares in roughly the same direction.
-
-    - Each of the four moves can be up to 45° different from the one before it.
-    - The speed lasts until you fail to meet the condition.
-    - Note that you can never exceed speed 3.
+  * Level 7; requires Dodging or Leaping.
+  * You start moving more quickly if you run four or more squares in roughly the same direction.
 
 Flanking
-  * Gives you a free attack on an opponent if you move between two squares which are both adjacent to it.
-
-    - You cannot get a flanking attack and a controlled retreat attack on the same turn, flanking simply adds to the eligible opponents.
-    - Only works on one opponent each time and gives preference to the one that is targeted (if any).
-    - Note that you don’t get the free attack if you cannot see the opponent or you are confused.
+  * Level 8.
+  * Gives you a free attack on an opponent if you step from a square which is adjacent to it, to another square which is adjacent to it.
 
 Heavy Armour Use
-  * Gives you [1dX] extra protection, where X = total armour weight / 15 lbs
+  * Level 9; requires Blocking or Crowd Fighting.
+  * Gives you [1dX] protection, where X is your total armour weight divided by 15 lbs.
 
 Riposte
-  * If an opponent misses you in melee by at least 10 + your weapon weight, you get a free attack on it.
-
-    - You only get at most one riposte per round.
-    - Note that you don’t get the free attack if you cannot see the opponent or you are confused.
+  * Level 10; requires Parry.
+  * It gives you a free attack on an opponent who misses you by at least 10 + the weight of your weapon (only once per round).
 
 Controlled Retreat
-  * Gives you a free attack on an opponent if you move from a square adjacent to it to a square not adjacent to it, but only if you didn’t move on the previous round.
-
-    - You cannot get a flanking attack and a controlled retreat attack on the same turn, controlled retreat simply adds to the eligible opponents.
-    - Only works on one opponent each time and gives preference to the one that is targeted (if any).
-    - Note that you don’t get the free attack if you cannot see the opponent or you are confused.
+  * Level 11; requires Dodging or Blocking.
+  * Gives you a free attack on an opponent when you step away from it, but only if you did not move the previous round.
 
 Dexterity
-  * You gain a point of Dexterity.
+  * Level 20.
+  * You gain a point of dexterity.
 
 Stealth
 -------
 Disguise
-  * Halves any bonuses that awake but unwary monsters have to notice you due to you being in their line of sight.
+  * Level 3.
+  * Halves any bonuses that awake but unwary enemies have to notice you due to you being in their line of sight.
 
 Assassination
-  * Gives you a melee bonus equal to your stealth score when you attack unwary or sleeping opponents.
-
-    - Note that you don’t get the melee bonus if you cannot see the opponent or you are confused.
-  * The melee bonus is only gained if this is a regular, flanking, or controlled retreat attack.
-  * The bonus is not applied if you are doing a charge attack.
+  * Level 4.
+  * Gives you a melee bonus against non-alert creatures equal to your stealth score.
 
 Cruel Blow
-  * If you score a critical hit in melee (and do at least 1 point of net damage), your opponent has to make a Will check against 4 times the level of your critical hit. If they fail, they become confused with pain for one round for each level of the critical hit.
-
-Opportunist
-  * If an opponent moves from a square which is adjacent to you to one which is not, you get a free attack.
-
-    - Note that you don’t get the free attack if you cannot see the opponent or you are confused.
+  * Level 5; requires Assassination.
+  * Your critical hits sometimes confuse monsters with the pain (depending on the level of critical and the monster's Will).
 
 Exchange Places
-  * You may use the ‘X’ command to swap places with an adjacent enemy.
-  * Alert enemies get a free attack on you unless they are confused or mindless.
-  * Cannot be used when you cannot see the enemy, or you are in a web or pit.
+  * Level 6; requires Disguise or Crowd Fighting.
+  * Allows you to use the 'X' command to exchange places with an adjacent enemy (who gets a free attack on you as you pass).
+
+Opportunist
+  * Level 7; requires Assassination or Follow-Through.
+  * You get a free attack whenever an adjacent opponent moves away from you.
 
 Vanish
-  * It is easier to make enemies unwary again.
-
-    - Instead of needing to beat them by more than 25 in their perception check when out of line of sight in order to reduce their alertness, you only need to beat them by more than 15.
+  * Level 8; requires Disguise.
+  * Gives a +10 stealth bonus towards making enemies become unwary when you are out of their line of sight.
 
 Dexterity
-  * You gain a point of Dexterity.
+  * Level 11; requires Disguise or Assassination.
+  * You gain a point of dexterity.
 
 Perception
 ----------
-Eye for Detail
-  * Gives you a bonus of +5 to perception rolls for finding traps and secret doors.
+Quick Study
+  * Level 1.
+  * Allows you to take advanced abilities when you don't have the prerequisite abilities.
 
-Focused Attack
-  * Gives you a bonus equal to half your Perception score to your attacks if you waited on the previous turn (pressed ‘5’ / ‘z’).
-  * Only works for the first attack of the round.
-
-    - A set of attacks using rapid attack, or two-weapon fighting, or rapid fire count as a single attack for this purpose).
+Focused attack
+  * Level 2.
+  * Gives you a bonus of half your Perception score to your attacks if you passed the previous turn.
 
 Keen Senses
-  * Allows you to see enemies who are just beyond the edge of a pool of light.
-  * Provides a +5 bonus to spotting ‘invisible’ enemies.
-
-Lore-Keeper
-  * Allows you to tell the which items are cursed, and to distinguish between mere special items and artefacts.
+  * Level 3.
+  * Allows you to see enemies who are just beyond the edge of a pool of light, and gives a +5 bonus to spot 'invisible' creatures.
 
 Concentration
-  * Gives you a +1 bonus to attack for each consecutive round spent attacking a particular enemy (to a maximum of half your perception).
+  * Level 4.
+  * Gives you a +1 bonus to attack for every consecutive round spent attacking the same enemy (to a maximum of Perception/2).
 
-    - Spending a turn waiting/blocking (‘5’ or ‘z’) doesn’t break concentration.
+Alchemy
+  * Level 5.
+  * Lets you determine the purpose of all herbs and potions you encounter, as well as staves and horns.
 
 Bane
-  * You receive a bonus to all skill rolls against a selected broad category of enemy.
+  * Level 6.
+  * You receive a bonus to all skill rolls against a selected category of enemy. The bonus increases as you kill more.
 
-    - The categories are: Orc, Wolf, Spider, Troll, Wraith, Rauko, Serpent, Dragon.
-    - You need to have killed 4 enemies from the category to select it.
-    - When you reach 2n kills of your chosen enemy, the bonus increases to +n.
-
-Lore-Master
-  * You can immediately identify all items and gain full knowledge of all types of enemy that you might encounter.
-
-    - You still gain the experience for identification only when you actually encounter an item of a type you had not seen before.
+Outwit
+  * Level 7.
+  * Whenever you receive a critical hit, make a Perception roll against the attacker's Perception. If you succeed, negate all critical damage.
 
 Listen
-  * Gives you a chance each turn to detect monsters that you cannot see (including around corners and through doors).
-  * This chance takes the form of a perception skill check:
-
-    - difficulty = opponent’s stealth score
-    - –3 if it is awake but unwary
-    - –5 if it moved
-    - –10 if it called out or smashed a door
-    - –15 if it tunnelled through rock
-    - +(Song/2) if you are singing the Song of Silence
-    - +1 per square of distance along the shortest sound path
-    - +5 per closed door along the shortest sound path
-  * Successes represent the opponent as a grey asterisk, unless you succeed by 10 or more, in which case they are completely revealed.
+  * Level 8; requires Keen Senses.
+  * Gives you a chance each turn to detect enemies that you cannot see (including around corners and through doors).
 
 Master Hunter
-  * Gives you an attack bonus of +1 for each time you have killed an opponent of the same narrow type (up to a maximum of a quarter of your Perception).
-  * e.g. killing 3 Orc soldiers gives you a +3 attack bonus against Orc soldiers.
+  * Level 9; requires Concentration or Bane.
+  * Gives you an attack bonus of +1 for each time you have killed an opponent of the same type (up to a maximum of Perception/2).
 
 Grace
-  * You gain a point of Grace.
+  * Level 10.
+  * You gain a point of grace.
 
 Will
 ----
-Channelling
-  * Gives you a bonus of +5 to your Will when trying to use staves or horns.
-  * Lets you know how many charges remain in a staff.
-
-Mind Over Body
-  * Lowers the rate at which you grow hungry to one third the normal rate.
-
 Curse Breaking
-  * Allows you to remove cursed equipment and thereby break the curse.
+  * Level 1.
+  * Allows you to break the curses on items when you attempt to take them off.
 
-Inner Light
-  * Strengthens the light in your light radius against the unnatural darkness that some monsters create.
-
-Clarity
-  * Gives resistance to confusion, stunning, and hallucination.
-
-Hardiness
-  * Gives you [1dX] extra protection, where X = Will / 6
-
-    - This protection works against all damage types, like a ring of protection.
-
-Poison Resistance
-  * Gives you a level of resistance to poison.
+Channeling
+  * Level 2.
+  * You automatically recognise all staves and horns and can use them twice as efficiently.
 
 Strength in Adversity
-  * Gives you bonuses to Strength and Grace when seriously injured:
+  * Level 3.
+  * Gives you bonuses to Strength, Dexterity and Grace when seriously injured: +1 when less than or equal to 50% health, +3 when 25%.
 
-    - +1 when ≤ 50% health,
-    - +2 when ≤ 25% health.
+Formidable
+  * Level 4.
+  * Slaying enemies in melee scares all other enemies who see it. Enemies do not gain morale based on your injuries.
 
-Critical Resistance
-  * Increases the amount by which an enemy must successfully hit you in order to score a critical hit (by 1 for every 5 points of Will).
+Inner Light
+  * Level 5.
+  * Increases the intensity of light within your light radius by 2 points (without increasing the radius).
+
+Indomitable
+  * Level 5.
+  * Gives you resistance to fear, confusion, stunning, and hallucination. Slows hunger to one third the normal rate.
+
+Oath
+  * Level 6.
+  * Swear a great oath, and be rewarded for keeping it.
+
+Poison Resistance
+  * Level 7.
+  * Gives you resistance to poison.
+
+Vengeance
+  * Level 8; requires Strength in Adversity.
+  * When you are damaged in melee by an enemy, an additional damage die is added to your next successful strike. This effect does not stack.
 
 Majesty
-  * Makes monsters more likely to flee, by lowering their morale (by half the difference between your Will and theirs).
+  * Level 9; requires Curse Breaking or Inner Light.
+  * Lowers monster morale by half the difference between your Will and theirs.
 
 Constitution
-  * You gain a point of Constitution.
+  * Level 12.
+  * You gain a point of constitution.
 
 Smithing
 --------
 Weaponsmith
-  * Allows you to create weapons when at a forge.
-
-    - Includes bows and arrows.
+  * Level 2.
+  * Allows you to create weapons.
 
 Armoursmith
-  * Allows you to create armour when at a forge.
+  * Level 3.
+  * Allows you to create armour.
 
 Jeweller
-  * Allows you to create rings, amulets, and light sources at a forge.
+  * Level 4.
+  * Allows you to create rings, amulets, horns and light sources and identify rings, amulets, horns and light sources you encounter.
 
 Enchantment
-  * Allows you to create {special} items at a forge.
+  * Level 5.
+  * Allows you to create {special} items and determine what enchantments exist on items you encounter.
 
-Artistry
-  * Allows you to improve the attack, evasion, damage, and protection values of items that you create at a forge.
+Expertise
+  * Level 6; requires Enchantment.
+  * Reduces the time taken to forge an item by half and negates all experience and stat costs.
 
 Artifice
-  * Allows you to create your own custom artefacts with many different properties.
-
-    - Note that these require three uses of a forge each.
+  * Level 7; requires Jeweller or Enchantment.
+  * Allows you to create highly customised artifacts.
 
 Masterpiece
-  * Allows you to create items whose difficulty exceeds your Smithing skill.
-
-    - For each excess point of difficulty, you lose one Smithing skill point.
-    - This loss is permanent, but you can always regain the point with more experience.
+  * Level 8; requires Enchantment.
+  * Allows you to create items that are more difficult than usual. Doing so drains your smithing skill for each excess point.
 
 Grace
-  * You gain a point of Grace.
+  * Level 10.
+  * You gain a point of grace.
 
 Song
 ----
 Song of Elbereth
-  * Causes fear in intelligent enemies.
-  * This is done through a skill check of your Song skill versus:
+  * Level 1.
+  * Causes fear in nearby servants of Morgoth.
+  * Costs 1 voice per turn; noise 8.
 
-    - difficulty = enemy’s Will skill
-    - +1 per square of distance along the shortest sound path
-    - +5 per closed door along the shortest sound path
-  * Temporarily lowers their morale by 1 per point you succeed by.
-  * Voice: 1⁄3 per turn.
-  * Noise: 8
+Song of Challenge
+  * Level 1.
+  * Causes weak-willed foes to attack aggressively without regard to  strategy. Enemies with ranged weapons will close to melee range.
+  * Costs 1 voice every 3 turns; noise 12.
 
-Song of Slaying
-  * Gives you a bonus to attack that increases each time you kill an opponent and fades away over time.
-
-    - Killing an enemy will give you a temporary bonus of 10% of your Song, but this will quickly start to fade
-    - At any time your bonus will be proportional to your Song score
-    - If you are killing enemies at a steady rate r, the bonus will be proportional to the square root of r (so you need to quadruple the killing rate to double the bonus).
-  * Voice: 1⁄3 per turn.
-  * Noise: 12
-
-Song of Silence
-  * Quietens sounds in the dungeon, making opponents less likely to notice you.
-  * Lowers the noise you make by half your Song skill, effectively giving opponents a penalty of this size to their perception checks.
-  * Also gives this penalty to opponents in hearing each other when they call for help etc.
-  * But it even gives this penalty to your own perception checks if using the ‘listen’ ability.
-  * Voice: 1⁄3 per turn.
-  * Noise: 0
+Song of Delvings
+  * Level 2.
+  * Slowly reveals the terrain around you, working out from already known areas.
+  * Costs 1 voice every 3 turns; noise 4.
 
 Song of Freedom
-  * Eases your passage through the dungeon.
-  * It gives you free action (protection from entrancement and slowing) and makes existing effects of these types wear off very quickly.
-  * It has a chance of disarming nearby traps (whether discovered or not), removing rubble, and discovering secret doors and unlocking locked or stuck doors or chests.
-  * This is done through a skill check of your Song skill versus:
+  * Level 2.
+  * Discovers and overcomes nearby doors, traps, and rubble. Grants you freedom of movement.
+  * Costs 1 voice every 3 turns; noise 4.
 
-    - difficulty = base of: dungeon-level/2 + 5
-    - +1 per square of distance along the shortest sound path
-    - +5 per closed door along the shortest sound path
-  * Voice: 1⁄3 per turn.
-  * Noise: 4
+Song of Silence
+  * Level 3.
+  * Dampens all nearby sounds, making it harder for opponents to hear you and each other.
+  * Costs 1 voice every 3 turns; noise 0.
+
+Song of Staunching
+  * Level 3.
+  * Stops all bleeding and speeds healing of your wounds.
+  * Costs 1 voice per turn; noise 4.
+
+Song of Thresholds
+  * Level 4; requires Song of Elbereth or Song of Delvings.
+  * Doors you close while singing this song are warded against your enemies.
+  * Costs 1 voice every 3 turns; noise 4.
 
 Song of the Trees
-  * Increases your light radius by 1 per 5 points of Song skill.
-  * Voice: 1⁄3 per turn.
-  * Noise: 4
+  * Level 5; requires Song of Elbereth or Song of Staunching.
+  * Increases your light level by 1 point per 5 points of Song.
+  * Costs 1 voice every 3 turns; noise 4.
 
-Song of Aule
-  * Increases your Smithing skill by 1 per 4 points of Song skill.
-  * Voice: 1⁄3 per turn.
-  * Noise: 8
+Song of Slaying
+  * Level 6; requires Song of Challenge or Song of Freedom.
+  * Critical hits in melee kill enemies outright instead of doing damage if the enemy has health less than or equal to twice your Song score.
+  * Costs 1 voice per turn; noise 8.
 
 Song of Staying
-  * Gives you [1dx] protection, where x is one third of your Song skill.
-
-    - This protection works against all damage types, like a ring of protection.
-  * Increases your Will skill by 1 per 3 points of Song skill.
-  * Voice: 1 per turn.
-  * Noise: 4
+  * Level 7; requires Song of Challenge or Song of Staunching.
+  * Gives you a bonus to Will equal to half your Song score and [2d2] protection.
+  * Costs 1 voice per turn; noise 8.
 
 Song of Lorien
-  * Lowers the alertness of nearby enemies, making them unwary and then ultimately putting them to sleep.
-  * This is done through a skill check of your Song skill versus:
-
-    - difficulty = enemy’s Will skill + 5
-    - +1 per square of distance along the shortest sound path
-    - +5 per closed door along the shortest sound path
-  * Voice: 1 per turn.
-  * Noise: 4
-
-Song of Este
-  * Makes you recover your health X times faster, where X is a quarter of your Song skill.
-  * Makes you recover from all negative status effects X times faster.
-
-    - Includes: hallucination, blindness, confusion, slowness, entrancement, fear, stunning, poison, and cuts.
-  * Voice: 1 per turn.
-  * Noise: 4
-
-Song of Sharpness
-  * Helps you penetrate the armour of your opponents with swords, axes, polearms, and arrows.
-  * The opponent’s protection roll is reduced by 2% per point of Song.
-  * Voice: 1 per turn.
-  * Noise: 8
+  * Level 8; requires Song of Silence or Song of Delvings.
+  * Gradually puts nearby opponents to sleep.
+  * Costs 1 voice per turn; noise 4.
 
 Song of Mastery
-  * Attempts to make nearby enemies completely powerless before you.
-  * If you succeed in a skill check against an enemy, they will completely miss their turn, staying still and not attacking.
-  * This skill check uses your Song skill against:
-
-    - difficulty = enemy’s Will skill + 5
-    - +1 per square of distance along the shortest sound path
-    - +5 per closed door along the shortest sound path
-  * Voice: 1 per turn.
-  * Noise: 8
+  * Level 10; requires Song of Freedom or Song of Silence.
+  * Occasionally prevents nearby opponents from moving or acting.
+  * Costs 2 voice per turn; noise 8.
 
 Woven Themes
-  * Allows you to add a ‘minor theme’ to your song.
-  * This means that you can begin a second song and have its effect in addition to your major song, but its power is less, treating you as if your Song skill were half what it is.
-  * The noise from your singing is the average of the two songs, and the voice cost is the sum of the two.
-  * You can end the minor theme without ending the major theme by attempting to sing the major theme again, and you can swap the order of the themes by attempting to sing song ‘x’.
+  * Level 11.
+  * Allows you to add a 'minor theme' to your song. This means you can have the effect of a second song, but at half your normal Song score.
 
 Grace
-  * You gain a point of Grace.
+  * Level 12.
+  * You gain a point of grace.

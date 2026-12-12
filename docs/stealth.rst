@@ -47,12 +47,16 @@ Hindrances:
 * If you are singing, this reduces your stealth by a value equal to the noise level of the Song (see the list of Songs).
 * Setting off some traps (–5 to –10)
 * Landing from a leap (–5)
+* While you are escaping with a Silmaril, monsters look more carefully (–5)
+* Each item of Wrath you carry, against monsters that are awake and not mindless (–10)
+
+Note that your stealth is not affected by your light level.
 
 One-off effects that are not modified by stealth:
 `````````````````````````````````````````````````
 * Player actions:
 
-  - Earthquakes (30), horns (10 to 40), smithing (10), bashing doors (5 or 10), tunneling (5 or 10), setting off some traps (–10 to 20).
+  - Horns (10 to 40), smithing (10), bashing doors (5 or 10), tunneling (5 or 10), setting off some traps (–10 to 20).
 
 * Monster abilities:
 

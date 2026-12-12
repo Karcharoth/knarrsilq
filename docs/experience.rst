@@ -6,7 +6,7 @@ Sil has neither classes nor levels, but it is far from the case that all charact
 
 Sources of experience
 ---------------------
-All characters begin the game with 5,000 experience points to allocate. There are four sources of further experience in the game: encountering monsters; killing monsters; descending deeper into the Iron Hells; identifying objects.
+By default, characters begin the game with 5,000 experience points to allocate. If you choose the ‘Fixed XP’ birth option, you instead begin with 50,000 experience points and gain no experience at all afterwards. Otherwise, there are four sources of further experience in the game: encountering monsters; killing monsters; descending deeper into the Iron Hells; identifying objects.
 
 Encountering monsters
 `````````````````````

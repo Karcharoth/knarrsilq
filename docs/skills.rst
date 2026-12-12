@@ -2,7 +2,7 @@
 Skills
 ======
 
-The main mechanic in Sil is the skill check. This involves rolling 1d10 and adding the appropriate skill score and comparing this to 1d10 plus the difficulty level. The first total needs to be higher than the second in order to succeed. Skill checks are used in and out of combat, though if any of the first three skills (melee, archery, evasion), then d20s are used instead of d10s. The difficulty for a skill check is often based on an adversary’s skill. For example, when you try to hit an opponent in melee, your melee skill is opposed to their evasion skill, and when you try to sneak past a monster, your stealth skill is opposed to their perception.
+The main mechanic in Sil is the skill check. This involves rolling 1d10 and adding the appropriate skill score and comparing this to 1d10 plus the difficulty level. The first total needs to be higher than the second in order to succeed. Skill checks are used in and out of combat, though for any of the first three skills (melee, archery, evasion), d20s are used instead of d10s. The difficulty for a skill check is often based on an adversary’s skill. For example, when you try to hit an opponent in melee, your melee skill is opposed to their evasion skill, and when you try to sneak past a monster, your stealth skill is opposed to their perception.
 
 Melee
 -----
@@ -60,14 +60,18 @@ Perception
 ----------
 * Helps you notice traps and secret doors.
 
-  - difficulty = base of half the dungeon level
+  - difficulty = base of half the dungeon level (half the chest's level for a chest trap)
 
-    + +10 for floor traps and secret doors
+    + +5 for floor traps
+    + +10 for secret doors
     + +15 for chest traps
     + +5 if you cannot see properly
     + +5 if confused
-    + +5 for each square of distance from you (beyond the first)
-    + –5 if you used the ‘search’ command (adjacent squares only)
+    + +2 for each square of distance from you beyond the first (squares up to 4 away are checked)
+    + minus your Spider Bane bonus, for webs
+
+  - The light on the searched square is added to your roll.
+  - Standing still or resting gives +5 to your roll for adjacent squares.
 
 * Helps you disarm traps and pick locks.
 
@@ -91,7 +95,7 @@ Perception
 
 Will
 ----
-* Helps you resist many special effects: confusion, stunning, fear, blindness, entrancement, slowing, hallucination, hunger, stat draining, and forgetting.
+* Helps you resist many special effects: confusion, stunning, fear, blindness, entrancement, slowing, hallucination, hunger, and stat draining.
 
   - difficulty = opponent’s will (if an opponent caused the threat)
   - difficulty = 10 (if there is no opponent)

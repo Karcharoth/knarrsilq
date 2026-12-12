@@ -51,7 +51,7 @@ Extra damage dice are added in two ways. Some weapons are especially deadly agai
 
 It is also possible to get extra dice via critical hits. These are awarded when the attack roll exceeds the evasion roll by a particularly large amount. This amount is determined by the weight of the weapon, with lighter weapons more likely to produce critical hits, due to their easier handling.
 
-To get a critical hit, you need to beat the evasion roll by a certain amount. This amount is 7 points plus one point per pound of weight of your weapon. You are granted a bonus damage die for every multiple of this amount by which you exceed the required score. For example, if wielding a 3 lb longsword, you would need to beat the evasion score by 10 points to get the first bonus die, by 20 points for the second die, 30 points for the third, and so on. This sounds very difficult, but characters who concentrate on accuracy can get very large critical hits, particularly on sleeping or unwary monsters. Of course, monsters can also get critical hits upon you if you are too poor at evasion. You don’t need to memorize this formula; just bear in mind that high accuracy and light weapons can sometimes do a lot of extra damage.
+To get a critical hit, you need to beat the evasion roll by a certain amount. This amount is 7 points plus one point per pound of weight of your weapon (fractions of a pound count, so a 1.5 lb weapon needs 8.5 points). You are granted a bonus damage die for every multiple of this amount by which you exceed the required score. For example, if wielding a 3 lb longsword, you would need to beat the evasion score by 10 points to get the first bonus die, by 20 points for the second die, 30 points for the third, and so on. This sounds very difficult, but characters who concentrate on accuracy can get very large critical hits, particularly on sleeping or unwary monsters. Of course, monsters can also get critical hits upon you if you are too poor at evasion. You don’t need to memorize this formula; just bear in mind that high accuracy and light weapons can sometimes do a lot of extra damage.
 
 In summary, the weapon damage can gain extra sides from strength or from two-handed wielding, and extra dice from ‘slays’ and critical hits.
 
@@ -61,13 +61,13 @@ Archery is very similar to melee, but with a few differences. Firstly, the attac
 
 Damage is calculated almost identically to melee, incorporating strength, ‘slays’ and critical hits. The strength bonus of bows is again limited to 1 point per 1 lb of weapon weight.
 
-The range of a bow is equal to 1.5 times the number of sides of damage you do with it. Thus, if you are doing 1d10 with your Longbow, its range will be 15 square.
+The range of a bow is equal to 1.5 times the number of dice times the number of sides of damage you do with it. Thus, if you are doing 1d10 with your Longbow, its range will be 15 squares.
 
-Finally, it is very dangerous to use your bow when there are enemies in melee range. Firing your bow in such a circumstance will let your guard down, allowing all adjacent enemies to make a free attack on you.
+Finally, it is very dangerous to use your bow when there are enemies in melee range. Firing your bow in such a circumstance will let your guard down, allowing all adjacent enemies to make a free attack on you, against only half your evasion score. With the Point Blank Archery ability, the enemy you shoot at does not get this attack.
 
 Thrown weapons
 --------------
-Throwing is like melee, but with a few differences. Firstly, many items are not designed to be thrown and they thus give a penalty of –5 to the attack roll when thrown. The items that are designed to be thrown include daggers, throwing axes, spears and tridents. All throwing attacks also suffer a range penalty of –1 for every 5 squares.
+Throwing is like melee, but with a few differences. Firstly, many items are not designed to be thrown and they thus give a penalty of –5 to the attack roll when thrown. The items that are designed to be thrown are daggers and spears. All throwing attacks also suffer a range penalty of –1 for every 5 squares.
 
 Damage is just like melee, except that the number of damage sides is halved if the object was not designed for throwing. Thus, even if you can hit with a thrown longsword, it will do a lot less damage than in melee.
 

@@ -6,13 +6,12 @@ As well as its many treasures, Angband has mighty forges, to arm the hosts who f
 
 To create an item, you need:
 
-* to be at a forge which has enough resources left,
+* to be standing on a forge which has enough resources left,
 * to have the relevant Smithing Ability:
 
   - Weaponsmith for weapons, including bows, arrows, and digging implements
   - Armoursmith for armour, including cloaks and shields
   - Jeweller for amulets, rings, and light sources
-  - Artistry if you want to make a particularly fine weapon or piece of armour
   - Enchantment if you want to add a special enchantment to a weapon, piece of armour, or light source
 
 * to have enough mithril, if the item requires it,
@@ -24,7 +23,9 @@ To create an item, you need:
 
 Making an item will take ten turns per point of difficulty, and makes noise, so you may be interrupted during this time. If this occurs you can resume your forging where you left off.
 
-Some items are particularly easy to enchant. The costs for weapons (including bows), shields, body armour, helms, and amulets are lower than those for other equipment slots. The costs for robes, sceptres, and crowns are even lower.
+Some items are particularly easy to enchant. The costs for weapons (including bows), shields, body armour, helms, and amulets are lower than those for rings, light sources, cloaks, gloves, boots and arrows. The costs for robes and quarterstaffs are even lower.
+
+Forges are rare, but you are guaranteed to find one on the first level you reach at or below each of 100 ft, 300 ft and 500 ft (if you take a shaft past one of these depths, the forge will be on the level where you land).
 
 When not at a forge, you can still plan what you'd like to make if you find one by pressing ``0`` to enter Smithing planning mode and explore the possibilities.
 

@@ -6,15 +6,10 @@ At certain times you may find yourself suffering from various effects. Many of t
 
 Hunger
 ------
-* Gorged:
-
-  - ≥ 8,000 turns of food
-  - You are so full that you cannot eat or drink any more until you recover
-  - You digest food much faster in this state.
-
 * Full:
 
   - ≥ 5,000 turns of food
+  - At 8,000 turns of food or more you are still "Full" (shown in a darker green) and can still eat, but you digest food very much faster in this state.
 
 * Hungry:
   - ≥ 2,000 turns of food
@@ -61,6 +56,8 @@ Heavily Stunned
   (51 to 100 turns on the stun counter)
   You get –4 to all of your skills
 
+The skill penalty changes one point earlier than the display: Stunned (1-49): -2; Heavily Stunned (50 and over): -4.
+
 Knocked Out
   (101 to 105 turns on the stun counter)
   You are frozen in place, cannot act, and are at [-5] evasion.
@@ -68,10 +65,12 @@ Knocked Out
 Poisoned X
   You have been poisoned and will take X damage over the next few rounds.
   Each round you take 20% of X damage (rounded up) and X is decremented by this amount.
+  You do not regain health while poisoned (your voice still returns).
 
 Bleeding X:
   You are bleeding from an open wound.
   Handled like Poisoned X.
+  You do not regain health while bleeding (your voice still returns).
 
 Drained stats
 -------------
@@ -81,12 +80,12 @@ Resistances
 -----------
 * Elemental resistances are described in the section on the elements.
 * Resistance to a status effect grants a very large bonus (+10) to any roll to avoid it.
-* Free Action conveys resistance to Slowness and Entrancement, as well as helping you escape from Webs.
+* Free Action conveys resistance to Slowness and Entrancement, as well as helping you escape from Webs (+10 to these rolls for each item that grants it).
 * See Invisible grants a +10 bonus to seeing otherwise invisible enemies.
 
 There are various positive status effects which may be granted by pieces of equipment or consumables (in the latter case they are always temporary). These include resistances, increased stats or light radius, speed, etc, which are generally explained elsewhere.
 
 Of special note is Regeneration:
 
-* You regain health at three times the normal rate.
-* You also suffer from great hunger, and will grow hungry at three times the normal rate.
+* You regain health and voice at double the normal rate (with more than one source of Regeneration, the normal rate times one more than the number of sources).
+* While your health or voice is below its maximum, you also suffer from great hunger, and will grow hungry at three times the normal rate.
