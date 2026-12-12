@@ -244,10 +244,9 @@ static void display_score_page(const struct high_score scores[], int start,
 	/* Dump 5 entries */
 	for (n = 0; start < count && n < 5; start++, n++) {
 		const struct high_score *score = &scores[start];
-		bool alive = streq(score->how, "(alive and well)");
-		uint8_t attr = alive ? COLOUR_WHITE : COLOUR_SLATE;
+		uint8_t attr = (start == highlight) ? COLOUR_WHITE : COLOUR_SLATE;
 
-		display_single_score(score, n * 4, start, attr);
+		display_single_score(score, n * 4, start + 1, attr);
 	}
 }
 
@@ -339,11 +338,18 @@ void predict_score(bool allow_scrolling)
 
 	/* Read scores, place current score */
 	highscore_read(scores, N_ELEMENTS(scores));
-	build_score(&the_score, player, "nobody (yet!)", NULL);
+	build_score(&the_score, player, "(alive and well)", NULL);
 
-	if (player->is_dead)
-		j = highscore_where(&the_score, scores, N_ELEMENTS(scores));
-	else
+	if (player->is_dead) {
+		/* Find the dead character's own entry, if it was entered */
+		for (j = 0; j < MAX_HISCORES && scores[j].what[0]; j++) {
+			if (streq(scores[j].who, the_score.who) &&
+				streq(scores[j].turns, the_score.turns) &&
+				streq(scores[j].max_dun, the_score.max_dun)) break;
+		}
+		if ((j == MAX_HISCORES) || !scores[j].what[0])
+			j = highscore_where(&the_score, scores, N_ELEMENTS(scores));
+	} else
 		j = highscore_add(&the_score, scores, N_ELEMENTS(scores));
 
 	/* Top fifteen scores if on the top ten, otherwise ten surrounding */

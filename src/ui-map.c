@@ -972,30 +972,30 @@ void mini_screenshot(game_event_type type, game_event_data *data, void *user)
 		}
 
 		/* River */
-		mini_screenshot_char[0][1] = '~';
-		mini_screenshot_attr[0][1] = COLOUR_BLUE;
-		mini_screenshot_char[0][2] = '~';
-		mini_screenshot_attr[0][2] = COLOUR_BLUE;
-		mini_screenshot_char[1][2] = '~';
-		mini_screenshot_attr[1][2] = COLOUR_L_BLUE;
-		mini_screenshot_char[1][3] = '~';
-		mini_screenshot_attr[1][3] = COLOUR_BLUE;
-		mini_screenshot_char[1][4] = '~';
-		mini_screenshot_attr[1][4] = COLOUR_L_BLUE;
-		mini_screenshot_char[2][4] = '~';
-		mini_screenshot_attr[2][4] = COLOUR_BLUE;
-		mini_screenshot_char[2][5] = '~';
-		mini_screenshot_attr[2][5] = COLOUR_BLUE;
-		mini_screenshot_char[3][5] = '~';
-		mini_screenshot_attr[3][5] = COLOUR_L_BLUE;
-		mini_screenshot_char[3][6] = '~';
-		mini_screenshot_attr[3][6] = COLOUR_BLUE;
+		mini_screenshot_char[1][0] = '~';
+		mini_screenshot_attr[1][0] = COLOUR_BLUE;
+		mini_screenshot_char[2][0] = '~';
+		mini_screenshot_attr[2][0] = COLOUR_BLUE;
+		mini_screenshot_char[2][1] = '~';
+		mini_screenshot_attr[2][1] = COLOUR_L_BLUE;
+		mini_screenshot_char[3][1] = '~';
+		mini_screenshot_attr[3][1] = COLOUR_BLUE;
+		mini_screenshot_char[4][1] = '~';
+		mini_screenshot_attr[4][1] = COLOUR_L_BLUE;
+		mini_screenshot_char[4][2] = '~';
+		mini_screenshot_attr[4][2] = COLOUR_BLUE;
+		mini_screenshot_char[5][2] = '~';
+		mini_screenshot_attr[5][2] = COLOUR_BLUE;
+		mini_screenshot_char[5][3] = '~';
+		mini_screenshot_attr[5][3] = COLOUR_L_BLUE;
+		mini_screenshot_char[6][3] = '~';
+		mini_screenshot_attr[6][3] = COLOUR_BLUE;
 
 		/* Trees */
-		mini_screenshot_char[4][1] = '+';
-		mini_screenshot_attr[4][1] = COLOUR_GREEN;
-		mini_screenshot_char[6][4] = '+';
-		mini_screenshot_attr[6][4] = COLOUR_GREEN;
+		mini_screenshot_char[1][4] = '#';
+		mini_screenshot_attr[1][4] = COLOUR_GREEN;
+		mini_screenshot_char[4][6] = '#';
+		mini_screenshot_attr[4][6] = COLOUR_GREEN;
 		
 		/* Player */
 		mini_screenshot_char[3][3] = '@';
