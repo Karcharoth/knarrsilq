@@ -17,8 +17,7 @@ executable, and also provide a user-readable spoiler file of sorts.
 These files are modifiable.  It is recommended that if you do modify any of
 these files, you put the modified version in your user directory (lib\user
 on Windows, ~/Documents/Angband on macOS, ~/.angband/Angband on Linux/Unix),
-where it will be read preferentially.  Look at the help file
-lib/help/modify.txt for more details.
+where it will be read preferentially.
 
 
 === Directory "lib/customize" ===
@@ -42,20 +41,14 @@ This directory is used to search for normal "online help" files.
 The "lib/screens" directory contains various special text data files.
 
 The 'news.txt' file is displayed to the user when the game starts up.  It
-contains basic information such as my name and email address, and the names
-of some of the people who have been responsible for previous versions of
-Angband.  You may edit this file (slightly) to include local "site specific"
-information such as who compiled the local executable.  You should refer the
-user to a special "online help" file, if necessary, that describes any local
-modifications in detail.  The first line of this file should be blank, and
-only the next 21 lines should contain information.
+contains the title screen: a verse and a welcome.  The first line
+of this file should be blank, and only the next 21 lines should contain
+information.
 
-The 'dead.txt' file is displayed to the user when the player dies.  It
-contains a picture of a tombstone which is filled in with interesting
-information about the dead player.  You should not edit this file.
-
-The 'crown.txt' file is displayed to the user when the player wins.  It
-contains a picture of a crown.  You should not edit this file.
+The 'dead.txt' file contains a picture of a tombstone, the 'crown.txt' file
+a picture of a crown and the 'retire.txt' file another picture for a
+retired character.  The game does not currently read these three files: its
+death screen is drawn by the game itself.
 
 These files should not be modified unless you know exactly what you are doing.
 
@@ -90,7 +83,7 @@ files (such as the monster memory file, lore.txt, and a .prf file with the
 subwindow configuration for the current character).  It is the destination
 for character dumps, output from the death screen spoilers, and results
 from the statistics front end or statistics debugging commands.  It also
-contains the directories for scores, savefiles, and randart sets (all of
+contains the directories for scores, savefiles, and archived files (all of
 those may be held systemwide, as in some Linux/Unix installations), and
 for user-created help files.
 
@@ -103,12 +96,12 @@ Each savefile is named the name of the character, or, on multi-user machines,
 "UUU.NNN", where "UUU" is the player uid and "NNN" is the character name.
 
 The savefiles should be portable between systems, assuming that the
-appropriate renaming is perfomed.
+appropriate renaming is performed.
 
 
 === Directory "lib/user/panic" ===
 
-Is like "lib/user/save" but holds "savefiles" generated in repsonse to the
+Is like "lib/user/save" but holds "savefiles" generated in response to the
 game receiving a fatal signal, typically because of a game crash.
 
 
@@ -126,9 +119,10 @@ must be present (or creatable) for the game to run correctly.
 On some multiuser systems there is a separate systemwide score file.
 
 
-=== Direcctory "lib/user/archive" ===
+=== Directory "lib/user/archive" ===
 
-Holds the randart set files when they are not in use by a character loaded
-into the game.
+Holds files of smithed artefacts from older savefiles, which kept them
+outside the savefile.  Current savefiles hold smithed artefacts themselves,
+and this directory is only used when loading such an older savefile.
 
 

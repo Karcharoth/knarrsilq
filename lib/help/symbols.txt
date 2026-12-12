@@ -12,8 +12,9 @@ symbols are used to represent entities in more than one category. The "@"
 symbol (by default) is used to represent the character.
 
 It will not be necessary to remember all of the symbols and their meanings.
-The "pipe" command ('|') will identify any character appearing on your
-map (see 'commands.txt').
+The "identify symbol" command ('|' in the original keyset, '/' in the
+Angband keyset) will identify any character appearing on your map (see
+'commands.txt').
 
 Note that you can use a "user pref file" to change any of these symbols to
 something you are more comfortable with.
@@ -25,29 +26,34 @@ Features that do not block line of sight
 
 .  A floor space                 '  An open door
 .  A trap (hidden)               '  A broken door
-^  A trap (known)                <  A staircase up
-;  A glyph of warding            >  A staircase down
-   A chasm
+.  A patch of sunlight           <  A staircase up
+^  A trap, pit or web (known)    >  A staircase down
+;  A glyph of warding            <  A shaft up (dark grey)
+%  A chasm (dark grey)           >  A shaft down (dark grey)
+0  A forge
 
 
 Features that block line of sight
 ---------------------------------
 
-#  A secret door                 #  A wall
-+  A closed door                 :  A pile of rubble
+#  A wall                        +  A closed door
+#  A permanent wall              +  A warded door (coloured)
+#  A secret door                 :  A pile of rubble
+%  A quartz vein
 
 
 Objects
 -------
 
-!  A potion (or flask)           /  A pole-arm
-?  A horn                        |  An edged weapon
-,  A herb (or food)              \  A hafted weapon
-~  Lights, Metal, Chests, etc    }  A bow
-_  A staff                       {  An arrow
-=  A ring                        (  Soft armour
-"  An amulet                     [  Hard armour
-)  A shield                      ]  Misc. armour
+!  A potion (or flask of oil)    /  An axe or polearm
+?  A horn                        |  A blade
+,  A herb (or food)              \  A blunt weapon
+~  Lights, chests, skeletons,    }  A bow
+   mithril, notes, etc           -  An arrow
+_  A staff                       (  Soft armour or a cloak
+=  A ring                        [  Mail
+"  An amulet                     ]  Misc. armour (helms, boots, etc)
+)  A shield                      *  A jewel or Silmaril
 $  Multiple items
 
 
@@ -56,7 +62,7 @@ Monsters
 
 a  -                          A  -
 b  Bat/Bird                   B  -
-c  -                          C  Wolf
+c  -                          C  Wolf/Dog
 d  Dragon                     D  Great Dragon
 e  -                          E  -
 f  Cat                        F  -
@@ -66,7 +72,7 @@ i  -                          I  Insect
 j  -                          J  -
 k  -                          K  -
 l  -                          L  -
-m  Spider hatchling           M  Spider
+m  Small spider               M  Spider
 n  -                          N  Nameless Thing
 o  Orc                        O  -
 p  -                          P  -
@@ -75,10 +81,10 @@ r  -                          R  Rauko
 s  Serpent                    S  Ancient Serpent
 t  -                          T  Troll
 u  -                          U  -
-v  Vampire                    V  Valar
-w  Whispering Shadow          W  Wight/Wraith
+v  Vampire                    V  Morgoth
+w  Ghost                      W  Wight/Wraith
 x  -                          X  -
 y  -                          Y  -
 z  -                          Z  -
-&  Thorn                      @  Person
+&  Thorn                      @  Person or thrall
 |  Deathblade
