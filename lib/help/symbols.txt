@@ -25,7 +25,7 @@ Features that do not block line of sight
 ----------------------------------------
 
 .  A floor space                 '  An open door
-.  A trap (hidden)               '  A broken door
+.  A trap (hidden)               .  A broken door
 .  A patch of sunlight           <  A staircase up
 ^  A trap, pit or web (known)    >  A staircase down
 ;  A glyph of warding            <  A shaft up (dark grey)

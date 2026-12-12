@@ -2,7 +2,7 @@
 Frequently Asked Questions
 ==========================
 
-The best way to get answers to your questions is to post them on the `Angband forum`_.
+Questions about Sil and its descendants are welcome in the `Sil section`_ of the Angband forums.  Bugs in knarrsilq itself belong on its GitHub_ page.
 
 .. contents:: Contents
    :local:
@@ -13,7 +13,7 @@ Issues and problems
 How do I report a bug?
 ~~~~~~~~~~~~~~~~~~~~~~
 
-Post on the `Angband forum`_.
+Open an issue on the GitHub_ page.
 
 Bug reports should include:
 
@@ -39,12 +39,12 @@ Development
 What are the current plans for the game?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-It was chiefly written to form the codebase for the in-development Beleriand_. The best place for discussion is the `Sil section`_ of the forums.
+knarrsilq brings NarSil's code in line with Sil-Q 1.5.0 so that it can serve as a starting base for other projects, such as future forks of Sil-Q.
 
 How do I suggest an idea/feature?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Post it on the forums.  If people think it's a good idea, it will generally get some discussion; if they don't, it won't.
+Open an issue on the GitHub_ page.  If people think it's a good idea, it will generally get some discussion; if they don't, it won't.
 
 How do I get a copy of the source code?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -62,18 +62,16 @@ How do I contribute to the game?
 You have two options:
 
 * Write your patch and submit it as a pull request on GitHub.
-* Post about it on the forum.
+* Open an issue describing it on GitHub.
 
 All contributions are accepted as dual-licenced with both the Angband and GPLv2 licences.
 
 There are contribution guidelines in CONTRIBUTING.md in the top level directory of the source code.
 
-If the patch is a bugfix, then you can reasonably expect it to be integrated into the development tree. If it's more involved, and the feature is not one that the next version is planned to have, the patch may go through several reviews before being incorporated. It may also just be unsuitable for Angband - in which case, please don't take rejection badly; you may just be better off writing a variant.
+If the patch is a bugfix, then you can reasonably expect it to be integrated into the development tree. If it's more involved, and the feature is not one that the next version is planned to have, the patch may go through several reviews before being incorporated. It may also just be unsuitable for knarrsilq - in which case, please don't take rejection badly; you may just be better off writing a variant.
 
-Non-code activities are different. Documentation can be written on the wiki, or if you're a graphics designer (and they're always welcome) then please talk on the mailing list about your work.
+Documentation changes are made in the docs/ folder of the source, like code changes.
 
 
-.. _GitHub: https://github.com/NickMcConnell/NarSil/
-.. _Beleriand: https://github.com/NickMcConnell/Beleriand/
-.. _Angband forum: http://angband.live/forums
+.. _GitHub: https://github.com/Karcharoth/knarrsilq/
 .. _Sil section: http://angband.live/forums/forum/angband/sil

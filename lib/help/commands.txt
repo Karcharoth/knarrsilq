@@ -90,4 +90,4 @@ combination and does not pass it on):
   \    (special - bypass keymap)        ~   Check knowledge
   `    (special - escape)               ?   Display help
   |    Identify symbol                  Tab  Display ability menu
-  0    Forge an item
+  0    Smith an item

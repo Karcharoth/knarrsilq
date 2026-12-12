@@ -1,7 +1,8 @@
 This is a short in-game reference to available commands and the symbols
 you might encounter in-game.  For more detailed help, please see:
 
-   https://narsil.readthedocs.io/en/latest/
+   the manual in the docs/ folder of knarrsilq's source, at
+   https://github.com/Karcharoth/knarrsilq
 
 
 Please choose one of the following help files:

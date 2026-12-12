@@ -1,4 +1,4 @@
-The "lib" directory contains all of Angband's special sub-directories.
+The "lib" directory contains all of knarrsilq's special sub-directories.
 
 
 === Directory "lib/gamedata" ===
@@ -73,7 +73,7 @@ The "lib/sounds" directory contains the .mp3 sound files.
 
 === Directory "lib/icons" ===
 
-The "lib/icons" directory contains the Angband icon files.
+The "lib/icons" directory contains the game's icon files.
 
 
 === Directory "lib/user" ===

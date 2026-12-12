@@ -64,7 +64,7 @@ combination and does not pass it on):
   !    -                               ^a   (special - debug command)
   @    Center map                      ^b   (hjkl - bash a door)
   #    -                               ^c   (special - break)
-  $    -                               ^d   Forge an item
+  $    -                               ^d   Smith an item
   %    -                               ^e   Toggle inven/equip window
   ^    (special - control key)         ^f   Fuel your light source
   &    -                               ^g   Do autopickup

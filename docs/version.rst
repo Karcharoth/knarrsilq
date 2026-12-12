@@ -9,6 +9,21 @@ of Sil by its original authors was 1.3.0, released in 2016.
 NarSil was written using the Angband 4.2 codebase, and altering that to produce
 an almost faithful copy of Sil 1.3.0.
 
+Sil-Q, by Quirk and others, continues the development of Sil 1.3 on the
+original code, with new monsters, abilities, items and rules.
+
+knarrsilq
+=========
+
+knarrsilq is an update of NarSil's code that brings it in line with Sil-Q
+1.5.0, so that it can serve as a starting base for other projects.  It plays
+as Sil-Q 1.5.0 (mechanics, formulae, game data and message text) and keeps
+NarSil's interface.  Colours that differ from Sil-Q are listed on their own
+page of this manual.  Source and history: https://github.com/Karcharoth/knarrsilq
+
+NarSil and Angband
+==================
+
 Below is some history of Angband.
 
 Angband History

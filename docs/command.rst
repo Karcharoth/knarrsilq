@@ -50,7 +50,7 @@ Equipment list (``e``)
 Drop an item (``d``)
   This drops an item from your inventory or equipment onto the dungeon
   floor. If the floor spot you are standing on already has an object in it,
-  NarSil will attempt to drop the item onto an adjacent space.  Doors and
+  knarrsilq will attempt to drop the item onto an adjacent space.  Doors and
   traps are considered objects for the purpose of determining if the space 
   is occupied. This command may take a quantity, and takes some energy.
 
@@ -230,7 +230,7 @@ Inscribe an object (``{``)
   displayed inside curly braces after the object description. The
   inscription is limited to the particular object (or pile) and is not
   automatically transferred to all similar objects. Under certain
-  circumstances, Narsil will display "fake" inscriptions on certain
+  circumstances, knarrsilq will display "fake" inscriptions on certain
   objects ('tried', 'empty') when appropriate. These "fake" inscriptions
   remain all the time, even if the player chooses to add a "real" inscription
   on top of it later.
@@ -344,7 +344,7 @@ Target closest monster (``'``)
 
 Forging
 =======
-Smith an item (``0``) or Smith an item (``^d``)
+Smith an item (``0``) or (``^d``)
   If you are standing on a forge with uses remaining, this will begin the
   process of smithing an item. If you are not on a forge, or on a forge which
   is exhausted, this command allows you to see what you could smith if you were
@@ -495,12 +495,12 @@ Save and Quit ('Ctrl-x')
   with the same options and such.
 
 Save ('Ctrl-s')
-  This command saves the game but doesn't exit NarSil. Use this frequently
+  This command saves the game but doesn't exit knarrsilq. Use this frequently
   if you are paranoid about having your computer crash (or your power go
   out) while you are playing.
 
 Retire character and quit (``Q``)
-  Retires your character and exits NarSil. You will be prompted to make sure
+  Retires your character and exits knarrsilq. You will be prompted to make sure
   you really want to do this, and then asked to verify that choice by typing
   ``@``. Note that a retired character cannot be played again.
 
@@ -537,7 +537,7 @@ Help Commands
 =============
 
 Help (``?``)
-  Brings up the NarSil on-line help system. Note that the help files are
+  Brings up the knarrsilq on-line help system. Note that the help files are
   just brief descriptions of available comands and symbols; this manual is
   the most comprehensive source of information.
 
@@ -565,7 +565,7 @@ Identify Symbol (``|``) or Identify Symbol (``/``)
   any point will exit this command.
 
 Game Version (``V``)
-  This command will tell you what version of NarSil you are using. For
+  This command will tell you what version of knarrsilq you are using. For
   more information, see the 'version.txt' help file.
 
 Extra Commands
@@ -606,11 +606,11 @@ machine, causing unexpected results. In general, these special keys are
 control keys, and often, you can disable their special effects.
 
 If you are playing on a UNIX or similar system, then Ctrl-c will interrupt
-NarSil. The second and third interrupt will induce a warning bell, and the
+knarrsilq. The second and third interrupt will induce a warning bell, and the
 fourth will induce both a warning bell and a special message, since the
-fifth will either quit without saving (if NarSil was compiled without the
+fifth will either quit without saving (if knarrsilq was compiled without the
 SETGID option which puts the save files in a shared location for all users)
-or kill your character (if NarSil was compiled with the SETGID option).
+or kill your character (if knarrsilq was compiled with the SETGID option).
 Also, 'Ctrl-z' will suspend the game, and return you to the original command
 shell, until you resume the game with the 'fg' command. The 'Ctrl-\\' and
 'Ctrl-d' and 'Ctrl-s' keys should not be intercepted.

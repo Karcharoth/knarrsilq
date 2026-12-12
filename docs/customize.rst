@@ -2,7 +2,7 @@
 Customising the game
 ====================
 
-NarSil allows you to change various aspects of the game to suit your tastes.  These include:
+knarrsilq allows you to change various aspects of the game to suit your tastes.  These include:
 
 * Options - which let you change interface or gameplay behaviour
 * `Ignoring items`_ and `inscribing items`_ to change how the game treats them
@@ -22,7 +22,7 @@ command while playing.
 User Pref Files
 ===============
 
-User pref files are NarSil's way of saving and loading certain settings.  They can store:
+User pref files are knarrsilq's way of saving and loading certain settings.  They can store:
 
 * Altered visual appearances for game entities
 * Inscriptions to automatically apply to items
@@ -60,13 +60,13 @@ So, you can save some settings - for example, keymaps - to the ``Mage.prf`` file
 
 You may also enter single user pref commands directly, using the special "Enter a user pref command" command, activated by pressing ``"``.
 
-You may have to use the redraw command (``^r``) after changing certain of the aspects of the game to allow NarSil to adapt to your changes.
+You may have to use the redraw command (``^r``) after changing certain of the aspects of the game to allow knarrsilq to adapt to your changes.
 
 
 Ignoring items
 ==============
 
-NarSil allows you to ignore specific items that you don't want to see anymore. These items are marked 'ignored' and any similar items are hidden from view. The easiest way to ignore an item is with the ``G`` command; the object is dropped and then hidden from view.  When ignoring an object, you will be given a choice of ignoring just that object, or all objects like it in some way. If you accidentally ignore an item or find yourself in a situation where you want to see if a previously ignored item is available nearby, one way to handle that is to turn off ignoring for all items with the ``P`` command, go to the item you want, unignore it with the ``G`` command, and then turn on ignoring again with the ``P`` command. When ignoring has been turned off for all items, you will see ``Unignoring`` in the status line at the bottom of the screen.
+knarrsilq allows you to ignore specific items that you don't want to see anymore. These items are marked 'ignored' and any similar items are hidden from view. The easiest way to ignore an item is with the ``G`` command; the object is dropped and then hidden from view.  When ignoring an object, you will be given a choice of ignoring just that object, or all objects like it in some way. If you accidentally ignore an item or find yourself in a situation where you want to see if a previously ignored item is available nearby, one way to handle that is to turn off ignoring for all items with the ``P`` command, go to the item you want, unignore it with the ``G`` command, and then turn on ignoring again with the ``P`` command. When ignoring has been turned off for all items, you will see ``Unignoring`` in the status line at the bottom of the screen.
 
 The entire ignoring system can also be accessed from the options menu (``O`` or ``=``) by choosing ``i`` for ``Item ignoring setup``.  This allows ignore settings for non-wearable items, and quality and ego ignore settings (described below) for wearable items, to be viewed or changed.
 
@@ -155,7 +155,7 @@ There are a variety of subwindow choices and you should experiment to see which 
 Keymaps
 =======
 
-You can set up keymaps in NarSil, which allow you to map a single keypress to a series of keypresses.  For example you might map the key F1 to "Ea" (the keypresses to eat the first eat the first item available). This can speed up access to commonly-used features.  To bypass a keymap that's been assigned to a key, press ``\`` before pressing the key.
+You can set up keymaps in knarrsilq, which allow you to map a single keypress to a series of keypresses.  For example you might map the key F1 to "Ea" (the keypresses to eat the first eat the first item available). This can speed up access to commonly-used features.  To bypass a keymap that's been assigned to a key, press ``\`` before pressing the key.
 
 To set up keymaps, go to the options menu (``O`` or ``=``) and select "Edit keymaps" (``e``).  There, you can check if a key triggers a keymap:  select "Query a keymap" (``c``) and then press the key to check.  You can also remove an existing keymap:  select "Remove a keymap" (``e``) and then press the key that triggers the keymap to be removed.  To add a new keymap (or overwrite an existing one), select "Create a keymap" (``d``), it will then prompt you for the key that triggers the keymap.  After pressing the trigger key, you'll be prompted for the keymap's action, the series of keypresses that'll be generated when the trigger key is pressed.  If you make a mistake while entering the keypresses for the action, press ``Control-u`` to erase the keypresses already entered for the action.  Once you've finished entering the keypresses for the action, press ``=`` to end the sequence; you'll then be prompted for whether to keep the newly entered keymap.
 
@@ -201,7 +201,7 @@ For example::
 	keymap-input:0:[F1]
 	keymap-input:1:[F1]
 
-NarSil uses a few built-in keymaps.  These are for the movement keys (they are mapped to ``;`` plus the number, e.g. ``5`` -> ``;5``), amongst others.  You can see the full list in pref.prf, but they shouldn't impact on you in any way.
+knarrsilq uses a few built-in keymaps.  These are for the movement keys (they are mapped to ``;`` plus the number, e.g. ``5`` -> ``;5``), amongst others.  You can see the full list in pref.prf, but they shouldn't impact on you in any way.
 
 
 Colours
@@ -304,7 +304,7 @@ With the X11 front end, the number of windows opened is set by the '-n' option
 on the command line, i.e. running ``./angband -mx11 -- -n4`` will open the
 main window and subwindows one through three if the executable is in the
 current working directory.  To control the font, placement, and size used for
-each of the windows, set environment variables before running NarSil.  Those
+each of the windows, set environment variables before running knarrsilq.  Those
 environment variables for window 'z' where 'z' is an integer between 0 (the
 main window) and 7 are:
 

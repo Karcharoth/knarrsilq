@@ -4,8 +4,8 @@
 Playing the Game
 ================
 
-Most of your interaction with NarSil will take the form of "commands".
-Every NarSil command consists of an "underlying command" plus a variety of
+Most of your interaction with knarrsilq will take the form of "commands".
+Every knarrsilq command consists of an "underlying command" plus a variety of
 optional or required arguments, such as a repeat count, a direction, or the
 index of an inventory object. Commands are normally specified by typing a
 series of keypresses, from which the underlying command is extracted, along
@@ -144,7 +144,7 @@ Original Keyset Command Summary
 ``\``  (special - bypass keymap)      ``~``  Check knowledge
  \`    (special - escape)             ``?``  Display help
 ``|``  Identify symbol               ``Tab`` Display ability menu
-``0``  Forge an item
+``0``  Smith an item
 ===== ============================== ======= ============================
 
 Angband-like Keyset Command Summary
@@ -180,7 +180,7 @@ Angband-like Keyset Command Summary
 ``!``  (unused)                      ``^a``  (special - debug command)
 ``@``  Center map                    ``^b``  (hjkl - bash a door)
 ``#``  (unused)                      ``^c``  (special - break)
-``$``  (unused)                      ``^d``  Forge an item
+``$``  (unused)                      ``^d``  Smith an item
 ``%``  (unused)                      ``^e``  Toggle inven/equip window
 ``^``  (special - control key)       ``^f``  Fuel your light source
 ``&``  (unused)                      ``^g``  Do autopickup
@@ -217,11 +217,11 @@ machine, causing unexpected results. In general, these special keys are
 control keys, and often, you can disable their special effects.
 
 If you are playing on a UNIX or similar system, then 'Ctrl-c' will
-interrupt NarSil. The second and third interrupt will induce a warning
+interrupt knarrsilq. The second and third interrupt will induce a warning
 bell, and the fourth will induce both a warning bell and a special message,
-since the fifth will either quit without saving (if NarSil was compiled
+since the fifth will either quit without saving (if knarrsilq was compiled
 without the SETGID option which puts the save files in a shared location for
-all users) or kill your character (if NarSil was compiled with the SETGID
+all users) or kill your character (if knarrsilq was compiled with the SETGID
 option). Also, 'Ctrl-z' will suspend the game, and return you to the original
 command shell, until you resume the game with the 'fg' command. The 'Ctrl-\\'
 and 'Ctrl-d' and 'Ctrl-s' keys should not be intercepted.
