@@ -37,6 +37,7 @@
 #include "message.h"
 #include "mon-make.h"
 #include "mon-move.h"
+#include "mon-lore.h"
 #include "mon-util.h"
 #include "obj-gear.h"
 #include "obj-knowledge.h"
@@ -590,6 +591,178 @@ static textblock *tutorial_expand_message_from_string(const char *text,
 }
 
 
+/**
+ * Evaluate the condition of a tutorial trigger.
+ */
+static bool tutorial_evaluate_trigger(
+		const struct tutorial_dict_val_type *entry)
+{
+	bool *estack = mem_alloc(entry->v.trigger.expr.n_stack
+		* sizeof(*estack));
+	int next = 0, iop;
+	bool triggered;
+	const struct object *obj;
+
+	for (iop = 0; iop < entry->v.trigger.expr.n_op; ++iop) {
+		const struct trigger_compiled_op *op =
+				entry->v.trigger.expr.ops + iop;
+		struct ability *ability;
+
+		switch (op->kind) {
+		case TRIGGER_OP_NOT:
+			assert(next > 0);
+			estack[next - 1] = !estack[next - 1];
+			break;
+
+		case TRIGGER_OP_AND:
+			assert(next > 1);
+			estack[next - 2] = estack[next - 2]
+				&& estack[next - 1];
+			--next;
+			break;
+
+		case TRIGGER_OP_OR:
+			assert(next > 1);
+			estack[next - 2] = estack[next - 2]
+				|| estack[next - 1];
+			--next;
+			break;
+
+		case TRIGGER_OP_XOR:
+			assert(next > 1);
+			if (estack[next - 2]) {
+				estack[next - 2] = !estack[next - 1];
+			} else if (estack[next - 1]) {
+				estack[next - 2] = true;
+			} else {
+				estack[next - 2] = false;
+			}
+			--next;
+			break;
+
+		case TRIGGER_OP_ABILITY:
+			assert(next < entry->v.trigger.expr.n_stack);
+			ability = lookup_ability(op->idx, op->name);
+			estack[next] =
+				player_has_ability(player, ability);
+			++next;
+			break;
+
+		case TRIGGER_OP_CARRIED:
+			assert(next < entry->v.trigger.expr.n_stack);
+			obj = player->gear;
+			while (1) {
+				if (!obj) {
+					estack[next] = false;
+					break;
+				}
+				if (obj->kind && obj->kind->tval
+						== op->tval
+						&& (op->sval == -1
+						|| obj->kind->sval
+						== op->sval)) {
+					estack[next] = true;
+					break;
+				}
+				obj = obj->next;
+			}
+			++next;
+			break;
+
+		case TRIGGER_OP_DRAINED:
+			assert(next < entry->v.trigger.expr.n_stack);
+			if (op->idx >= 0 && op->idx < STAT_MAX) {
+				estack[next] =
+					player->stat_drain[op->idx] < 0;
+			} else if (op->idx == STAT_MAX) {
+				estack[next] = player->chp
+					< player->mhp;
+			} else if (op->idx == STAT_MAX + 1) {
+				estack[next] = player->csp
+					< player->msp;
+			} else {
+				quit("Unexpected drained criteria for tutorial trigger");
+			}
+			++next;
+			break;
+
+		case TRIGGER_OP_EQUIPPED:
+			assert(next < entry->v.trigger.expr.n_stack);
+			obj = player->gear;
+			while (1) {
+				if (!obj) {
+					estack[next] = false;
+					break;
+				}
+				if (obj->kind && obj->kind->tval
+						== op->tval
+						&& (op->sval == -1
+						|| obj->kind->sval
+						== op->sval)
+						&& object_is_equipped(player->body, obj)) {
+					estack[next] = true;
+					break;
+				}
+				obj = obj->next;
+			}
+			++next;
+			break;
+
+		case TRIGGER_OP_SEEN:
+			assert(next < entry->v.trigger.expr.n_stack);
+			assert(op->idx >= 0 && op->idx < z_info->r_max);
+			estack[next] =
+				get_lore(&r_info[op->idx])->psights > 0;
+			++next;
+			break;
+
+		case TRIGGER_OP_FALSE:
+			assert(next < entry->v.trigger.expr.n_stack);
+			estack[next] = false;
+			++next;
+			break;
+
+		case TRIGGER_OP_TIMED:
+			assert(next < entry->v.trigger.expr.n_stack);
+			assert(op->idx >= 0 && op->idx < TMD_MAX);
+			estack[next] = player->timed[op->idx];
+			++next;
+			break;
+
+		case TRIGGER_OP_TIMED_ABOVE:
+			assert(next < entry->v.trigger.expr.n_stack);
+			assert(op->idx >= 0 && op->idx < TMD_MAX);
+			estack[next] = player_timed_grade_gt(player,
+				op->idx, op->name);
+			++next;
+			break;
+
+		case TRIGGER_OP_TIMED_BELOW:
+			assert(next < entry->v.trigger.expr.n_stack);
+			assert(op->idx >= 0 && op->idx < TMD_MAX);
+			estack[next] = player_timed_grade_lt(player,
+				op->idx, op->name);
+			++next;
+			break;
+
+		case TRIGGER_OP_TRUE:
+			assert(next < entry->v.trigger.expr.n_stack);
+			estack[next] = true;
+			++next;
+			break;
+
+		default:
+			quit("Unexpected trigger operation in tutorial");
+			break;
+		}
+	}
+	assert(next == 1);
+	triggered = estack[0];
+	mem_free(estack);
+	return triggered;
+}
+
+
 static void tutorial_handle_player_move(game_event_type t, game_event_data *d,
 		void *u)
 {
@@ -609,159 +782,7 @@ static void tutorial_handle_player_move(game_event_type t, game_event_data *d,
 			&& entry->v.trigger.expr.n_stack > 0
 			&& (entry->v.trigger.text
 			|| entry->v.trigger.changes_death_note)) {
-		bool *estack = mem_alloc(entry->v.trigger.expr.n_stack
-			* sizeof(*estack));
-		int next = 0, iop;
-		bool triggered;
-
-		for (iop = 0; iop < entry->v.trigger.expr.n_op; ++iop) {
-			const struct trigger_compiled_op *op =
-					entry->v.trigger.expr.ops + iop;
-			struct ability *ability;
-
-			switch (op->kind) {
-			case TRIGGER_OP_NOT:
-				assert(next > 0);
-				estack[next - 1] = !estack[next - 1];
-				break;
-
-			case TRIGGER_OP_AND:
-				assert(next > 1);
-				estack[next - 2] = estack[next - 2]
-					&& estack[next - 1];
-				--next;
-				break;
-
-			case TRIGGER_OP_OR:
-				assert(next > 1);
-				estack[next - 2] = estack[next - 2]
-					|| estack[next - 1];
-				--next;
-				break;
-
-			case TRIGGER_OP_XOR:
-				assert(next > 1);
-				if (estack[next - 2]) {
-					estack[next - 2] = !estack[next - 1];
-				} else if (estack[next - 1]) {
-					estack[next - 2] = true;
-				} else {
-					estack[next - 2] = false;
-				}
-				--next;
-				break;
-
-			case TRIGGER_OP_ABILITY:
-				assert(next < entry->v.trigger.expr.n_stack);
-				ability = lookup_ability(op->idx, op->name);
-				estack[next] =
-					player_has_ability(player, ability);
-				++next;
-				break;
-
-			case TRIGGER_OP_CARRIED:
-				assert(next < entry->v.trigger.expr.n_stack);
-				obj = player->gear;
-				while (1) {
-					if (!obj) {
-						estack[next] = false;
-						break;
-					}
-					if (obj->kind && obj->kind->tval
-							== op->tval
-							&& (op->sval == -1
-							|| obj->kind->sval
-							== op->sval)) {
-						estack[next] = true;
-						break;
-					}
-					obj = obj->next;
-				}
-				++next;
-				break;
-
-			case TRIGGER_OP_DRAINED:
-				assert(next < entry->v.trigger.expr.n_stack);
-				if (op->idx >= 0 && op->idx < STAT_MAX) {
-					estack[next] =
-						player->stat_drain[op->idx] < 0;
-				} else if (op->idx == STAT_MAX) {
-					estack[next] = player->chp
-						< player->mhp;
-				} else if (op->idx == STAT_MAX + 1) {
-					estack[next] = player->csp
-						< player->msp;
-				} else {
-					quit("Unexpected drained criteria for tutorial trigger");
-				}
-				++next;
-				break;
-
-			case TRIGGER_OP_EQUIPPED:
-				assert(next < entry->v.trigger.expr.n_stack);
-				obj = player->gear;
-				while (1) {
-					if (!obj) {
-						estack[next] = false;
-						break;
-					}
-					if (obj->kind && obj->kind->tval
-							== op->tval
-							&& (op->sval == -1
-							|| obj->kind->sval
-							== op->sval)
-							&& object_is_equipped(player->body, obj)) {
-						estack[next] = true;
-						break;
-					}
-					obj = obj->next;
-				}
-				++next;
-				break;
-
-			case TRIGGER_OP_FALSE:
-				assert(next < entry->v.trigger.expr.n_stack);
-				estack[next] = false;
-				++next;
-				break;
-
-			case TRIGGER_OP_TIMED:
-				assert(next < entry->v.trigger.expr.n_stack);
-				assert(op->idx >= 0 && op->idx < TMD_MAX);
-				estack[next] = player->timed[op->idx];
-				++next;
-				break;
-
-			case TRIGGER_OP_TIMED_ABOVE:
-				assert(next < entry->v.trigger.expr.n_stack);
-				assert(op->idx >= 0 && op->idx < TMD_MAX);
-				estack[next] = player_timed_grade_gt(player,
-					op->idx, op->name);
-				++next;
-				break;
-
-			case TRIGGER_OP_TIMED_BELOW:
-				assert(next < entry->v.trigger.expr.n_stack);
-				assert(op->idx >= 0 && op->idx < TMD_MAX);
-				estack[next] = player_timed_grade_lt(player,
-					op->idx, op->name);
-				++next;
-				break;
-
-			case TRIGGER_OP_TRUE:
-				assert(next < entry->v.trigger.expr.n_stack);
-				estack[next] = true;
-				++next;
-				break;
-
-			default:
-				quit("Unexpected trigger operation in tutorial");
-				break;
-			}
-		}
-		assert(next == 1);
-		triggered = estack[0];
-		mem_free(estack);
+		bool triggered = tutorial_evaluate_trigger(entry);
 
 		if (triggered) {
 			if (entry->v.trigger.text) {
@@ -920,6 +941,8 @@ void tutorial_prepare_section(const char *name, struct player *p)
 	/* Remember the death note for this section. */
 	tutorial_parsed_data.curr_death_note =
 		section->v.section.death_note_name;
+	tutorial_parsed_data.curr_death_trigger =
+		section->v.section.death_trigger_name;
 
 	/* Set up the authoritative version of the cave. */
 	cave = cave_new(section->v.section.rows + 2,
@@ -1093,6 +1116,24 @@ void tutorial_textblock_show(textblock *tb, const char *header)
  */
 void tutorial_display_death_note(const struct player *p)
 {
+	/* A death trigger may change the note. */
+	if (tutorial_parsed_data.curr_death_trigger) {
+		struct tutorial_dict_key_type tkey;
+		struct tutorial_dict_val_type *tval;
+
+		tkey.name = tutorial_parsed_data.curr_death_trigger;
+		tkey.comp = TUTORIAL_TRIGGER;
+		tval = tutorial_dict_has(tutorial_parsed_data.d, &tkey);
+		if (!tval) {
+			msg("Tutorial has an unknown trigger, %s", tkey.name);
+		} else if (tval->v.trigger.expr.n_stack > 0
+				&& tval->v.trigger.changes_death_note
+				&& tutorial_evaluate_trigger(tval)) {
+			tutorial_parsed_data.curr_death_note =
+				tval->v.trigger.death_note_name;
+		}
+	}
+
 	if (tutorial_parsed_data.curr_death_note) {
 		struct tutorial_dict_key_type dkey;
 		struct tutorial_dict_val_type *dval;

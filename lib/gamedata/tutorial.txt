@@ -45,6 +45,7 @@
 # clear-area-flag:c-upper-left:r-upper-left:c-lower-right:r-lower-right:flags
 # start-note:name
 # death-note:name
+# death-trigger:name
 # place-note:symbol:name
 # place-trigger:symbol:name
 # gate:symbol:destination:terrain to use
@@ -338,6 +339,9 @@
 #         the same meaning as for {carried}.
 #     {false}
 #         Always evaluates to false.
+#     {seen:race}
+#         Is true if a monster of the given race, from monster.txt, has been
+#         seen by the character; otherwise, it is false.
 #     {timed:name}, {timed:name:above:grade}, {timed:name:below:grade}
 #         The first form is true if the character is subject to the timed
 #         effect given by the name; otherwise, it is false.  The name should
@@ -438,6 +442,12 @@
 # (Optional) Sets the note, by its name, that will be displayed (unless
 # it was replaced by the character passing over a trigger) when the character
 # dies while in this section of the tutorial.
+
+# death-trigger:name
+# (Optional) Names a trigger whose condition is checked when the character
+# dies in this section of the tutorial.  If the condition is true and the
+# trigger has a "death-note:" line, that trigger's death note is displayed
+# instead.  The trigger's text, if any, is not displayed.
 
 # place-note:symbol:name
 # (Optional) Causes a note, looked up by name, to be placed at a location the
@@ -629,6 +639,7 @@
 #     # or space - granite
 #     @ - impenetrable rock
 #     : - impassable rubble
+#     % - quartz vein
 #     + - Is a closed door.  For this and the other door types, custom-defined
 #         symbols set by "door:" lines could be used to allow locking of a
 #         closed or secret door or to specify a broken door.
@@ -986,7 +997,7 @@ text: from that death, see if you set a high score, then think about
 text: all the things you want to do differently with the next character...
 
 trigger:final showdown trigger
-condition:{true}
+condition:{seen:Orc archer}
 death-note:advanced death note
 
 
@@ -995,6 +1006,7 @@ rows:30
 columns:59
 start-note:welcome note
 death-note:default death note
+death-trigger:final showdown trigger
 place-note:N(5,26):door note
 place-note:N(14,26):object note
 place-note:N(18,26):inventory note
@@ -1052,7 +1064,6 @@ place-artifact:O(43,13):'Aeglos'
 gate:G(9,22):EXIT:down staircase:easy exit note
 gate:G(54,8):EXIT:down shaft:hard exit note
 forge:f:1:NORMAL
-place-trigger:T:final showdown trigger
 monster:W(12,6):Wolf:-12
 monster:W(13,6):Wolf:-2
 monster:W(14,6):Wolf:-5
@@ -1139,9 +1150,9 @@ D:#####....+.::.:######+################%##%##############%%#
 D:#####.####:.::.#####...###############%%%%%##########%#%%##
 D:#####.####O:..:#####...###################%############%#%%
 D:#####+##############...#######....#....A############%#%%%##
-D:##.......##.WWWW#.........####.##T#.....##....####M.M..####
-D:##.#...#.##W....+.N.....N.+..+.NNT+N....................###
-D:##...S...##..W..#.........####.##T#....A#.........MOO.G.###
+D:##.......##.WWWW#.........####.##.#.....##....####M.M..####
+D:##.#...#.##W....+.N.....N.+..+.NN.+N....................###
+D:##...S...##..W..#.........####.##.#....A#.........MOO.G.###
 D:##.#.S.#.##.....####...#######....#.....###.......OOO...###
 D:##.......####+######.N.########################....O...####
 D:##.#.S.#.##.....####...#####...#########%%#######...#######

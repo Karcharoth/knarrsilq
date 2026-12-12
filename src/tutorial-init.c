@@ -48,7 +48,7 @@ struct init_module tutorial_module = {
 	"tutorial", NULL, tutorial_cleanup_parsed_data
 };
 struct tutorial_parsed_result tutorial_parsed_data = {
-	{ NULL }, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0
+	{ NULL }, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0
 };
 
 
@@ -399,6 +399,7 @@ static void tutorial_value_free(void* value)
 	case TUTORIAL_SECTION:
 		string_free(tv->v.section.start_note_name);
 		string_free(tv->v.section.death_note_name);
+		string_free(tv->v.section.death_trigger_name);
 		if (tv->v.section.lines) {
 			for (i = 0; i < tv->v.section.rows; ++i) {
 				string_free(tv->v.section.lines[i]);
@@ -1829,6 +1830,22 @@ static enum parser_error parse_trigger_condition(struct parser *p)
 				}
 			} else if (prefix(term, "false}")) {
 				kind = TRIGGER_OP_FALSE;
+			} else if (prefix(term, "seen:")) {
+				const struct monster_race *race;
+
+				term += 5;
+				kind = TRIGGER_OP_SEEN;
+				tmp = mem_alloc((rb - term) + 1);
+				(void) tutorial_copy_strip_escapes(tmp,
+					(rb - term) + 1, term, rb - term);
+				race = lookup_monster(tmp);
+				mem_free(tmp);
+				if (!race) {
+					free_trigger_compiled_ops(c, n_c);
+					mem_free(n);
+					return PARSE_ERROR_INVALID_MONSTER;
+				}
+				idx = race->ridx;
 			} else if (prefix(term, "timed:")) {
 				enum parser_error ec = PARSE_ERROR_NONE;
 
@@ -1932,6 +1949,7 @@ static enum parser_error parse_trigger_condition(struct parser *p)
 		case TRIGGER_OP_DRAINED:
 		case TRIGGER_OP_EQUIPPED:
 		case TRIGGER_OP_FALSE:
+		case TRIGGER_OP_SEEN:
 		case TRIGGER_OP_TIMED:
 		case TRIGGER_OP_TIMED_ABOVE:
 		case TRIGGER_OP_TIMED_BELOW:
@@ -2090,6 +2108,27 @@ static enum parser_error parse_trigger_or_section_death_note(struct parser *p)
 			string_free(priv->curr_value->v.section.death_note_name);
 		}
 		priv->curr_value->v.section.death_note_name = string_make(name);
+	} else {
+		result = PARSE_ERROR_UNDEFINED_DIRECTIVE;
+	}
+	return result;
+}
+
+
+static enum parser_error parse_section_death_trigger(struct parser *p)
+{
+	struct tutorial_parser_priv *priv = (struct tutorial_parser_priv*)
+		parser_priv(p);
+	enum parser_error result = PARSE_ERROR_NONE;
+
+	if (priv->curr_value->key->comp == TUTORIAL_SECTION) {
+		const char* name = parser_getstr(p, "name");
+
+		if (priv->curr_value->v.section.death_trigger_name) {
+			string_free(priv->curr_value->v.section.death_trigger_name);
+		}
+		priv->curr_value->v.section.death_trigger_name =
+			string_make(name);
 	} else {
 		result = PARSE_ERROR_UNDEFINED_DIRECTIVE;
 	}
@@ -2752,6 +2791,7 @@ void tutorial_cleanup_parsed_data(void)
 		tutorial_parsed_data.trigger_gate_map);
 	tutorial_parsed_data.trigger_gate_map = NULL;
 	tutorial_parsed_data.curr_death_note = NULL;
+	tutorial_parsed_data.curr_death_trigger = NULL;
 	tutorial_parsed_data.note_table_n = 0;
 	tutorial_parsed_data.note_table_a = 0;
 }
@@ -2940,6 +2980,7 @@ struct parser *tutorial_init_parser(void)
 	parser_reg(p, "clear-area-flag int xul int yul int xlr int ylr "
 		"str flags", parse_section_clear_area_flag);
 	parser_reg(p, "start-note str name", parse_section_start_note);
+	parser_reg(p, "death-trigger str name", parse_section_death_trigger);
 	parser_reg(p, "place-note sym symbol str name",
 		parse_section_note);
 	parser_reg(p, "place-trigger sym symbol str name",

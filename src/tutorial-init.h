@@ -115,6 +115,7 @@ enum trigger_op_kind {
 	TRIGGER_OP_DRAINED,
 	TRIGGER_OP_EQUIPPED,
 	TRIGGER_OP_FALSE,
+	TRIGGER_OP_SEEN,
 	TRIGGER_OP_TIMED,
 	TRIGGER_OP_TIMED_ABOVE,
 	TRIGGER_OP_TIMED_BELOW,
@@ -169,6 +170,7 @@ struct tutorial_dict_val_type {
 		struct {
 			char *start_note_name;
 			char *death_note_name;
+			char *death_trigger_name;
 			char **lines;
 			struct tutorial_area_flag *area_flags;
 			struct tutorial_section_sym_table symt;
@@ -186,6 +188,7 @@ struct tutorial_parsed_result {
 	struct tutorial_dict_val_type ***trigger_gate_map;
 	struct object_kind *note_kind;
 	char *curr_death_note;
+	char *curr_death_trigger;
 	int note_table_n, note_table_a;
 };
 

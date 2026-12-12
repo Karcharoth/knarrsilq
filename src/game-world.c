@@ -1027,8 +1027,8 @@ void on_new_level(void)
 	/* Disturb */
 	disturb(player, false);
 
-	/* Display the entry poetry */
-	if (player->turn == 0) {
+	/* Display the entry poetry, but not in the tutorial */
+	if (player->turn == 0 && !in_tutorial()) {
 		event_signal_poem(EVENT_POEM, "entry_poetry", 5, 15);
 	}
 

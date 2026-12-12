@@ -1159,7 +1159,8 @@ void close_game(bool prompt_failed_save)
 					predict_score(false);
 			}
 		}
-	} else if (player->is_dead) {
+	} else if (player->is_dead && player->chp <= 0) {
+		/* Only for a real death, not for retiring */
 		tutorial_display_death_note(player);
 	}
 
