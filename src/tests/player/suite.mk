@@ -25,4 +25,5 @@ TESTPROGS += player/birth \
              player/project \
              player/pickup \
              player/crown \
-             player/gates
+             player/gates \
+             player/score

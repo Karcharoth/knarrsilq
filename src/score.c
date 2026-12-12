@@ -19,6 +19,7 @@
 #include "buildid.h"
 #include "game-world.h"
 #include "init.h"
+#include "player-abilities.h"
 #include "player-quest.h"
 #include "score.h"
 
@@ -27,17 +28,18 @@
  * An integer value representing the player's "points".
  *
  * In reality it isn't so much a score as a number that has the same ordering
- * as the scores.
- *
- * It ranges from 100,000 to 141,399,999
+ * as the scores.  The challenge terms (race, Fixed XP, the Oath of Iron) are
+ * taken from the record, so they count in the ranking.
  */
-static int score_points(const struct high_score *score)
+int score_points(const struct high_score *score)
 {
 	int points = 0;
 	int silmarils;
+	int race;
 	
 	int maxturns = 100000;
-	int silmarils_factor = maxturns;
+	int challenge_factor = maxturns;
+	int silmarils_factor = challenge_factor * 10;
 	int depth_factor = silmarils_factor * 10;
 	int morgoth_factor = depth_factor * 100;
 
@@ -50,28 +52,74 @@ static int score_points(const struct high_score *score)
 		points = maxturns - 1;
 	}
 
-	/* Points from silmarils (0 00000 to 3 00000) */
+	/* Points from challenge factor (0 00000 to 8 00000); races 1 and 2
+	 * are the Sindar and Naugrim, 3 the Edain */
+	race = atoi(score->p_r);
+	if ((race == 1) || (race == 2)) {
+		points += challenge_factor * 3;
+	} else if (race == 3) {
+		points += challenge_factor * 5;
+	}
+	if (score->fixed_exp[0] == 'f') {
+		points += challenge_factor * 1;
+	}
+	if (score->iron_kept[0] == 't') {
+		points += challenge_factor * 2;
+	}
+
+	/* Points from silmarils (0 0 00000 to 3 0 00000) */
 	silmarils = atoi(score->silmarils);
 	points += silmarils_factor * silmarils;
 
-	/* Points from depth (01 0 00000 to 40 0 00000) */
+	/* Points from depth (01 0 0 00000 to 40 0 0 00000) */
 	if (silmarils == 0) {
-		points += depth_factor * atoi(score->cur_dun);
+		points += depth_factor * atoi(score->max_dun);
 	} else {
 		points += depth_factor * (40 - atoi(score->cur_dun));
 	}
 
-	/* Points for escaping (changes 40 0 00000 to 41 0 00000) */
+	/* Points for escaping (changes 40 0 0 00000 to 41 0 0 00000) */
 	if (score->escaped[0] == 't') {
 		points += depth_factor;
 	}
 
-	/* points slaying Morgoth  (0 00 0 00000 to 1 00 0 00000) */
+	/* points slaying Morgoth  (0 00 0 0 00000 to 1 00 0 0 00000) */
 	if (score->morgoth_slain[0] == 't') {
 		points += morgoth_factor;
 	}
 
 	return points;
+}
+
+/**
+ * Move a score file in an old format out of the way, to the first free name
+ * of the form scores-old-N.raw.
+ */
+static void highscore_set_aside(const char *fname)
+{
+	char old_name[1024];
+	char leaf[32];
+	int n;
+
+	for (n = 1; n < 1000; n++) {
+		bool exists;
+
+		strnfmt(leaf, sizeof(leaf), "scores-old-%d.raw", n);
+		path_build(old_name, sizeof(old_name), ANGBAND_DIR_SCORES, leaf);
+		safe_setuid_grab();
+		exists = file_exists(old_name);
+		safe_setuid_drop();
+		if (!exists) break;
+	}
+	if (n == 1000) return;
+
+	safe_setuid_grab();
+	if (!file_move(fname, old_name)) {
+		safe_setuid_drop();
+		msg("Couldn't move the old score file out of the way");
+		return;
+	}
+	safe_setuid_drop();
 }
 
 /**
@@ -93,10 +141,24 @@ size_t highscore_read(struct high_score scores[], size_t sz)
 
 	if (!scorefile) return 0;
 
-	for (i = 0; i < sz; i++)
-		if (file_read(scorefile, (char *)&scores[i],
-					  sizeof(struct high_score)) <= 0)
-			break;
+	for (i = 0; i < sz; i++) {
+		int n = file_read(scorefile, (char *)&scores[i],
+			sizeof(struct high_score));
+
+		if (n <= 0) break;
+
+		/*
+		 * A part record means the file was written with another record
+		 * size by an older version; keep it under another name and
+		 * start afresh rather than misread it.
+		 */
+		if (n < (int)sizeof(struct high_score)) {
+			file_close(scorefile);
+			memset(scores, 0, sz * sizeof(struct high_score));
+			highscore_set_aside(fname);
+			return 0;
+		}
+	}
 
 	file_close(scorefile);
 
@@ -118,10 +180,10 @@ size_t highscore_where(const struct high_score *entry,
 		int entry_pts = score_points(entry);
 		int score_pts = score_points(&scores[i]);
 
-		if (entry_pts >= score_pts)
+		if (scores[i].what[0] == '\0')
 			return i;
 
-		if (scores[i].what[0] == '\0')
+		if (entry_pts > score_pts)
 			return i;
 	}
 
@@ -207,7 +269,7 @@ static void highscore_write(const struct high_score scores[], size_t sz)
 	safe_setuid_drop();
 
 	if (!scorefile) {
-		msg("Failed to open new scorefile for writing.");
+		msg("(no high score file found)");
 
 		file_close(lok);
 		safe_setuid_grab();
@@ -247,7 +309,7 @@ static void highscore_write(const struct high_score scores[], size_t sz)
  * \param p is the player whose score should be recorded.
  * \param died_from is the reason for death.  In typical use, that will be
  * p->died_from, but when the player isn't dead yet, the caller may want to
- * use something else:  "nobody (yet!)" is traditional.
+ * use something else:  "(alive and well)" is what the score list expects.
  * \param death_time points to the time at which the player died.  May be NULL
  * when the player isn't dead.
  *
@@ -303,6 +365,12 @@ void build_score(struct high_score *entry, const struct player *p,
 	} else {
 		strnfmt(entry->escaped, sizeof(entry->escaped), "f");
 	}
+
+	/* Save the challenges that count towards the score */
+	strnfmt(entry->fixed_exp, sizeof(entry->fixed_exp), "%s",
+		OPT(p, birth_fixed_exp) ? "t" : "f");
+	strnfmt(entry->iron_kept, sizeof(entry->iron_kept), "%s",
+		player_oath_broken(p, OATH_IRON) ? "f" : "t");
 }
 
 
@@ -319,6 +387,27 @@ void enter_score(const struct player *p, const time_t *death_time)
 {
 	int j;
 
+	/* Wizard-mode and cheating death pre-empt scoring */
+	if (p->noscore & (NOSCORE_WIZARD | NOSCORE_DEBUG)) {
+		msg("(no high score for wizards)");
+		event_signal(EVENT_MESSAGE_FLUSH);
+		return;
+	}
+
+	/* Interrupted */
+	if (!p->escaped && streq(p->died_from, "Interrupting")) {
+		msg("(no high score when interrupted)");
+		event_signal(EVENT_MESSAGE_FLUSH);
+		return;
+	}
+
+	/* Quitter */
+	if (!p->escaped && strstr(p->died_from, "own hand")) {
+		msg("(no high score when quitting)");
+		event_signal(EVENT_MESSAGE_FLUSH);
+		return;
+	}
+
 	/* Cheaters are not scored */
 	for (j = 0; j < OPT_MAX; ++j) {
 		if (option_type(j) != OP_SCORE)
@@ -326,22 +415,13 @@ void enter_score(const struct player *p, const time_t *death_time)
 		if (!p->opts.opt[j])
 			continue;
 
-		msg("Score not registered for cheaters.");
+		msg("(no high score when cheating)");
 		event_signal(EVENT_MESSAGE_FLUSH);
 		return;
 	}
 
-	/* Add a new entry, if allowed */
-	if (p->noscore & (NOSCORE_WIZARD | NOSCORE_DEBUG)) {
-		msg("Score not registered for wizards.");
-		event_signal(EVENT_MESSAGE_FLUSH);
-	} else if (streq(p->died_from, "Interrupting")) {
-		msg("Score not registered due to interruption.");
-		event_signal(EVENT_MESSAGE_FLUSH);
-	} else if (streq(p->died_from, "Retiring")) {
-		msg("Score not registered due to retiring.");
-		event_signal(EVENT_MESSAGE_FLUSH);
-	} else {
+	/* Add a new entry */
+	{
 		struct high_score entry;
 		struct high_score scores[MAX_HISCORES];
 
@@ -355,5 +435,3 @@ void enter_score(const struct player *p, const time_t *death_time)
 	/* Success */
 	return;
 }
-
-

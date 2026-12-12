@@ -28,7 +28,7 @@ struct player;
 
 
 /**
- * Semi-Portable High Score List Entry (128 bytes)
+ * Semi-Portable High Score List Entry (139 bytes)
  *
  * All fields listed below are null terminated ascii strings.
  *
@@ -53,10 +53,13 @@ struct high_score {
 	char silmarils[2];		/* Number of Silmarils (number) */
 	char morgoth_slain[2];	/* Has player slain Morgoth (t/f) */
 	char escaped[2];		/* Has player escaped (t/f) */
+	char fixed_exp[2];		/* Was the Fixed XP challenge taken (t/f) */
+	char iron_kept[2];		/* Is the Oath of Iron unbroken (t/f) */
 };
 
 
 
+int score_points(const struct high_score *score);
 size_t highscore_read(struct high_score scores[], size_t sz);
 size_t highscore_where(const struct high_score *entry,
 					   const struct high_score scores[], size_t sz);
