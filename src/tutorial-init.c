@@ -149,6 +149,9 @@ static void tutorial_section_sym_value_free(void *value)
 
 	case SECTION_SYM_MONSTER:
 		string_free(tv->v.monster.note);
+		if (tv->v.monster.under) {
+			tutorial_section_sym_value_free(tv->v.monster.under);
+		}
 		break;
 
 	case SECTION_SYM_NOTE:
@@ -383,6 +386,14 @@ static void tutorial_value_free(void* value)
 			}
 		}
 		mem_free(tv->v.archetype.kit);
+		while (tv->v.archetype.flavors) {
+			struct tutorial_flavor *next =
+				tv->v.archetype.flavors->next;
+
+			string_free(tv->v.archetype.flavors->text);
+			mem_free(tv->v.archetype.flavors);
+			tv->v.archetype.flavors = next;
+		}
 		break;
 
 	case TUTORIAL_NOTE:
@@ -699,7 +710,17 @@ static enum parser_error tutorial_parse_tweaks(
 			}
 
 			idx = lookup_flag(obj_mods, s);
-			if (idx >= 0) {
+			if (streq(s, "WEIGHT") || streq(s, "TIMEOUT")) {
+				add_error = tutorial_add_item_tweak(
+					tweaks, count, alloc,
+					streq(s, "WEIGHT") ?
+					TWEAK_WEIGHT : TWEAK_TIMEOUT,
+					NULL, &rv, 0);
+				if (add_error != PARSE_ERROR_NONE) {
+					string_free(flags);
+					return add_error;
+				}
+			} else if (idx >= 0) {
 				if (idx > 0) {
 					add_error = tutorial_add_item_tweak(
 						tweaks, count, alloc,
@@ -1061,6 +1082,65 @@ static enum parser_error parse_archetype_experience(struct parser *p)
 }
 
 
+static enum parser_error tutorial_archetype_set_int(struct parser *p,
+		int *field)
+{
+	struct tutorial_parser_priv *priv = (struct tutorial_parser_priv*)
+		parser_priv(p);
+	int value;
+
+	if (priv->curr_value->key->comp != TUTORIAL_ARCHETYPE) {
+		return PARSE_ERROR_UNDEFINED_DIRECTIVE;
+	}
+	value = parser_getint(p, "value");
+	if (value < 1) {
+		return PARSE_ERROR_OUT_OF_BOUNDS;
+	}
+	*field = value;
+	return PARSE_ERROR_NONE;
+}
+
+
+static enum parser_error parse_archetype_age(struct parser *p)
+{
+	struct tutorial_parser_priv *priv = (struct tutorial_parser_priv*)
+		parser_priv(p);
+
+	return tutorial_archetype_set_int(p,
+		&priv->curr_value->v.archetype.age);
+}
+
+
+static enum parser_error parse_archetype_height(struct parser *p)
+{
+	struct tutorial_parser_priv *priv = (struct tutorial_parser_priv*)
+		parser_priv(p);
+
+	return tutorial_archetype_set_int(p,
+		&priv->curr_value->v.archetype.height);
+}
+
+
+static enum parser_error parse_archetype_weight(struct parser *p)
+{
+	struct tutorial_parser_priv *priv = (struct tutorial_parser_priv*)
+		parser_priv(p);
+
+	return tutorial_archetype_set_int(p,
+		&priv->curr_value->v.archetype.weight);
+}
+
+
+static enum parser_error parse_archetype_food(struct parser *p)
+{
+	struct tutorial_parser_priv *priv = (struct tutorial_parser_priv*)
+		parser_priv(p);
+
+	return tutorial_archetype_set_int(p,
+		&priv->curr_value->v.archetype.food);
+}
+
+
 static enum parser_error parse_archetype_stats(struct parser *p)
 {
 	struct tutorial_parser_priv *priv = (struct tutorial_parser_priv*)
@@ -1246,6 +1326,33 @@ static enum parser_error parse_archetype_abilities(struct parser *p)
 }
 
 
+static enum parser_error parse_archetype_flavor(struct parser *p)
+{
+	struct tutorial_parser_priv *priv = (struct tutorial_parser_priv*)
+		parser_priv(p);
+	struct tutorial_flavor *f;
+	int tval, sval;
+
+	if (priv->curr_value->key->comp != TUTORIAL_ARCHETYPE) {
+		return PARSE_ERROR_UNDEFINED_DIRECTIVE;
+	}
+	tval = tval_find_idx(parser_getsym(p, "tval"));
+	if (tval < 0) {
+		return PARSE_ERROR_UNRECOGNISED_TVAL;
+	}
+	sval = lookup_sval(tval, parser_getsym(p, "sval"));
+	if (sval < 0) {
+		return PARSE_ERROR_UNRECOGNISED_SVAL;
+	}
+	f = mem_zalloc(sizeof(*f));
+	f->kind = lookup_kind(tval, sval);
+	f->text = string_make(parser_getstr(p, "text"));
+	f->next = priv->curr_value->v.archetype.flavors;
+	priv->curr_value->v.archetype.flavors = f;
+	return PARSE_ERROR_NONE;
+}
+
+
 static enum parser_error parse_archetype_object(struct parser *p)
 {
 	struct tutorial_parser_priv *priv = (struct tutorial_parser_priv*)
@@ -1314,6 +1421,26 @@ static enum parser_error parse_archetype_object(struct parser *p)
 	this_kit->equipped = (my_stricmp(eqstr, "yes") == 0);
 
 	return PARSE_ERROR_NONE;
+}
+
+
+/**
+ * Look up a special for a tutorial object.  The tutorial may give a special
+ * to a kind the special is not generated for (Sil-Q's tutorial has a Crown
+ * of Defiance), so fall back to the first special with that name.
+ */
+static struct ego_item *tutorial_lookup_ego(const char *name, int tval,
+		int sval)
+{
+	struct ego_item *ego = lookup_ego_item(name, tval, sval);
+	int i;
+
+	for (i = 0; !ego && i < z_info->e_max; i++) {
+		if (e_info[i].name && streq(name, e_info[i].name)) {
+			ego = &e_info[i];
+		}
+	}
+	return ego;
 }
 
 
@@ -1389,9 +1516,16 @@ static enum parser_error parse_archetype_complex_object(struct parser *p)
 		return PARSE_ERROR_INVALID_DICE;
 	}
 
+	this_kit->item.v.details.ego = NULL;
+	if (!streq(ego, "NONE")) {
+		this_kit->item.v.details.ego =
+			tutorial_lookup_ego(ego, tval, sval);
+		if (!this_kit->item.v.details.ego) {
+			tutorial_item_tweaks_free(tweaks, tweak_count);
+			return PARSE_ERROR_NO_KIND_FOR_EGO_TYPE;
+		}
+	}
 	++priv->curr_value->v.archetype.kit_count;
-	this_kit->item.v.details.ego =
-		streq(ego, "NONE") ? NULL : lookup_ego_item(ego, tval, sval);
 	this_kit->item.v.details.tweaks = tweaks;
 	this_kit->item.v.details.tval = tval;
 	this_kit->item.v.details.sval = sval;
@@ -2333,9 +2467,21 @@ static enum parser_error parse_section_object(struct parser *p)
 		value->kind = SECTION_SYM_ITEM;
 		if (!tutorial_section_sym_table_insert(
 				priv->curr_value->v.section.symt, key, value)) {
-			tutorial_section_sym_value_free(value);
-			mem_free(key);
-			result = PARSE_ERROR_DUPLICATED_SYMBOL;
+			/* An object may lie under a monster placed before. */
+			struct tutorial_section_sym_val *mon =
+				tutorial_section_sym_table_has(
+				priv->curr_value->v.section.symt, key);
+
+			if (mon && mon->kind == SECTION_SYM_MONSTER
+					&& !mon->v.monster.under
+					&& key->x >= 0) {
+				mon->v.monster.under = value;
+				mem_free(key);
+			} else {
+				tutorial_section_sym_value_free(value);
+				mem_free(key);
+				result = PARSE_ERROR_DUPLICATED_SYMBOL;
+			}
 		}
 	}
 	return result;
@@ -2391,7 +2537,13 @@ static enum parser_error parse_section_complex_object(struct parser *p)
 			mem_alloc(sizeof(*value));
 
 		value->v.item.v.details.ego = streq(ego, "NONE") ?
-			NULL : lookup_ego_item(ego, tval, sval);
+			NULL : tutorial_lookup_ego(ego, tval, sval);
+		if (!streq(ego, "NONE") && !value->v.item.v.details.ego) {
+			mem_free(value);
+			mem_free(key);
+			tutorial_item_tweaks_free(tweaks, tweak_count);
+			return PARSE_ERROR_NO_KIND_FOR_EGO_TYPE;
+		}
 		value->v.item.v.details.tweaks = tweaks;
 		value->v.item.v.details.number = rv;
 		value->v.item.v.details.tval = tval;
@@ -2458,6 +2610,7 @@ static enum parser_error parse_section_monster(struct parser *p)
 	const char *alert_str;
 	int sleepiness;
 	bool sleepiness_fixed;
+	int hp = 0, mana = -1;
 	struct tutorial_section_sym_key *key;
 	enum parser_error result;
 
@@ -2488,6 +2641,38 @@ static enum parser_error parse_section_monster(struct parser *p)
 		sleepiness = ALERTNESS_ALERT - (int)lalert;
 		sleepiness_fixed = true;
 	}
+	if (parser_hasval(p, "hp")) {
+		const char *hp_str = parser_getsym(p, "hp");
+
+		if (!streq(hp_str, "*")) {
+			char *p_end;
+			long lhp = strtol(hp_str, &p_end, 10);
+
+			if (hp_str[0] == '\0' || *p_end != '\0') {
+				return PARSE_ERROR_INVALID_VALUE;
+			}
+			if (lhp < 1 || lhp > 32767) {
+				return PARSE_ERROR_OUT_OF_BOUNDS;
+			}
+			hp = (int)lhp;
+		}
+	}
+	if (parser_hasval(p, "mana")) {
+		const char *mana_str = parser_getsym(p, "mana");
+
+		if (!streq(mana_str, "*")) {
+			char *p_end;
+			long lmana = strtol(mana_str, &p_end, 10);
+
+			if (mana_str[0] == '\0' || *p_end != '\0') {
+				return PARSE_ERROR_INVALID_VALUE;
+			}
+			if (lmana < 0 || lmana > 255) {
+				return PARSE_ERROR_OUT_OF_BOUNDS;
+			}
+			mana = (int)lmana;
+		}
+	}
 
 	result = tutorial_section_parse_symbol(parser_getsym(p, "symbol"),
 		priv, priv->curr_value->v.section.symt, &key);
@@ -2504,6 +2689,9 @@ static enum parser_error parse_section_monster(struct parser *p)
 		}
 		value->v.monster.sleepiness = sleepiness;
 		value->v.monster.sleepiness_fixed = sleepiness_fixed;
+		value->v.monster.hp = hp;
+		value->v.monster.mana = mana;
+		value->v.monster.under = NULL;
 		value->is_predefined = false;
 		value->kind = SECTION_SYM_MONSTER;
 		if (!tutorial_section_sym_table_insert(
@@ -2958,7 +3146,13 @@ struct parser *tutorial_init_parser(void)
 	 * sufficient range for an int32_t.
 	 */
 	parser_reg(p, "experience str value", parse_archetype_experience);
+	parser_reg(p, "age int value", parse_archetype_age);
+	parser_reg(p, "height int value", parse_archetype_height);
+	parser_reg(p, "weight int value", parse_archetype_weight);
+	parser_reg(p, "food int value", parse_archetype_food);
 	parser_reg(p, "stats str values", parse_archetype_stats);
+	parser_reg(p, "flavor sym tval sym sval str text",
+		parse_archetype_flavor);
 	parser_reg(p, "skills str values", parse_archetype_skills);
 	parser_reg(p, "abilities str values", parse_archetype_abilities);
 	parser_reg(p, "object sym tval sym sval sym number sym equipped",
@@ -2996,7 +3190,8 @@ struct parser *tutorial_init_parser(void)
 		parse_section_complex_object);
 	parser_reg(p, "place-artifact sym symbol str name",
 		parse_section_artifact);
-	parser_reg(p, "monster sym symbol sym race sym alertness ?str note",
+	parser_reg(p, "monster sym symbol sym race sym alertness ?sym hp "
+		"?sym mana ?str note",
 		parse_section_monster);
 	parser_reg(p, "trap sym symbol sym name str flags", parse_section_trap);
 	parser_reg(p, "door sym symbol str flags", parse_section_door);

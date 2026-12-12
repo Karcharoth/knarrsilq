@@ -22,6 +22,11 @@
 # name:character_name
 # history:text
 # experience:unspent_amount
+# age:years
+# height:inches
+# weight:pounds
+# food:amount
+# flavor:tval:sval:text
 # stats: ...
 # skills: ...
 # abilities: ...
@@ -53,7 +58,7 @@
 # place-object:symbol:tval:sval:number
 # place-complex-object:symbol:tval:sval:number:special:properties:modifiers
 # place-artifact:symbol:name
-# monster:symbol:race:alertness:note
+# monster:symbol:race:alertness:hp:mana:note
 # trap:symbol:name:flags
 # door:symbol:flags
 # flags: ...
@@ -103,6 +108,21 @@
 # equal to zero.  If no "experience:" line is given, characters of this
 # archetype will start with whatever experience remains after buying the
 # skills and abilities given by the "skills:" and "abilities:" directives.
+
+# age:years
+# height:inches
+# weight:pounds
+# (Optional) Fix the character's age, height or weight instead of rolling
+# them.  Each is limited to what the race's values in race.txt can give.
+
+# flavor:tval:sval:text
+# (Optional) Gives the object kind named by tval and sval the flavour with the
+# given text from flavor.txt.  The other flavours are the same in every run
+# of the tutorial, as are the random numbers from the start of the tutorial.
+
+# food:amount
+# (Optional) Fixes how fed the character starts out, on the scale in
+# player_timed.txt.
 
 # stats: ...
 # (Optional) Sets the amount to add to one or more of the core statistics
@@ -184,6 +204,9 @@
 #   d) RES_ prepended to an element name from list-elements.h.  The modifier
 #      value for those should correspond to the desired resistance level:  -1
 #      for vulnerable or 1 for resistant.
+#   e) WEIGHT to set the weight of each object, in tenths of a pound.
+#   f) TIMEOUT to set the timeout of each object (the turns of light left
+#      for a torch).
 # You may specify as many complex-object lines as you wish to add multiple
 # stacks to the starting kit.  If adding a stack would exceed the character's
 # pack size, the stack will be ignored.
@@ -535,6 +558,9 @@
 #   d) RES_ prepended to an element name from list-elements.h.  The modifier
 #      value for those should correspond to the desired resistance level:  -1
 #      for vulnerable or 1 for resistant.
+#   e) WEIGHT to set the weight of each object, in tenths of a pound.
+#   f) TIMEOUT to set the timeout of each object (the turns of light left
+#      for a torch).
 
 # place-artifact:symbol:name
 # (Optional) Causes an artifact to be placed at a location the description
@@ -544,7 +570,7 @@
 # name from artefact.txt.  If the artifact has already been created, it
 # will not be placed at the given symbol.
 
-# monster:symbol:race:alertness:note
+# monster:symbol:race:alertness:hp:mana:note
 # (Optional) Causes a monster to be placed at a location the description
 # marks with the given symbol.  symbol has the same meaning as it does for
 # "place-note:" lines:  it defines the symbol in the description where the
@@ -555,9 +581,15 @@
 # specifies how awake the monster is when the character enters the tutorial.
 # It may be ALERT, ASLEEP (at the default random sleepiness specified by the
 # monsters race), or a numeric value between -20 (very asleep) to 20 (most
-# alert.  note is optional (you may omit it and the preceding colon).  If
-# present, it names the tutorial note that will be placed in the monster's
-# inventory, to be dropped when the monster dies.
+# alert.  hp is optional:  if present and not *, it fixes the monster's hit
+# points, if the race's hit dice can give that many; otherwise the race's
+# average is used.  mana is optional:  if present and not *, it fixes the
+# monster's mana, at most the usual maximum.  note is optional (you may omit
+# it and the preceding colon); to give a note, hp and mana must be given too.
+# If present, it names the tutorial note that will be placed in the monster's
+# inventory, to be dropped when the monster dies.  A "place-object:" line
+# that follows the "monster:" line and names the same symbol with the same
+# coordinates places the object on the floor under the monster.
 
 # trap:symbol:name:flags
 # (Optional) Causes a trap to be placed at a location the description marks
@@ -656,11 +688,20 @@ house:Finarfin
 history:You are one of several children of a smith from the house of Finarfin. 
 history:You have light grey eyes, straight golden hair, and a fair complexion. 
 experience:2000
+age:3966
+height:71
+weight:148
+food:4753
+flavor:herb:Rage:Russet
+flavor:ring:Cowardice:Garnet
+flavor:amulet:Last Chances:Sea Shell
+flavor:potion:Dexterity:Milky White
+flavor:potion:Quickness:Smoky
 stats: STR[2] | DEX[3] | CON[2] | GRA[1]
 skills: MELEE[5] | ARCHERY[5] | EVASION[5] | STEALTH[5] | SMITHING[5] | SONG[5]
 abilities: SMITHING[Jeweller]
 abilities: SONG[Song of Staunching] | SONG[Song of the Trees]
-object:light:Wooden Torch:1:yes
+complex-object:light:Wooden Torch:1:yes:NONE:NONE:TIMEOUT[1999]
 flags:DEFAULT | PURGE_NORMAL_KIT
 
 note:welcome note
@@ -1043,46 +1084,46 @@ place-note:N(24,7):post singing and smithing note
 place-note:N(31,7):abilities note
 place-note:N(32,7):using experience note
 place-note:N(35,7):final note
-place-object:O(16,25):sword:Curved Sword:1
-place-object:O(16,27):soft armor:Leather Armour:1
-place-object:O(33,22):bow:Shortbow:1
+place-complex-object:O(16,25):sword:Curved Sword:1:NONE:NONE:WEIGHT[40]
+place-complex-object:O(16,27):soft armor:Leather Armour:1:NONE:NONE:WEIGHT[70]
+place-complex-object:O(33,22):bow:Shortbow:1:NONE:NONE:WEIGHT[15]
 place-object:O(33,24):arrow:Arrow:24
-place-complex-object:O(54,15):sword:Shortsword:1:of Gondolin:NONE:NONE[0]
-place-object:O(47,15):gloves:Set of Gauntlets:1
+place-complex-object:O(54,15):sword:Shortsword:1:of Gondolin:NONE:WEIGHT[15]
+place-complex-object:O(47,15):gloves:Set of Gauntlets:1:NONE:NONE:WEIGHT[30]
 place-object:O(15,16):herb:Rage:1
-place-object:O(15,20):polearm:Battle Axe:1
-place-object:O(10,4):shield:Round Shield:1
-place-object:O(18,1):digger:Shovel:1
+place-complex-object:O(15,20):polearm:Battle Axe:1:NONE:NONE:WEIGHT[45]
+place-complex-object:O(10,4):shield:Round Shield:1:NONE:NONE:WEIGHT[50]
+place-complex-object:O(18,1):digger:Shovel:1:NONE:NONE:WEIGHT[50]
 place-object:O(34,13):potion:Quickness:1
-place-complex-object:O(51,8):mail:Mail Corslet:1:of Protection:NONE:NONE[0]
+place-complex-object:O(51,8):mail:Mail Corslet:1:of Protection:NONE:WEIGHT[315]
 place-object:O(52,8):potion:Dexterity:1
-place-complex-object:O(50,9):crown:Crown:1:of Defiance:NONE:WILL[1]
-place-object:O(51,9):ring:Cowardice:1
+place-complex-object:O(50,9):crown:Crown:1:of Defiance:NONE:WILL[1] | WEIGHT[40]
 place-object:O(52,9):amulet:Last Chances:1
 place-complex-object:O(51,10):arrow:Arrow:48:(Poisoned):NONE:NONE[0]
 place-artifact:O(43,13):'Aeglos'
 gate:G(9,22):EXIT:down staircase:easy exit note
 gate:G(54,8):EXIT:down shaft:hard exit note
 forge:f:1:NORMAL
-monster:W(12,6):Wolf:-12
-monster:W(13,6):Wolf:-2
-monster:W(14,6):Wolf:-5
-monster:W(15,6):Wolf:-10
-monster:W(11,7):Wolf:-14
-monster:W(13,8):Wolf:-8
-monster:M(28,24):Tanglethorn:0:secret door note
-monster:S(5,8):Orc soldier:-2
-monster:S(5,9):Orc soldier:-2
-monster:S(5,11):Orc soldier:-3
-monster:S(39,19):Orc soldier:-7
-monster:S(46,22):Orc soldier:-14
-monster:S(46,24):Orc soldier:-12
-monster:A(39,5):Orc archer:-2
-monster:A(39,8):Orc archer:-8
-monster:M(13,14):Nightthorn:1
-monster:M(50,6):Fire-drake hatchling:-8
-monster:M(52,6):Fire-drake hatchling:-10
-monster:M(50,8):Young fire-drake:-14
+monster:W(12,6):Wolf:-12:13:15
+monster:W(13,6):Wolf:-2:17:15
+monster:W(14,6):Wolf:-5:17:15
+monster:W(15,6):Wolf:-10:11:15
+monster:W(11,7):Wolf:-14:12:15
+monster:W(13,8):Wolf:-8:14:15
+monster:M(28,24):Tanglethorn:0:10:15:secret door note
+monster:S(5,8):Orc soldier:-2:14:15
+monster:S(5,9):Orc soldier:-2:24:15
+monster:S(5,11):Orc soldier:-3:24:15
+monster:S(39,19):Orc soldier:-7:27:15
+monster:S(46,22):Orc soldier:-14:24:15
+monster:S(46,24):Orc soldier:-12:23:15
+monster:A(39,5):Orc archer:-2:15:0
+monster:A(39,8):Orc archer:-8:21:0
+monster:M(13,14):Nightthorn:1:18:0
+monster:M(50,6):Fire-drake hatchling:-8:26:15
+monster:M(52,6):Fire-drake hatchling:-10:25:15
+monster:M(51,9):Young fire-drake:-14:81:15
+place-object:M(51,9):ring:Cowardice:1
 door:d(12,26):LOCK_1
 trap:t(36,18):caltrops:NONE
 area-flag:27:21:49:27:ROOM | GLOW
@@ -1152,8 +1193,8 @@ D:#####.####O:..:#####...###################%############%#%%
 D:#####+##############...#######....#....A############%#%%%##
 D:##.......##.WWWW#.........####.##.#.....##....####M.M..####
 D:##.#...#.##W....+.N.....N.+..+.NN.+N....................###
-D:##...S...##..W..#.........####.##.#....A#.........MOO.G.###
-D:##.#.S.#.##.....####...#######....#.....###.......OOO...###
+D:##...S...##..W..#.........####.##.#....A#..........OO.G.###
+D:##.#.S.#.##.....####...#######....#.....###.......OMO...###
 D:##.......####+######.N.########################....O...####
 D:##.#.S.#.##.....####...#####...#########%%#######...#######
 D:##.......##.....#####+#####.....#...####%%...##%#%%########

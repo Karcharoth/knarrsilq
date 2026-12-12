@@ -955,8 +955,11 @@ bool place_new_monster_one(struct chunk *c, struct loc grid,
 		}
 	}
 
-	/* Monsters that don't pursue you drop their treasure upon being created */
-	if (rf_has(mon->race->flags, RF_TERRITORIAL)) {
+	/*
+	 * Monsters that don't pursue you drop their treasure upon being
+	 * created; the tutorial places their hoards by hand
+	 */
+	if (rf_has(mon->race->flags, RF_TERRITORIAL) && !in_tutorial()) {
 		drop_loot(c, mon, grid, false);
 	}
 

@@ -22,6 +22,7 @@
 #include "monster.h"
 #include "player-abilities.h"
 #include "player-skills.h"
+#include "player-timed.h"
 #include "player-birth.h"
 #include "player-calcs.h"
 #include "obj-gear.h"
@@ -213,6 +214,18 @@ void start_tutorial(void)
 		character_generated = false;
 		cmdq_push(CMD_BIRTH_INIT);
 		cmdq_push(CMD_BIRTH_RESET);
+		cmdq_execute(CTX_BIRTH);
+
+		/*
+		 * The tutorial always runs with every birth option off,
+		 * whatever the player's customised birth options are.
+		 */
+		for (i = 0; i < OPT_MAX; ++i) {
+			if (option_type(i) == OP_BIRTH) {
+				player->opts.opt[i] = false;
+			}
+		}
+
 		if (!races) {
 			quit_fmt("No races specified prior to loading tutorial.");
 		}
@@ -337,6 +350,38 @@ void start_tutorial(void)
 		}
 		cmdq_push(CMD_ACCEPT_CHARACTER);
 		cmdq_execute(CTX_BIRTH);
+
+		/* Every run of the tutorial is the same. */
+		tutorial_fix_randomness(a->v.archetype.flavors);
+
+		/*
+		 * Fixed age, height, weight and food, each limited to what
+		 * the race (or the food scale) allows.
+		 */
+		if (a->v.archetype.age > 0) {
+			player->age = MAX(player->race->b_age,
+				MIN(player->race->m_age,
+				a->v.archetype.age));
+		}
+		if (a->v.archetype.height > 0) {
+			int sd = player->race->mod_hgt;
+
+			player->ht = player->ht_birth = MAX(
+				player->race->base_hgt - 4 * sd,
+				MIN(player->race->base_hgt + 4 * sd,
+				a->v.archetype.height));
+		}
+		if (a->v.archetype.weight > 0) {
+			int sd = player->race->mod_wgt;
+			int base = player->race->base_wgt + player->ht / 5;
+
+			player->wt = player->wt_birth = MAX(base - 4 * sd,
+				MIN(base + 4 * sd, a->v.archetype.weight));
+		}
+		if (a->v.archetype.food > 0) {
+			player->timed[TMD_FOOD] = MIN(PY_FOOD_MAX,
+				a->v.archetype.food);
+		}
 
 		/* Adjust the starting stats. */
 		for (i = 0; i < STAT_MAX; ++i) {

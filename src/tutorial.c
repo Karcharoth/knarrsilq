@@ -282,6 +282,9 @@ static void tutorial_section_place_monster(struct chunk *c, struct loc grid,
 	assert(val->kind == SECTION_SYM_MONSTER);
 	assert(square_in_bounds_fully(c, grid));
 	square_set_feat(c, grid, FEAT_FLOOR);
+	if (val->v.monster.under) {
+		tutorial_section_place_object(c, grid, val->v.monster.under);
+	}
 	place_new_monster(c, grid, val->v.monster.race, false, false, gi,
 		ORIGIN_DROP);
 	mon = square_monster(c, grid);
@@ -307,6 +310,30 @@ static void tutorial_section_place_monster(struct chunk *c, struct loc grid,
 		}
 		mon->alertness = MAX(ALERTNESS_MIN, MIN(ALERTNESS_MAX,
 			ALERTNESS_ALERT - amount));
+
+		/*
+		 * Fixed hit points, if the race's roll can give them, else
+		 * the race's average
+		 */
+		if (val->v.monster.hp > 0) {
+			const struct monster_race *race = mon->race;
+
+			if (val->v.monster.hp >= race->hdice
+					&& val->v.monster.hp
+					<= race->hdice * race->hside) {
+				mon->maxhp = val->v.monster.hp;
+			} else {
+				mon->maxhp = race->hdice * (1 + race->hside)
+					/ 2;
+			}
+			mon->hp = mon->maxhp;
+		}
+
+		/* Fixed mana, at most the usual maximum */
+		if (val->v.monster.mana >= 0) {
+			mon->mana = MIN(val->v.monster.mana,
+				z_info->mana_max);
+		}
 	}
 }
 
@@ -1362,6 +1389,14 @@ struct object *tutorial_create_object(const struct tutorial_item *item)
 				randcalc(tweak->value, 0, RANDOMISE);
 			break;
 
+		case TWEAK_WEIGHT:
+			obj->weight = randcalc(tweak->value, 0, RANDOMISE);
+			break;
+
+		case TWEAK_TIMEOUT:
+			obj->timeout = randcalc(tweak->value, 0, RANDOMISE);
+			break;
+
 		case TWEAK_PVAL:
 			dice = dice_new();
 			if (dice_parse_string(dice, tweak->dice)) {
@@ -1384,6 +1419,67 @@ struct object *tutorial_create_object(const struct tutorial_item *item)
 }
 
 
+/* The random number state from before the tutorial */
+static uint32_t tutorial_saved_state[RAND_DEG];
+static uint32_t tutorial_saved_state_i;
+static bool tutorial_have_saved_state = false;
+
+/**
+ * Give the tutorial's objects fixed flavours and start the random numbers
+ * from a fixed seed, so every run of the tutorial is the same.
+ *
+ * \param list is the archetype's list of fixed flavours.
+ */
+void tutorial_fix_randomness(const struct tutorial_flavor *list)
+{
+	/* The same flavours every time */
+	seed_flavor = 0;
+	flavor_init();
+
+	/* Then the given flavours where asked for */
+	for (; list; list = list->next) {
+		struct object_kind *kind = list->kind;
+		struct flavor *f;
+		int i;
+
+		if (!kind || !kind->flavor) continue;
+		for (f = flavors; f; f = f->next) {
+			if (f->tval == kind->tval && !f->fixed
+					&& streq(f->text, list->text)) {
+				break;
+			}
+		}
+		if (!f) {
+			msg("Tutorial has an unknown flavour, %s", list->text);
+			continue;
+		}
+		if (f == kind->flavor) continue;
+
+		/* Swap with the kind that has the flavour, if any */
+		for (i = 0; i < z_info->k_max; i++) {
+			if (k_info[i].flavor == f) {
+				k_info[i].flavor = kind->flavor;
+				kind->flavor->sval = k_info[i].sval;
+				break;
+			}
+		}
+		if (i == z_info->k_max) {
+			kind->flavor->sval = SV_UNKNOWN;
+		}
+		kind->flavor = f;
+		f->sval = kind->sval;
+	}
+
+	/* The same rolls for the same keys; keep the old state for later */
+	memcpy(tutorial_saved_state, STATE, sizeof(tutorial_saved_state));
+	tutorial_saved_state_i = state_i;
+	tutorial_have_saved_state = true;
+	Rand_quick = false;
+	state_i = 0;
+	Rand_state_init(0);
+}
+
+
 void tutorial_handle_enter_world(game_event_type t, game_event_data *d,
 		void *u)
 {
@@ -1398,6 +1494,13 @@ void tutorial_handle_leave_world(game_event_type t, game_event_data *d,
 		void *u)
 {
 	assert(t == EVENT_LEAVE_WORLD);
+
+	/* Games after the tutorial have their random numbers back */
+	if (tutorial_have_saved_state) {
+		memcpy(STATE, tutorial_saved_state, sizeof(STATE[0]) * RAND_DEG);
+		state_i = tutorial_saved_state_i;
+		tutorial_have_saved_state = false;
+	}
 	event_remove_handler(EVENT_PLAYERMOVED, tutorial_handle_player_move,
 		NULL);
 	event_remove_handler(EVENT_NEW_LEVEL_DISPLAY,

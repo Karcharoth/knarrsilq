@@ -12,6 +12,7 @@ struct player;
 struct monster_race;
 struct object_kind;
 struct tutorial_item;
+struct tutorial_flavor;
 
 bool in_tutorial(void);
 
@@ -35,6 +36,7 @@ void tutorial_textblock_append_object_symbol(textblock *tb,
 
 struct object *tutorial_create_artifact(const struct artifact* art);
 struct object *tutorial_create_object(const struct tutorial_item *item);
+void tutorial_fix_randomness(const struct tutorial_flavor *list);
 void tutorial_handle_enter_world(game_event_type t, game_event_data *d,
 	void *u);
 void tutorial_handle_leave_world(game_event_type t, game_event_data *d,

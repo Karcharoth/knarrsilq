@@ -29,7 +29,9 @@ enum tutorial_item_tweak_kind {
 	TWEAK_ELEM_HATE,
 	TWEAK_MODIFIER,
 	TWEAK_ELEM_RESIST,
-	TWEAK_PVAL
+	TWEAK_PVAL,
+	TWEAK_WEIGHT,
+	TWEAK_TIMEOUT
 };
 struct tutorial_item_tweak {
 	char *dice; /**< only used for PVAL */
@@ -50,6 +52,11 @@ struct tutorial_item {
 		} details;
 	} v;
 	bool is_artifact;
+};
+struct tutorial_flavor {
+	struct object_kind *kind;
+	char *text; /**< the flavour's text in flavor.txt */
+	struct tutorial_flavor *next;
 };
 struct tutorial_kit_item {
 	struct tutorial_item item;
@@ -85,7 +92,11 @@ struct tutorial_section_sym_val {
 		struct {
 			struct monster_race *race;
 			char *note;
+			struct tutorial_section_sym_val *under; /**< object
+				placed on the monster's grid, or NULL */
 			int sleepiness;
+			int hp; /**< 0 to roll as usual */
+			int mana; /**< -1 for the usual */
 			bool sleepiness_fixed;
 		} monster;
 		struct { struct trap_kind *kind; bool vis; } trap;
@@ -151,6 +162,7 @@ struct tutorial_dict_val_type {
 			char *history;
 			struct ability **added_abilities;
 			struct tutorial_kit_item *kit;
+			struct tutorial_flavor *flavors;
 			int stat_adj[STAT_MAX];
 			int skill_adj[SKILL_MAX];
 			int ability_count;
@@ -158,6 +170,7 @@ struct tutorial_dict_val_type {
 			int kit_count;
 			int kit_alloc;
 			int32_t unspent_experience;
+			int age, height, weight, food; /**< 0 for the usual */
 			bool purge_kit;
 		} archetype;
 		struct { char *text; int pval; } note;
