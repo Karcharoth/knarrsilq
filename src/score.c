@@ -435,3 +435,5 @@ void enter_score(const struct player *p, const time_t *death_time)
 	/* Success */
 	return;
 }
+
+

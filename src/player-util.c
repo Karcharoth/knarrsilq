@@ -276,11 +276,22 @@ void take_hit(struct player *p, int dam, const char *kb_str)
 }
 
 /**
- * Win or not, enter score upon death, then end rage and hallucination
+ * Win or not, know inventory upon death, enter score, then end rage and
+ * hallucination
  */
 void death_knowledge(struct player *p)
 {
+	struct object *obj;
 	time_t death_time = (time_t)0;
+
+	for (obj = p->gear; obj; obj = obj->next) {
+		object_know(obj);
+		object_flavor_aware(p, obj);
+	}
+
+	/* Recalculate bonuses */
+	p->upkeep->update |= (PU_BONUS);
+	handle_stuff(p);
 
 	/* Get time of death */
 	(void)time(&death_time);
