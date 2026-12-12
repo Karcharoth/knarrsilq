@@ -511,149 +511,6 @@ void write_flags(ang_file *fff, const char *intro_text, const bitflag *flags,
 }
 
 /**
- * Write value lines for a set of modifiers.
- */
-void write_mods(ang_file *fff, const int values[])
-{
-	const char *intro_text = "values:";
-	size_t i;
-	char buf[240];
-	int pointer = 0;
-
-	static const char *obj_mods[] = {
-		#define STAT(a) #a,
-		#include "list-stats.h"
-		#undef STAT
-		#define SKILL(a, b) #a,
-		#include "list-skills.h"
-		#undef SKILL
-		#define OBJ_MOD(a) #a,
-		#include "list-object-modifiers.h"
-		#undef OBJ_MOD
-		NULL
-	};
-
-	/* Write value list */
-	for (i = 0; i < OBJ_MOD_MAX; i++) {
-		char val[16];
-		size_t lname, lval;
-
-		/* If no value, don't write */
-		if (values[i] == 0) continue;
-
-		/* Write the name and value */
-		lname = strlen(obj_mods[i]);
-		lval = strnfmt(val, sizeof(val), "[%d]", values[i]);
-		if (pointer) {
-			if (3 + lname + lval < sizeof(buf) - pointer) {
-				(void)memcpy(buf + pointer, " | ", 3);
-				pointer += 3;
-				(void)memcpy(buf + pointer, obj_mods[i], lname);
-				pointer += lname;
-				(void)memcpy(buf + pointer, val, lval);
-				pointer += lval;
-			} else {
-				buf[pointer] = '\0';
-				file_putf(fff, "%s%s | %s%s\n", intro_text, buf,
-					obj_mods[i], val);
-				pointer = 0;
-			}
-		} else if (lname + lval < sizeof(buf)) {
-			(void)memcpy(buf, obj_mods[i], lname);
-			pointer = lname;
-			(void)memcpy(buf + pointer, val, lval);
-			pointer += lval;
-		} else {
-			file_putf(fff, "%s%s%s\n", intro_text, obj_mods[i],
-				val);
-		}
-
-		/* Move to a new line if this one is long enough */
-		if (pointer >= 60) {
-			buf[pointer] = '\0';
-			file_putf(fff, "%s%s\n", intro_text, buf);
-			pointer = 0;
-		}
-	}
-
-	/* Print remaining values if any */
-	if (pointer) {
-		buf[pointer] = '\0';
-		file_putf(fff, "%s%s\n", intro_text, buf);
-	}
-}
-
-/**
- * Write value lines for a set of resistances.
- */
-void write_elements(ang_file *fff, const struct element_info *el_info)
-{
-	const char *intro_text = "values:";
-	size_t i;
-	char buf[240];
-	int pointer = 0;
-
-	static const char *element_names[] = {
-		#define ELEM(a) #a,
-		#include "list-elements.h"
-		#undef ELEM
-		NULL
-	};
-
-	/* Write value list */
-	for (i = 0; i < ELEM_MAX; i++) {
-		char val[16];
-		size_t lname, lval;
-
-		/* If no value, don't write */
-		if (el_info[i].res_level == 0) continue;
-
-		/* Write the name and value */
-		lname = strlen(element_names[i]);
-		lval = strnfmt(val, sizeof(val), "[%d]", el_info[i].res_level);
-		if (pointer) {
-			if (7 + lname + lval < sizeof(buf) - pointer) {
-				(void)memcpy(buf + pointer, " | RES_", 7);
-				pointer += 7;
-				(void)memcpy(buf + pointer, element_names[i],
-					lname);
-				pointer += lname;
-				(void)memcpy(buf + pointer, val, lval);
-				pointer += lval;
-			} else {
-				buf[pointer] = '\0';
-				file_putf(fff, "%s%s | RES_%s%s\n", intro_text,
-					buf, element_names[i], val);
-				pointer = 0;
-			}
-		} else if (4 + lname + lval < sizeof(buf)) {
-			(void)memcpy(buf, "RES_", 4);
-			pointer = 4;
-			(void)memcpy(buf + pointer, element_names[i], lname);
-			pointer += lname;
-			(void)memcpy(buf + pointer, val, lval);
-			pointer += lval;
-		} else {
-			file_putf(fff, "%sRES_%s%s\n", intro_text,
-				element_names[i], val);
-		}
-
-		/* Move to a new line if this one is long enough */
-		if (pointer >= 60) {
-			buf[pointer] = '\0';
-			file_putf(fff, "%s%s\n", intro_text, buf);
-			pointer = 0;
-		}
-	}
-
-	/* Print remaining values if any */
-	if (pointer) {
-		buf[pointer] = '\0';
-		file_putf(fff, "%s%s\n", intro_text, buf);
-	}
-}
-
-/**
  * Set the prefix to use for the current user when archiving files.
  * \param pfx Is the new prefix to use.  May be NULL which is treated
  * like an empty string.
@@ -697,22 +554,8 @@ void file_archive(const char *fname, const char *append)
 }
 
 /**
- * Check if an archived randart file for the current seed exists
- */
-bool randart_file_exists(void)
-{
-	char path[1024];
-
-	/* Get the randart filename and path */
-	path_build(path, sizeof(path), ANGBAND_DIR_ARCHIVE,
-			   format("%srandart_%08lx.txt", (archive_user_pfx) ?
-					archive_user_pfx : "",
-					(unsigned long)seed_randart));
-	return file_exists(path);
-}
-
-/**
- * Prepare the randart file for the current seed to be loaded
+ * Prepare the randart file for the current seed to be loaded; used only to
+ * load older savefiles, which keep smithed artifacts in that file
  */
 void activate_randart_file(void)
 {
@@ -731,32 +574,12 @@ void activate_randart_file(void)
 }
 
 /**
- * Move the randart file to the archive directory
+ * Move the randart file to the archive directory; used only to load older
+ * savefiles
  */
 void deactivate_randart_file(void)
 {
 	char buf[10];
 	strnfmt(buf, 9, "%08lx", (unsigned long)seed_randart);
 	file_archive("randart", buf);
-}
-
-void write_self_made_artefacts(void)
-{
-	ang_file *log_file;
-	char fname[1024];
-
-	/* Open the file, write a header */
-	path_build(fname, sizeof(fname), ANGBAND_DIR_USER, "randart.txt");
-	log_file = file_open(fname, MODE_WRITE, FTYPE_TEXT);
-	file_putf(log_file,
-			  "# Artifact file for self-made artifacts with label %08x\n\n\n",
-			  seed_randart);
-
-	/* Write the data */
-	write_self_made_artefact_entries(log_file);
-
-	/* Close the file */
-	if (!file_close(log_file)) {
-		quit_fmt("Error - can't close %s.", fname);
-	}
 }

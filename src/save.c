@@ -644,9 +644,6 @@ void wr_ignore(void)
 
 void wr_misc(void)
 {
-	/* Random artifact seed */
-	wr_u32b(seed_randart);
-
 	/* Write the "object seeds" */
 	wr_u32b(seed_flavor);
 
@@ -658,6 +655,90 @@ void wr_misc(void)
 
 	/* Current turn */
 	wr_s32b(turn);
+}
+
+
+/**
+ * Write the artifacts the player has smithed, in a_info order
+ */
+void wr_randarts(void)
+{
+	int i;
+	size_t j;
+	uint16_t count = player->self_made_arts;
+
+	wr_u16b(count);
+	wr_byte(OF_SIZE);
+	wr_byte(OBJ_MOD_MAX);
+	wr_byte(ELEM_MAX);
+	wr_byte(z_info->brand_max);
+	wr_byte(z_info->slay_max);
+
+	for (i = z_info->a_max - count; i < z_info->a_max; i++) {
+		const struct artifact *art = &a_info[i];
+		struct object_kind *kind = lookup_kind(art->tval, art->sval);
+		char name[1024];
+		struct ability *ability;
+
+		wr_string(art->name);
+		wr_string(art->text ? art->text : "");
+
+		wr_string(tval_find_name(art->tval));
+		obj_desc_name_format(name, sizeof name, 0, kind->name, 0, false);
+		wr_string(name);
+
+		wr_s16b(art->pval);
+		wr_byte(art->level);
+		wr_byte(art->rarity);
+		wr_s32b(art->weight);
+		wr_s32b(art->cost);
+
+		wr_s16b(art->att);
+		wr_byte(art->dd);
+		wr_byte(art->ds);
+		wr_s16b(art->evn);
+		wr_byte(art->pd);
+		wr_byte(art->ps);
+
+		for (j = 0; j < OF_SIZE; j++)
+			wr_byte(art->flags[j]);
+
+		for (j = 0; j < OBJ_MOD_MAX; j++) {
+			wr_s16b(art->modifiers[j]);
+		}
+
+		for (j = 0; j < ELEM_MAX; j++) {
+			wr_s16b(art->el_info[j].res_level);
+			wr_byte(art->el_info[j].flags);
+		}
+
+		if (art->brands) {
+			wr_byte(1);
+			for (j = 0; j < z_info->brand_max; j++) {
+				wr_byte(art->brands[j] ? 1 : 0);
+			}
+		} else {
+			wr_byte(0);
+		}
+
+		if (art->slays) {
+			wr_byte(1);
+			for (j = 0; j < z_info->slay_max; j++) {
+				wr_byte(art->slays[j] ? 1 : 0);
+			}
+		} else {
+			wr_byte(0);
+		}
+
+		for (ability = art->abilities; ability; ability = ability->next) {
+			wr_string(ability->name);
+			wr_byte(ability->skill);
+		}
+		wr_string("end");
+
+		wr_byte(art->d_attr);
+		wr_byte(art->category);
+	}
 }
 
 

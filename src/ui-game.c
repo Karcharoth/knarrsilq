@@ -1126,12 +1126,6 @@ void close_game(bool prompt_failed_save)
 	/* Increase "icky" depth */
 	screen_save_depth++;
 
-	/* Deal with the randarts file */
-	if (player->self_made_arts > 0) {
-		write_self_made_artefacts();
-		deactivate_randart_file();
-	}
-
 	/* Handle death or life */
 	if (!in_tutorial()) {
 		if (player->is_dead) {

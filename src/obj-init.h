@@ -37,4 +37,6 @@ extern struct file_parser artifact_parser;
 extern struct file_parser randart_parser;
 extern struct file_parser object_property_parser;
 
+void remove_self_made_artifacts(void);
+
 #endif /* OBJECT_INIT_H_ */

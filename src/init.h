@@ -31,6 +31,7 @@ struct angband_constants
 	uint16_t k_max;		/**< Maximum number of object base kinds */
 	uint16_t drop_max;	/**< Maximum number of object drop types */
 	uint16_t a_max;		/**< Maximum number of artifact kinds */
+	uint16_t a_file_max;	/**< Artifact kinds read from artefact.txt */
 	uint16_t e_max;		/**< Maximum number of ego-item kinds */
 	uint16_t r_max;		/**< Maximum number of monster races */
 	uint16_t pain_max;	/**< Maximum number of monster pain message sets */

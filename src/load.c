@@ -1146,6 +1146,31 @@ int rd_ignore(void)
 int rd_misc(void)
 {
 	uint8_t tmp8u;
+
+	/* Read the flavors seed */
+	rd_u32b(&seed_flavor);
+	flavor_init();
+
+	/* Special stuff */
+	rd_u16b(&player->noscore);
+
+	/* Read "death" */
+	rd_byte(&tmp8u);
+	player->is_dead = tmp8u;
+
+	/* Current turn */
+	rd_s32b(&turn);
+
+	return 0;
+}
+
+/**
+ * Read the misc block of older savefiles, whose smithed artifacts are kept
+ * in an archived randart file rather than in the savefile
+ */
+int rd_misc_1(void)
+{
+	uint8_t tmp8u;
 	
 	/* Read the randart seed */
 	rd_u32b(&seed_randart);
@@ -1169,6 +1194,167 @@ int rd_misc(void)
 		activate_randart_file();
 		run_parser(&randart_parser);
 		deactivate_randart_file();
+	}
+
+	return 0;
+}
+
+/**
+ * Read the artifacts the player has smithed and append them to a_info
+ */
+int rd_randarts(void)
+{
+	uint16_t count;
+	uint8_t art_of_size, art_mod_max, art_elem_max, art_brand_max;
+	uint8_t art_slay_max, tmp8u;
+	int old_max = z_info->a_max, new_max, aidx;
+	size_t j;
+
+	rd_u16b(&count);
+	if (count != player->self_made_arts) {
+		note(format("Expected %u artifacts; got %u.",
+			player->self_made_arts, count));
+		return -1;
+	}
+
+	rd_byte(&art_of_size);
+	rd_byte(&art_mod_max);
+	rd_byte(&art_elem_max);
+	rd_byte(&art_brand_max);
+	rd_byte(&art_slay_max);
+	if (art_of_size > OF_SIZE) {
+		note(format("Too many (%u) object flags!", art_of_size));
+		return -1;
+	}
+	if (art_mod_max > OBJ_MOD_MAX) {
+		note(format("Too many (%u) object modifiers allowed!",
+			art_mod_max));
+		return -1;
+	}
+	if (art_elem_max > ELEM_MAX) {
+		note(format("Too many (%u) elements allowed!", art_elem_max));
+		return -1;
+	}
+	if (art_brand_max > z_info->brand_max) {
+		note(format("Too many (%u) brands allowed!", art_brand_max));
+		return -1;
+	}
+	if (art_slay_max > z_info->slay_max) {
+		note(format("Too many (%u) slays allowed!", art_slay_max));
+		return -1;
+	}
+
+	if (!count) return 0;
+
+	/* Skip using an artifact index of zero */
+	new_max = old_max + count + ((old_max) ? 0 : 1);
+	if (new_max > 65535) {
+		note(format("Too many (%u) artifacts!", (unsigned)new_max));
+		return -1;
+	}
+	a_info = mem_realloc(a_info, new_max * sizeof(*a_info));
+	aup_info = mem_realloc(aup_info, new_max * sizeof(*aup_info));
+	if (!old_max) {
+		memset(&a_info[0], 0, sizeof(a_info[0]));
+		memset(&aup_info[0], 0, sizeof(aup_info[0]));
+	}
+
+	for (aidx = new_max - count; aidx < new_max; aidx++) {
+		struct artifact *art = &a_info[aidx];
+		struct ability **tail = &art->abilities;
+		char buf[1024];
+		int16_t tmp16s;
+		int32_t tmp32s;
+
+		memset(art, 0, sizeof(*art));
+		memset(&aup_info[aidx], 0, sizeof(aup_info[aidx]));
+		art->aidx = aidx;
+		aup_info[aidx].aidx = aidx;
+
+		/* Count the record now so that cleanup frees what is read */
+		z_info->a_max = aidx + 1;
+
+		rd_string(buf, sizeof(buf));
+		art->name = string_make(buf);
+		rd_string(buf, sizeof(buf));
+		if (buf[0]) art->text = string_make(buf);
+
+		rd_string(buf, sizeof(buf));
+		art->tval = tval_find_idx(buf);
+		rd_string(buf, sizeof(buf));
+		art->sval = lookup_sval(art->tval, buf);
+		if (!lookup_kind(art->tval, art->sval)) {
+			note(format("Couldn't find artifact %s!", art->name));
+			return -1;
+		}
+
+		rd_s16b(&tmp16s);
+		art->pval = tmp16s;
+		rd_byte(&art->level);
+		rd_byte(&art->rarity);
+		rd_s32b(&tmp32s);
+		art->weight = tmp32s;
+		rd_s32b(&tmp32s);
+		art->cost = tmp32s;
+
+		rd_s16b(&art->att);
+		rd_byte(&art->dd);
+		rd_byte(&art->ds);
+		rd_s16b(&art->evn);
+		rd_byte(&art->pd);
+		rd_byte(&art->ps);
+
+		for (j = 0; j < art_of_size; j++)
+			rd_byte(&art->flags[j]);
+
+		for (j = 0; j < art_mod_max; j++) {
+			rd_s16b(&tmp16s);
+			art->modifiers[j] = tmp16s;
+		}
+
+		for (j = 0; j < art_elem_max; j++) {
+			rd_s16b(&art->el_info[j].res_level);
+			rd_byte(&art->el_info[j].flags);
+		}
+
+		rd_byte(&tmp8u);
+		if (tmp8u) {
+			art->brands = mem_zalloc(z_info->brand_max * sizeof(bool));
+			for (j = 0; j < art_brand_max; j++) {
+				rd_byte(&tmp8u);
+				art->brands[j] = tmp8u ? true : false;
+			}
+		}
+
+		rd_byte(&tmp8u);
+		if (tmp8u) {
+			art->slays = mem_zalloc(z_info->slay_max * sizeof(bool));
+			for (j = 0; j < art_slay_max; j++) {
+				rd_byte(&tmp8u);
+				art->slays[j] = tmp8u ? true : false;
+			}
+		}
+
+		/* Abilities, kept in their saved order */
+		while (true) {
+			struct ability *ability;
+			rd_string(buf, sizeof(buf));
+			if (streq(buf, "end")) break;
+			rd_byte(&tmp8u);
+			ability = lookup_ability(tmp8u, buf);
+			if (ability == NULL)  {
+				note(format("Ability not found (%s).", buf));
+				return -1;
+			}
+			*tail = mem_zalloc(sizeof(**tail));
+			memcpy(*tail, ability, sizeof(**tail));
+			(*tail)->next = NULL;
+			tail = &(*tail)->next;
+		}
+
+		rd_byte(&art->d_attr);
+		rd_byte(&tmp8u);
+		art->category = tmp8u;
 	}
 
 	return 0;

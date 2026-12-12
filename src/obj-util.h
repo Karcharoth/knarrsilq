@@ -81,6 +81,5 @@ bool is_artifact_everseen(const struct artifact *art);
 void mark_artifact_created(const struct artifact *art, bool created);
 void mark_artifact_seen(const struct artifact *art, bool seen);
 void mark_artifact_everseen(const struct artifact *art, bool seen);
-void write_self_made_artefact_entries(ang_file *fff);
 
 #endif /* OBJECT_UTIL_H */

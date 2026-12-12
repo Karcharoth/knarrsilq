@@ -12,6 +12,12 @@
 #include "generate.h"
 #include "init.h"
 #include "mon-make.h"
+#include "obj-gear.h"
+#include "obj-init.h"
+#include "obj-make.h"
+#include "obj-pile.h"
+#include "obj-smith.h"
+#include "player-abilities.h"
 #include "savefile.h"
 #include "player.h"
 #include "player-birth.h"
@@ -79,6 +85,7 @@ int setup_tests(void **state) {
 
 int teardown_tests(void *state) {
 	file_delete("Test1");
+	file_delete("Test2");
 	wipe_mon_list(cave, player);
 	cleanup_angband();
 	return 0;
@@ -207,6 +214,101 @@ static int test_drop_eat(void *state) {
 	ok;
 }
 
+/* Smithed artifacts are kept in the savefile and dropped at a new birth */
+static int test_smithed_save(void *state) {
+	struct artifact tmpl;
+	struct object *obj, *found = NULL;
+	struct object_kind *kind;
+	const struct artifact *art;
+	int aidx, file_max = z_info->a_file_max;
+
+	notnull(player->gear);
+	kind = player->gear->kind;
+
+	/* Append a record as smithing does */
+	memset(&tmpl, 0, sizeof(tmpl));
+	tmpl.name = (char *) "of Testing";
+	tmpl.tval = kind->tval;
+	tmpl.sval = kind->sval;
+	tmpl.pval = 2;
+	tmpl.att = 3;
+	tmpl.dd = 2;
+	tmpl.ds = 5;
+	tmpl.weight = 70;
+	tmpl.cost = 1234;
+	tmpl.level = 10;
+	tmpl.rarity = 1;
+	tmpl.category = ARTIFACT_SELF_MADE;
+	tmpl.modifiers[0] = 1;
+	tmpl.el_info[ELEM_FIRE].res_level = 1;
+	of_on(tmpl.flags, OF_FREE_ACT);
+	tmpl.slays = mem_zalloc(z_info->slay_max * sizeof(bool));
+	tmpl.slays[1] = true;
+	add_ability(&tmpl.abilities, abilities);
+	aidx = z_info->a_max;
+	z_info->a_max = aidx + 1;
+	a_info = mem_realloc(a_info, z_info->a_max * sizeof(*a_info));
+	aup_info = mem_realloc(aup_info, z_info->a_max * sizeof(*aup_info));
+	memset(&a_info[aidx], 0, sizeof(a_info[aidx]));
+	artefact_copy(&a_info[aidx], &tmpl);
+	a_info[aidx].name = string_make(tmpl.name);
+	a_info[aidx].aidx = aidx;
+	aup_info[aidx].aidx = aidx;
+	aup_info[aidx].created = true;
+	mem_free(tmpl.slays);
+	release_ability_list(tmpl.abilities);
+	player->self_made_arts++;
+
+	obj = object_new();
+	object_prep(obj, kind, 0, MINIMISE);
+	obj->artifact = &a_info[aidx];
+	inven_carry(player, obj, false, false);
+
+	eq(savefile_save("Test2"), true);
+	reset_before_load();
+	eq(z_info->a_max, file_max);
+	eq(savefile_load("Test2", false), true);
+
+	/* The record is back, identical */
+	eq(z_info->a_max, file_max + 1);
+	eq(player->self_made_arts, 1);
+	art = &a_info[file_max];
+	require(streq(art->name, "of Testing"));
+	eq(art->aidx, file_max);
+	eq(art->tval, kind->tval);
+	eq(art->sval, kind->sval);
+	eq(art->pval, 2);
+	eq(art->att, 3);
+	eq(art->dd, 2);
+	eq(art->ds, 5);
+	eq(art->weight, 70);
+	eq(art->cost, 1234);
+	eq(art->level, 10);
+	eq(art->category, ARTIFACT_SELF_MADE);
+	eq(art->modifiers[0], 1);
+	eq(art->el_info[ELEM_FIRE].res_level, 1);
+	require(of_has(art->flags, OF_FREE_ACT));
+	notnull(art->slays);
+	require(art->slays[1]);
+	null(art->brands);
+	notnull(art->abilities);
+	require(streq(art->abilities->name, abilities->name));
+	null(art->abilities->next);
+	require(aup_info[file_max].created);
+	for (obj = player->gear; obj; obj = obj->next) {
+		if (obj->artifact == art) found = obj;
+	}
+	notnull(found);
+
+	/* Random generation never chooses it */
+	eq(z_info->a_file_max, file_max);
+
+	/* A new character starts without it */
+	player_init(player);
+	eq(z_info->a_max, file_max);
+	ok;
+}
+
 const char *suite_name = "game/basic";
 struct test tests[] = {
 	{ "newgame", test_newgame },
@@ -214,5 +316,6 @@ struct test tests[] = {
 	{ "step", test_step },
 	{ "droppickup", test_drop_pickup },
 	{ "dropeat", test_drop_eat },
+	{ "smithedsave", test_smithed_save },
 	{ NULL, NULL }
 };

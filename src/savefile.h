@@ -100,6 +100,8 @@ int rd_player_4(void);
 int rd_player_5(void);
 int rd_ignore(void);
 int rd_misc(void);
+int rd_misc_1(void);
+int rd_randarts(void);
 int rd_gear(void);
 int rd_dungeon(void);
 int rd_objects(void);

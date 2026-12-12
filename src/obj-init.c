@@ -30,6 +30,7 @@
 #include "init.h"
 #include "mon-util.h"
 #include "obj-ignore.h"
+#include "obj-init.h"
 #include "obj-list.h"
 #include "obj-make.h"
 #include "obj-pile.h"
@@ -2683,6 +2684,7 @@ static errr finish_parse_artifact(struct parser *p) {
 		aup_info[aidx].aidx = aidx;
 	}
 	z_info->a_max += 1;
+	z_info->a_file_max = z_info->a_max;
 
 	/* Now we're done with object kinds, deal with object-like things */
 	none = tval_find_idx("none");
@@ -2691,26 +2693,45 @@ static errr finish_parse_artifact(struct parser *p) {
 	return 0;
 }
 
+static void cleanup_artifact_record(struct artifact *art)
+{
+	struct artifact_pval_text *t = art->pval_texts;
+	while (t) {
+		struct artifact_pval_text *next = t->next;
+		string_free(t->text);
+		mem_free(t);
+		t = next;
+	}
+	string_free(art->name);
+	string_free(art->text);
+	mem_free(art->brands);
+	mem_free(art->slays);
+	release_ability_list(art->abilities);
+}
+
 static void cleanup_artifact(void)
 {
 	int idx;
 	for (idx = 0; idx < z_info->a_max; idx++) {
-		struct artifact *art = &a_info[idx];
-		struct artifact_pval_text *t = art->pval_texts;
-		while (t) {
-			struct artifact_pval_text *next = t->next;
-			string_free(t->text);
-			mem_free(t);
-			t = next;
-		}
-		string_free(art->name);
-		string_free(art->text);
-		mem_free(art->brands);
-		mem_free(art->slays);
-		release_ability_list(art->abilities);
+		cleanup_artifact_record(&a_info[idx]);
 	}
 	mem_free(a_info);
 	mem_free(aup_info);
+}
+
+/**
+ * Remove smithed artifacts, leaving only those read from artefact.txt; no
+ * object may still point at the removed records
+ */
+void remove_self_made_artifacts(void)
+{
+	int idx;
+	for (idx = z_info->a_file_max; idx < z_info->a_max; idx++) {
+		cleanup_artifact_record(&a_info[idx]);
+		memset(&a_info[idx], 0, sizeof(a_info[idx]));
+		memset(&aup_info[idx], 0, sizeof(aup_info[idx]));
+	}
+	z_info->a_max = z_info->a_file_max;
 }
 
 struct file_parser artifact_parser = {
@@ -2723,7 +2744,7 @@ struct file_parser artifact_parser = {
 
 /**
  * ------------------------------------------------------------------------
- * Initialize self-made artifacts
+ * Initialize self-made artifacts from the randart file of an older savefile
  * This mostly uses the artifact functions
  * ------------------------------------------------------------------------ */
 static errr run_parse_randart(struct parser *p) {

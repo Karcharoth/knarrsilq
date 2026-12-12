@@ -707,15 +707,6 @@ void write_character_dump(ang_file *fff)
 		file_putf(fff, "\n");
 	}
 
-	/*
-	 * Display the randart seed, if applicable.  Use the same format as is
-	 * used when constructing the randart file name.
-	 */
-	if (player->self_made_arts) {
-		file_putf(fff, "  [Artefact label]\n\n");
-		file_putf(fff, "%08lx\n\n", (unsigned long)seed_randart);
-	}
-
 	/* Display a "score" */
 	build_score(&score, player, player->died_from, NULL);
 	file_putf(fff, "  ['Score' %.9d]\n\n", score_points(&score));

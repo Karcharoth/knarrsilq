@@ -311,6 +311,9 @@ void player_init(struct player *p)
 
 	player_cleanup_members(p);
 
+	/* A new character inherits no smithed artifacts */
+	if (z_info && a_info) remove_self_made_artifacts();
+
 	/* Wipe the player */
 	memset(p, 0, sizeof(struct player));
 
@@ -914,9 +917,6 @@ void do_cmd_accept_character(struct command *cmd)
 	/* Record final starting stats and skills */
 	finalise_stats(player);
 	finalise_skills();
-
-	/* This is actually just a label for the file of self-made artefacts */
-	seed_randart = randint0(0x10000000);
 
 	/* Seed for flavors */
 	seed_flavor = randint0(0x10000000);

@@ -655,7 +655,7 @@ static struct object *make_artifact_special(int level)
 	if (too_many_artefacts()) return NULL;
 
 	/* Check the special artifacts */
-	for (i = 0; i < z_info->a_max; ++i) {
+	for (i = 0; i < z_info->a_file_max; ++i) {
 		const struct artifact *art = &a_info[i];
 		struct object_kind *kind = lookup_kind(art->tval, art->sval);
 
@@ -742,7 +742,7 @@ static bool make_artifact(struct object *obj, int lev)
 	if (too_many_artefacts()) return false;
 
 	/* Check the artifact list (skip the "specials") */
-	for (i = 0; !obj->artifact && i < z_info->a_max; i++) {
+	for (i = 0; !obj->artifact && i < z_info->a_file_max; i++) {
 		const struct artifact *art = &a_info[i];
 		struct object_kind *kind = lookup_kind(art->tval, art->sval);
 
