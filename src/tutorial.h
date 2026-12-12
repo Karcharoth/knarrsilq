@@ -18,7 +18,7 @@ bool in_tutorial(void);
 void tutorial_prepare_section(const char *name, struct player *p);
 void tutorial_leave_section(struct player *p);
 const char *tutorial_get_next_section(const struct player *p);
-textblock *tutorial_expand_message(int pval);
+textblock *tutorial_expand_message(int pval, bool heading);
 void tutorial_textblock_show(textblock *tb, const char *header);
 void tutorial_display_death_note(const struct player *p);
 

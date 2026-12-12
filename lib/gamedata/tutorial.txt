@@ -642,40 +642,43 @@ archetype:Laurilfea
 name:Laurilfea
 race:Noldor
 house:Finarfin
-experience:1000
+history:You are one of several children of a smith from the house of Finarfin. 
+history:You have light grey eyes, straight golden hair, and a fair complexion. 
+experience:2000
 stats: STR[2] | DEX[3] | CON[2] | GRA[1]
-skills: MELEE[4] | ARCHERY[4] | EVASION[4] | STEALTH[4] | SMITHING[5] | SONG[6]
-abilities: SMITHING[Armoursmith] | SMITHING[Enchantment]
+skills: MELEE[5] | ARCHERY[5] | EVASION[5] | STEALTH[5] | SMITHING[5] | SONG[5]
+abilities: SMITHING[Jeweller]
 abilities: SONG[Song of Staunching] | SONG[Song of the Trees]
-flags:DEFAULT
+object:light:Wooden Torch:1:yes
+flags:DEFAULT | PURGE_NORMAL_KIT
 
 note:welcome note
 text:Welcome to Sil. The game is set within a vast dungeon called Angband.
-text: You have journeyed far into the north to reach Angband, and at
-text: great cost have found your way in. You plan to descend 1,000 ft
-text: into the earth, to find the dark enemy Morgoth and to cut a
-text: Silmaril from his crown, so that its light might once again be free.
-text:{paragraphbreak}As with many other Roguelike games, Sil's graphics are
-text: represented by text: you are the {monster:<player>}, the
-text: {feature:door} is a door, the {object:note:tutorial note} is
-text: a note and the {feature:granite wall} are walls. Try moving around with
-text: the keypad or arrow keys to reach the note. (You may need to press
-text: Numlock if your keypad doesn't work).
+text: You have journeyed far into the north to reach Angband, and at great
+text: cost have found your way in. You plan to descend 1,000 ft into the
+text: earth, to find the dark enemy Morgoth and to cut a Silmaril from his
+text: crown, so that its light might once again be free.
+text:{paragraphbreak}As with many other Roguelike games, Sil's graphics are represented by
+text: text: you are represented by the {monster:<player>}, the {feature:door}
+text: is a door, the {object:note:note} is a note, the
+text: blocks are walls. Try moving around with the keypad or arrow keys to
+text: reach the note. (You may need to press Numlock if your keypad doesn't
+text: work).
 
 note:default death note
 text:You have been slain.
-text:{paragraphbreak}A key feature of Sil (and all Roguelike games) is that
-text: you cannot use savepoints: if you die, that's it! It is thus a
-text: challenging game where you need to really *think*.
-text:{paragraphbreak}However, it is a bit frustrating to die before the end of
-text: the tutorial, so we evidently made it a bit too deadly.
-text:{paragraphbreak}Just restart the tutorial and you should be back to where
-text: you were in a couple of minutes. Remember that if combat is not going
-text: your way, you can try to escape and heal, then either come back again
-text: to defeat your adversary or simply ignore it.
+text:{paragraphbreak}A key feature of Sil (and all Roguelike games) is that you cannot use
+text: savepoints: if you die, that's it! It is thus a challenging game where
+text: you need to really *think*.
+text:{paragraphbreak}However, it is a bit frustrating to die before the end of the tutorial,
+text: so we evidently made it a bit too deadly.
+text:{paragraphbreak}Just restart the tutorial and you should be back to where you were in a
+text: couple of minutes. Remember that if combat is not going your way, you
+text: can try to escape and heal, then either come back again to defeat your
+text: adversary, or simply ignore it.
 
 note:advanced death note
-text:Congratulations you have finished the tutorial.
+text:Congratulations: you have finished the tutorial.
 text:{paragraphbreak}You have also just been through a rite of passage: dying.
 text: Remember that a key feature of Sil (and all Roguelike games)
 text: is that you cannot use savepoints: if you die, that's it.
@@ -693,34 +696,34 @@ text: be your top priority.
 
 note:door note
 text:To proceed, you will need to go through that door. To open a door, just
-text: try to move into it. Some doors are locked, in which case you will
-text: need to try multiple times in order to pick the lock. Alternatively,
-text: you could try bashing down the door by holding down Control while you
-text: move into it (or {commanding:Alter a grid} before moving). Some doors
-text: are stuck, in which case bashing them down is the only way past.
+text: try to move into it. Some doors are locked, in which case you will need
+text: to try multiple times in order to pick the lock. Alternatively, you
+text: could try bashing down the door by holding down Control while you move
+text: into it (or {command:Alter a grid} before moving). Some doors are stuck,
+text: in which case bashing them down is the only way past.
+text:{paragraphbreak}(Note: if you have vi keys enabled, Control behaves differently -
+text: {command:Alter a grid} instead.)
 
 note:object note
-text:There are many different types of objects, which are represented
-text: by punctuation symbols. For example the {object:sword:Curved Sword} is
-text: a sword and the {object:soft armor:Leather Armour} is a piece of
-text: armour. To pick them up, walk onto them and {command:Pick up objects}.
-text: To drop an object, {command:Drop an item}.
+text:There are many different types of objects, which are represented by
+text: punctuation symbols. For example the {object:sword:Curved Sword} is a
+text: sword and the {object:soft armor:Leather Armour} is a piece of armour.
+text: To pick them up, walk onto them and {command:Pick up objects}. To drop
+text: an object, {command:Drop an item}.
 
 note:inventory note
-text:Once you have got the items, they will be in your inventory.
-text: Your inventory is displayed in a window to the right of the main map.
-text: If you cannot see this window, you can also view the inventory
-text: by {commanding:Display inventory listing}.
+text:Once you have got the items, they will be in your inventory. Your
+text: inventory is displayed in a window to the right of the main map. If you
+text: cannot see this window, you can also view inventory by
+text: {commanding:Display inventory listing}.
 
 note:equipment note
-text:Now that you can view your inventory, try equipping your
-text: sword and armour. To do this, {command:Wear/wield an item}
-text: to equip an item, followed by the inventory letter of the
-text: item you wish to equip. When you have equipped both sword
-text: and armour, they will disappear from your inventory and
-text: appear in your equipment list (in a window to the right).
-text: You can also {command:Display equipment listing} to view
-text: the equipment list.
+text:Now that you can view your inventory, try equipping your sword and
+text: armour. To do this, {command:Use an item} to use an item, followed by
+text: the inventory letter of the item you wish to use. When you have equipped
+text: both sword and armour, they will disappear from your inventory and
+text: appear in your equipment list (in a window to the right). You can also
+text: {command:Display equipment listing} to view equipment.
 
 note:combat note
 text:You are now ready to try some combat. Creatures in Sil are usually
@@ -731,26 +734,24 @@ text: to attack. However, remember that in Sil death is final.
 text: If things start going badly, you can always retreat.
 
 note:combat manual note
-text:To find out everything else you need to know about combat,
-text: you should read the appropriate pages in the manual
-text: that comes with the game. This is not essential for
-text: your first few games, but will help you explore the
-text: rich tactical combat sytem in Sil.
+text:To find out everything else you need to know about combat, you should
+text: read the appropriate pages in the manual that comes with the game. This
+text: is not essential for your first few games, but will help you explore the
+text: rich tactical combat system in Sil.
 
 note:secret door note
-text:There is no obvious way out of this room, but there might be a
-text: secret door somewhere. {Commanding:Stand still} or {directioning:stay}
-text: waits a single turn and also increases your natural searching
-text: ability. Try walking around the wall of the room and searching
-text: for a secret door. You can also rest until healed by
-text: {commanding:Rest for a while}. That might be useful after that
-text: fight.
+text:There is no obvious way out of this room, but there might be a secret
+text: door somewhere. {Commanding:Stand still} or {directioning:stay} waits a
+text: single turn and also increases your natural searching ability. Try
+text: walking around the wall of the room and searching for a secret door. You
+text: can also rest until healed by {commanding:Rest for a while}. This might
+text: be useful after that fight.
 
 note:bow note
-text:The {object:bow:*} here is a bow, and the {object:arrow:*} is a set
-text: of arrows. Pick them up by {commanding:Pick up objects}, then wield
-text: them both by {commanding:Wear/wield an item}. You can now fire arrows
-text: by {commanding:Fire from quiver 1}. Try this in the next room.
+text:The {object:bow:*} here is a bow, and the {object:arrow:*} is a set of
+text: arrows. Pick them up by {commanding:Pick up objects}, then wield them
+text: both by {commanding:Use an item}. You can now fire arrows by
+text: {commanding:Fire from quiver 1}. Try this in the next room.
 
 note:running note
 text:If you want to move a long distance, hold down Shift while you
@@ -759,44 +760,47 @@ text: continuously until something happens which needs your attention.
 text: It can even run around corners in corridors. Try it.
 
 note:light note
-text:Corridors and some rooms like this one are not lit, forcing you
-text: to rely on your torch or lantern for light. Darkness and light
-text: are major themes in Sil.
+text:Corridors and some rooms like this one are not lit, forcing you to rely
+text: on your torch or lantern for light. Darkness and light is a major theme
+text: in Sil.
 
 note:weapon values note
-text:You have found a shortsword. Note that it is listed as a Shorsword
-text: (+0,1d7) [+1]. The numbers given in round brackets are attack values,
-text: and those in square brackets are defence. This shortsword gives no
-text: bonus to hit, does a single seven sided die of damage and gives a
-text: +1 bonus to evasion. In contrast, your curved sword has -1 to attack,
-text: does two five sided dice of damage and has the same bonus to evasion.
-text:{paragraphbreak}This shortsword is also marked \{special}. This means
-text: that it bears some unknown enchantment. You will have to discover what
-text: that is. For now try wielding it: {command:Wear/wield an item}.
+text:You have found a shortsword. Note that it is listed as a Shortsword (+0,
+text: 1d7) [+1]. The numbers given in round brackets are attack values and
+text: those in square brackets are evasion. This shortsword gives no bonus to
+text: hit, does a single seven sided die of damage, and gives a +1 bonus to
+text: evasion. In contrast, your curved sword has -1 to accuracy and does two
+text: five sided dice of damage, and the same bonus to evasion.
+text:{paragraphbreak}This shortsword is also marked \{special}. This means that it bears some
+text: unknown enchantment. You will have to discover what that is. For now try
+text: wielding it ({command:Use an item}).
 
 note:armor values note
-text:Here is a set of Gauntlets (-1) [+0,1d1]. This means that they
-text: give a penalty of -1 to your attacks, they have no bonus to evasion
-text: and they absorb 1 point of damage (a one sided die worth...).
-text: In contrast, your Leather Armor [-1,1d4] has a -1 penalty to evasion
-text: and absorbs one four sided die of damage. As you can see, armour and
-text: weapons in Sil come with trade-offs between attack (chance of hitting;
-text: damage), and defence (chance of evading hits; damage reduction).
-text: Which pieces of equipment are best will depend on the circumstances.
+text:Here is a set of Gauntlets (-1) [+0, 1d1]. This means that they give a
+text: penalty of -1 to your accuracy, they have no bonus to evasion and they
+text: absorb 1 point of damage (a one sided die worth...). In contrast, your
+text: Leather Armour [-1, 1d4] has a -1 penalty to evasion and absorbs one
+text: four sided die of damage.
+text:{paragraphbreak}As you can see, armour and weapons in Sil come with trade-offs between
+text: attack (chance of hitting; damage), and defence (chance of evading hits;
+text: damage reduction). Which pieces of equipment are best will depend on the
+text: circumstances.
 
 note:Gondolin note
 text:If you were wielding the shortsword, you would have noticed it glow
 text: brightly in the presence of the orc, indicating to the perceptive player
-text: that it bears an enchantment agaist orcs. This means that it does an
+text: that it bears an enchantment against orcs. This means that it does an
 text: extra die of damage against orcs, making its 1d7 into 2d7: a large bonus.
 
 note:trap note
 text:The dungeons of Angband are littered with many traps. Near here is a
 text: caltrop trap which temporarily slows you. Like most traps, it can be
-text: disarmed by holding down Control while attempting to move into it
-text: (or {commanding:Alter a grid} before moving). This also has a chance
-text: of triggering the trap. Since it is not too dangerous, try to disarm
-text: it until you succeed.
+text: disarmed by holding down Control while attempting to move into it (or
+text: {commanding:Alter a grid} before moving). This also has a chance of
+text: triggering the trap. Since it is not too dangerous, try to disarm it
+text: until you succeed.
+text:{paragraphbreak}(Note: if you have vi keys enabled, Control behaves differently -
+text: {command:Alter a grid} instead.)
 
 note:statistics note
 text:Your character has four main statistics: Strength, Dexterity,
@@ -805,17 +809,17 @@ text: the screen. The numbers can be positive or negative, with zero
 text: representing the average for the humans of this age (the Edain).
 
 note:strength note
-text:Your Strength mainly affects the damage you deal. You can get an
-text: extra side on each damage die for each point of Strength. Your
-text: strength is 2, so you do 2d7 damage with the curved sword instead
-text: of 2d5. You only do 1d8 damage with the shortsword though, as you
-text: can get at most 1 extra side for each lb the weapon weighs.
-text: Your abilities with your current weapon/bow/armour are listed on the
-text: left of the screen too. Try switching weapons to see what happens.
+text:Your Strength mainly affects the damage you deal. You can get an extra
+text: side on each damage die for each point of Strength. Your strength is 2,
+text: so you do 2d7 damage with the curved sword instead of 2d5.
+text:{paragraphbreak}You only do 1d8 damage with the shortsword though, as you can get at
+text: most 1 extra side for each lb the weapon weighs. Your abilities with
+text: your current weapon/bow/armour are listed on the left of the screen too.
+text: Try switching weapons to see what happens.
 
 note:constitution note
 text:Your Constitution increases your maximum health. Unlike many other
-text: games, in Sil it is the only thing that affects maximum health.
+text: games, in Sil it is the only thing that affects maximum Health.
 text: To survive the more challenging opponents, you will need to
 text: get better at avoiding their attacks or absorbing the damage with armour.
 
@@ -833,7 +837,7 @@ text: a measure of how long you can keep singing a song of power.
 note:character sheet note
 text:To have a look at your character sheet, {command:Character description}.
 text: This will show all of your Skills and much more. To exit just press
-text: 'Escape' (which exits any menu or screen in Sil).
+text: (Escape) (which exits any menu or screen in Sil).
 
 note:experience note
 text:In Sil, your character gains experience from encountering enemies,
@@ -846,12 +850,12 @@ text:Sometimes you won't know what a character on the screen represents.
 text: To find out, {command:Look around}, which allows you to look at objects.
 
 note:examine note
-text:Sometimes you will have identified an item but still won't know exactly
+text:Sometimes you will have identified an item, but still won't know exactly
 text: what it does. You can find out more by {commanding:Examine an item} to
 text: examine it.
 
 note:help note
-text:Sometimes you will forget which key does what or need a new command.
+text:Sometimes you will forget which key does what, or need a new command.
 text: You can see a list of all the key commands by {commanding:Help}.
 
 note:first part note
@@ -867,22 +871,23 @@ note:staircase note
 text:To use the staircase, {command:Go down staircase} when standing on it.
 
 note:alertness note
-text:Enemies in Sil have three levels of alertness. They can be asleep, unwary
-text: or alert. When they are asleep, they don't move, and their Evasion score
-text: is set to [-5]. When they are unwary, they move around oblivious to you,
-text: and their evasion is halved. Remaining unnoticed can be a great advantage
-text: in Sil. You can try to avoid all enemies, avoid only those you cannot
-text: handle, or kill them in their sleep. It is even possible to play the game
-text: without any combat if you are very careful.
+text:Enemies in Sil have three levels of alertness. They can be asleep,
+text: unwary, or alert. When they are asleep they don't move, and their
+text: Evasion score is set to [-5]. When they are unwary, they move around
+text: oblivious to you and their Evasion is halved.
+text:{paragraphbreak}Remaining unnoticed can be a great advantage in Sil. You can try to
+text: avoid all enemies, avoid only those you cannot handle, or kill them in
+text: their sleep. It is even possible to play the game without any combat if
+text: you are very careful.
 
 note:stealth note
-text:Your chance to remain unseen is primarily affected by your Stealth skill.
-text: Enemies get a penalty to notice you based on how far away they are, with
-text: closed doors counting as five squares.{paragraphbreak}
-text:If you are within sight of an unwary enemy, it receives a bonus
-text: to notice you, and this effect is increased for each floor square around
-text: you. It thus pays to remain out of sight and behind closed doors, or
-text: (if you must be in sight) to hide near the walls and corners of rooms.
+text:Your chance to remain unseen is primarily affected by your Stealth
+text: skill. Enemies get a penalty to notice you based on how far away they
+text: are, with closed doors counting as five squares.
+text:{paragraphbreak}If you are within sight of an unwary enemy, it receives a bonus to
+text: notice you, and this effect is increased for each floor square around
+text: you. It thus pays to remain out of sight and behind closed doors, or (if
+text: you must be in sight), to hide near the walls and corners of rooms.
 text: Finally, there is a penalty for making loud noises, such as being
 text: involved in combat.
 
@@ -890,30 +895,29 @@ note:stealth mode note
 text:If it is critical to avoid attracting attention, you get a bonus for
 text: staying still, or for moving slowly (Stealth mode). To switch this on
 text: or off, {command:Toggle stealth mode}. Using Stealth mode and sticking
-text: to the walls, see if you can evade thse Orc soldiers. If not, don't
+text: to the walls, see if you can evade these Orc soldiers. If not, don't
 text: despair -- stealth is not always easy.
 
 note:diagonal note
-text:It looks like there has been a cave-in here. To get through
-text: you will need to move diagonally. This is easy with a keypad, but harder
-text: on a laptop. To move diagonally, use the 1 3 7 9 keys at the top of the
+text:It looks like there has been a cave-in here. To get through you will
+text: need to move diagonally. This is easy with a keypad, but harder on a
+text: laptop. To move diagonally, use the 1 3 7 9 keys at the top of the
 text: keyboard. This can be a little tricky to learn, but it is often
 text: convenient and sometimes essential. If you are very familiar with the
-text: hjkl movement keys there is an option to use them instead in the options
-text: menu ({command:Interact with options} to open that).
+text: hjkl movement keys, there is an option to use them instead in the
+text: options menu ({command:Interact with options} to open that).
 
 note:digging note
-text:The corridor ahead is completely blocked, but there is a shovel here.
-text: If you are carrying a shovel, you can press Control (or
-text: {command:Alter a grid}) before moving into the blocked area to tunnel
-text: through it. Deeper down you might find mattocks which can dig through
-text: quartz veins and even some ways to dig through granite. It is strongly
-text: recommended that you carry some means of digging when you venture down
-text: into the depths, or you could become trapped.
+text:The corridor ahead is completely blocked, but there is a shovel here. If
+text: you are carrying a shovel, you can use Control (or {command:Alter a
+text: grid}) to tunnel through the rubble. Deeper down you might find mattocks
+text: which can dig through quartz veins, and even some ways to dig through
+text: granite. It is strongly recommended that you carry some means of digging
+text: when you venture down into the depths, or you could become trapped.
 
 note:singing note
 text:Some characters learn to sing songs of power, which can
-text: have great effect upon you, your enemies or even your environment.
+text: have great effect upon you, your enemies, or even your environment.
 text: Your character knows two songs: the Song of Staunching, which stops
 text: you from bleeding and increases the speed at which you heal, and
 text: the Song of the Trees, which increases your light radius. Behind this
@@ -921,41 +925,36 @@ text: door you will find use for both of them. {Command:Change song} to begin
 text: or end singing.
 
 note:smithing note
-text:Some characters master Smithing and create enchanted items.
-text: To do so requires you to find a forge and when standing in it,
-text: to {command:Smith an item}. Your character knows how to forge armour
-text: and how to enchant it. Find the forge through this door and
-text: create a set of boots of speed. As with most enchantments, you
-text: have to lend a piece of yourself to make these, in this case the
-text: price is 500 experience points.
+text:Some characters master Smithing and create enchanted items. To do so
+text: requires you to find a forge and when standing in it, to {command:Smith
+text: an item}. Your character knows how to make magical jewellery. Find the
+text: forge through this door and create a Ring of Frost. This will help
+text: protect you from enemies that have fiery attacks.
 
 note:post singing and smithing note
 text:When you have learnt about Song and Smithing, go through this door.
 
 note:abilities note
-text:Each of the eight skills has a set of special Abilities tied to it.
-text: Each type of song is an Ability for the Song skill. Armour Smithing
-text: and Enchantment are Abilities for the Smithing skill. The boots of
-text: quickness you made grant an Ability called Sprinting, linked to the
-text: Evasion skill. They make you move more quickly if you spend several
-text: turns moving in roughly the same direction.
+text:Each of the eight skills has a set of special Abilities tied to it. Each
+text: type of song is an Ability for the Song skill. Jewellery is an Ability
+text: for the Smithing skill.
 
 note:using experience note
 text:To look through the available Abilities, {command:Abilities list}. You
 text: will see that each one has a required number of points in that Skill and
 text: possibly some pre-requisite Abilities. Typically the first ability
-text: in a skill costs 500 experience, then 1000, 1500, etc. You will have to
+text: in a skill costs 500 experience, then 1000, 1500 etc. You will have to
 text: find the right balance between spending experience on Skill points
 text: and on abilities. Now might be a good time to spend any experience
 text: you have on Skills or Abilities.
 
 note:final note
-text:That's it. You know enough about Sil to really get started.
+text:That's it. You now know enough about Sil to really get started.
 text: If you need to know any more, then have a look through the manual.
 text: Through here lies your final challenge, and one that will
 text: almost certainly mean your demise. See if you can make it past the
 text: challenge and reach the staircase, using it by
-text: {commanding:Go up staircase}.
+text: {commanding:Go down staircase}.
 
 note:easy exit note
 text:You have finished the first half of the tutorial and are ready to
@@ -965,7 +964,7 @@ text: Just start with the default Race and House, then invest most of your
 text: starting experience in Melee and Evasion. Once the game begins,
 text: finding some weapons and armour should be your top priority.
 text:{paragraphbreak}Remember that a key feature of Sil (and all Roguelike
-text: games is that you cannot use savepoints: if you die, that's it.
+text: games) is that you cannot use savepoints: if you die, that's it.
 text: It is thus a challenging game where you need to really *think*.
 text: You will die many times. When you do: reflect on what to learn
 text: from that death, see if you set a high score, then think about
@@ -980,7 +979,7 @@ text: Just start with the default Race and House, then invest most of your
 text: starting experience in Melee and Evasion. Once the game begins,
 text: finding some weapons and armour should be your top priority.
 text:{paragraphbreak}Remember that a key feature of Sil (and all Roguelike
-text: games is that you cannot use savepoints: if you die, that's it.
+text: games) is that you cannot use savepoints: if you die, that's it.
 text: It is thus a challenging game where you need to really *think*.
 text: You will die many times. When you do: reflect on what to learn
 text: from that death, see if you set a high score, then think about
@@ -989,6 +988,7 @@ text: all the things you want to do differently with the next character...
 trigger:final showdown trigger
 condition:{true}
 death-note:advanced death note
+
 
 section:start
 rows:30
@@ -1018,7 +1018,7 @@ place-note:N(17,18):combat manual note
 place-note:N(15,17):look note
 place-note:N(15,19):examine note
 place-note:N(13,18):help note
-place-note:N(3,21):first part note
+place-note:N(3,20):first part note
 place-note:N(8,22):staircase note
 place-note:N(1,16):alertness note
 place-note:N(3,15):stealth note
@@ -1044,93 +1044,124 @@ place-object:O(18,1):digger:Shovel:1
 place-object:O(34,13):potion:Quickness:1
 place-complex-object:O(51,8):mail:Mail Corslet:1:of Protection:NONE:NONE[0]
 place-object:O(52,8):potion:Dexterity:1
-place-complex-object:O(50,9):crown:Crown:1:of Defiance:NONE:NONE[0]
+place-complex-object:O(50,9):crown:Crown:1:of Defiance:NONE:WILL[1]
 place-object:O(51,9):ring:Cowardice:1
 place-object:O(52,9):amulet:Last Chances:1
 place-complex-object:O(51,10):arrow:Arrow:48:(Poisoned):NONE:NONE[0]
+place-artifact:O(43,13):'Aeglos'
 gate:G(9,22):EXIT:down staircase:easy exit note
-gate:G(54,8):EXIT:up staircase:hard exit note
+gate:G(54,8):EXIT:down shaft:hard exit note
 forge:f:1:NORMAL
 place-trigger:T:final showdown trigger
-monster:M(28,24):Tanglethorn:ALERT:secret door note
-monster:S:Orc soldier:ASLEEP
-monster:W:Wolf:ASLEEP
-monster:M(13,14):Nightthorn:ALERT
-monster:A:Orc archer:ASLEEP
-monster:M(50,6):Fire-drake hatchling:ASLEEP
-monster:M(52,6):Fire-drake hatchling:ASLEEP
-monster:M(50,8):Young fire-drake:ASLEEP
+monster:W(12,6):Wolf:-12
+monster:W(13,6):Wolf:-2
+monster:W(14,6):Wolf:-5
+monster:W(15,6):Wolf:-10
+monster:W(11,7):Wolf:-14
+monster:W(13,8):Wolf:-8
+monster:M(28,24):Tanglethorn:0:secret door note
+monster:S(5,8):Orc soldier:-2
+monster:S(5,9):Orc soldier:-2
+monster:S(5,11):Orc soldier:-3
+monster:S(39,19):Orc soldier:-7
+monster:S(46,22):Orc soldier:-14
+monster:S(46,24):Orc soldier:-12
+monster:A(39,5):Orc archer:-2
+monster:A(39,8):Orc archer:-8
+monster:M(13,14):Nightthorn:1
+monster:M(50,6):Fire-drake hatchling:-8
+monster:M(52,6):Fire-drake hatchling:-10
+monster:M(50,8):Young fire-drake:-14
 door:d(12,26):LOCK_1
 trap:t(36,18):caltrops:NONE
-area-flag:0:24:7:29:ROOM | GLOW
-area-flag:12:23:20:29:ROOM | GLOW
-area-flag:20:23:25:29:ROOM | GLOW
-area-flag:26:21:30:27:ROOM | GLOW
-area-flag:30:21:36:25:ROOM | GLOW
-area-flag:31:20:35:20:ROOM | GLOW
-area-flag:31:26:35:26:ROOM | GLOW
-area-flag:36:20:49:26:ROOM | GLOW
-area-flag:50:13:58:19:ROOM
-area-flag:45:13:50:17:ROOM | GLOW
-area-flag:37:16:45:20:ROOM
-area-flag:33:16:37:20:ROOM | GLOW
-area-flag:28:16:32:20:ROOM | GLOW
-area-flag:19:15:27:21:ROOM | GLOW
-area-flag:11:16:19:20:ROOM | GLOW
-area-flag:14:15:16:15:ROOM | GLOW
-area-flag:14:21:16:21:ROOM | GLOW
-area-flag:0:17:6:24:ROOM | GLOW
-area-flag:6:20:11:24:ROOM | GLOW
-area-flag:0:13:6:17:ROOM | GLOW
-area-flag:1:5:9:13:ROOM | GLOW
-area-flag:9:0:15:5:ROOM | GLOW
-area-flag:19:2:23:12:ROOM | GLOW
-area-flag:16:5:26:9:ROOM | GLOW
-area-flag:10:5:16:10:ROOM | GLOW
-area-flag:10:10:16:15:ROOM | GLOW
-area-flag:26:11:32:15:ROOM
-area-flag:27:10:31:10:ROOM
-area-flag:27:16:31:16:ROOM
-area-flag:32:11:36:15:ROOM
-area-flag:29:4:34:10:ROOM | GLOW
-area-flag:34:4:40:10:ROOM | GLOW
-area-flag:40:6:56:9:ROOM | GLOW
-area-flag:41:5:46:5:ROOM | GLOW
-area-flag:49:5:55:5:ROOM | GLOW
-area-flag:42:10:56:10:ROOM | GLOW
-area-flag:46:11:55:11:ROOM | GLOW
-area-flag:48:12:52:12:ROOM | GLOW
+area-flag:27:21:49:27:ROOM | GLOW
+area-flag:18:15:27:21:ROOM | GLOW
+area-flag:42:2:50:8:ROOM | GLOW
+area-flag:16:6:25:11:ROOM | GLOW
+area-flag:30:16:37:28:ROOM | GLOW
+area-flag:9:20:15:25:ROOM | GLOW
+area-flag:53:6:58:11:ROOM | GLOW
+area-flag:32:7:40:10:ROOM | GLOW
+area-flag:5:5:13:8:ROOM | GLOW
+area-flag:26:6:28:9:ROOM | GLOW
+area-flag:38:28:49:28:ROOM | GLOW
+area-flag:11:18:15:19:ROOM | GLOW
+area-flag:16:12:23:12:ROOM | GLOW
+area-flag:37:11:40:12:ROOM | GLOW
+area-flag:7:4:13:4:ROOM | GLOW
+area-flag:29:20:41:20:ROOM | GLOW
+area-flag:16:13:19:13:ROOM | GLOW
+area-flag:37:14:40:14:ROOM | GLOW
+area-flag:29:16:37:19:ROOM | GLOW
+area-flag:56:12:58:12:ROOM | GLOW
+area-flag:32:11:32:11:ROOM | GLOW
+area-flag:26:10:26:10:ROOM | GLOW
+area-flag:33:11:40:14:ROOM
+area-flag:38:16:41:19:ROOM
+area-flag:56:13:58:17:ROOM
+area-flag:24:12:28:13:ROOM
+area-flag:27:10:28:11:ROOM
+area-flag:20:13:28:13:ROOM
+area-flag:9:18:15:19:ROOM
+area-flag:32:12:40:14:ROOM
+area-flag:27:28:49:28:ROOM
+area-flag:5:4:13:4:ROOM
+area-flag:26:11:28:11:ROOM
+area-flag:1:5:6:29:GLOW
+area-flag:10:1:15:16:GLOW
+area-flag:29:5:55:10:GLOW
+area-flag:16:23:25:29:GLOW
+area-flag:45:13:50:17:GLOW
+area-flag:19:2:23:5:GLOW
+area-flag:12:17:15:29:GLOW
+area-flag:0:20:7:29:GLOW
+area-flag:16:16:37:20:GLOW
+area-flag:7:9:19:13:GLOW
+area-flag:41:11:58:11:GLOW
+area-flag:29:4:40:4:GLOW
+area-flag:8:20:49:20:GLOW
+area-flag:0:13:6:19:GLOW
+area-flag:38:15:50:15:GLOW
+area-flag:26:22:49:27:GLOW
+area-flag:9:0:11:3:GLOW
+area-flag:16:5:26:5:GLOW
+area-flag:48:12:52:12:GLOW
+area-flag:8:21:15:24:GLOW
+area-flag:13:0:15:0:GLOW
+area-flag:16:14:16:21:GLOW
+area-flag:11:17:37:17:GLOW
+area-flag:41:14:41:14:GLOW
 ##000000000011111111112222222222333333333344444444445555555555
 ##012345678901234567890123456789012345678901234567890123456789
-D:###########################################################
-D:##########N:::.+.NO:..#####################################
-D:#####....+.::.:######+#####################################
-D:#####.####:.::.#####...####################################
-D:#####.####O:..:#####...####################################
-D:#####+##############...#######....#....A###################
+D:######################################%#%%%##############%#
+D:##########N:::.+.NO:..################%%%################%%
+D:#####....+.::.:######+################%##%##############%%#
+D:#####.####:.::.#####...###############%%%%%##########%#%%##
+D:#####.####O:..:#####...###################%############%#%%
+D:#####+##############...#######....#....A############%#%%%##
 D:##.......##.WWWW#.........####.##T#.....##....####M.M..####
 D:##.#...#.##W....+.N.....N.+..+.NNT+N....................###
 D:##...S...##..W..#.........####.##T#....A#.........MOO.G.###
 D:##.#.S.#.##.....####...#######....#.....###.......OOO...###
 D:##.......####+######.N.########################....O...####
-D:##.#.S.#.##.....####...#####...##################...#######
-D:##.......##.....#####+#####.....#...#######################
-D:#####+#####.....#####........f..s.O.#######################
-D:#....N#####..M..###########.....#...##########....+...N...#
-D:#..N..######################...###############NO..#...O...#
-D:#N....#########O####.......###################....#.......#
-D:#+##########...N...#.#.#.#.##N#N##...#.......####,#.......#
-D:#.....+....+.N...N.+..N.N..+....N+.Nt+N......####.#...N...#
+D:##.#.S.#.##.....####...#####...#########%%#######...#######
+D:##.......##.....#####+#####.....#...####%%...##%#%%########
+D:#####+#####.....#####........f..s.O.######.O.%#%%%#########
+D:#....N#####..M..###########.....#...######...%....+...N...#
+D:#..N..######################...##############%NO..#...O...#
+D:#N....#########O####.......##################%....#.......#
+D:#+##########...N...#.#.#.#.##N#N##...#.......%###,#.......#
+D:#.....+....+.N...N.+..N.N..+....N+.Nt+N......%%%#.#...N...#
 D:#.....######...N...#.#.#.#.##N#N##...#.S.....+....####+####
-D:#.....#########O####.......###########################.####
-D:#..N..#....#####################...##............#####.####
-D:#.......NG.################...#..O..#.........S..#####.####
+D:#..N..#########O####.......########################%%#.#%%%
+D:#.....#....#####################...##............#%#%#.#%%#
+D:#.......NG.################...#..O..#.........S..#####.#%%%
 D:#.....#....################...s..N..+..........N.+.....####
 D:#s###########.......+.N..##.M.#..O..#.........S..##########
 D:#......######...O...#....##...##...##............##########
 D:#....N.+....d.N...N.#....##...#############################
 D:#.0....######...O...#....###+##############################
 D:#......######.......#..N.+...##############################
-D:###########################################################
+D:############################################%##%###########
 ##000000000011111111112222222222333333333344444444445555555555
 ##012345678901234567890123456789012345678901234567890123456789

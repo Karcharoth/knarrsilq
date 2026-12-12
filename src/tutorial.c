@@ -365,7 +365,7 @@ static textblock *tutorial_expand_message_from_string(const char *text,
 		return tb;
 	}
 	if (note) {
-		textblock_append(tb, "This note reads:\n");
+		textblock_append(tb, "The note here reads:\n\n");
 	}
 
 	while (1) {
@@ -783,7 +783,8 @@ static void tutorial_handle_player_move(game_event_type t, game_event_data *d,
 	obj = square_object(cave, player->grid);
 	while (obj) {
 		if (obj->kind == tutorial_parsed_data.note_kind) {
-			textblock *text = tutorial_expand_message(obj->pval);
+			textblock *text = tutorial_expand_message(obj->pval,
+				true);
 
 			tutorial_textblock_show(text, NULL);
 			textblock_free(text);
@@ -1044,10 +1045,12 @@ const char *tutorial_get_next_section(const struct player *p)
  * Expand the message for a tutorial note with the given pval.
  *
  * \param pval is the pval for the note.
+ * \param heading is whether to put the heading for a note read on the floor
+ * above the text.
  * \return a textblock with the expanded message.  The textblock should be
  * released with textblock_free() when no longer needed.
  */
-textblock *tutorial_expand_message(int pval)
+textblock *tutorial_expand_message(int pval, bool heading)
 {
 	struct tutorial_dict_val_type *note;
 
@@ -1062,7 +1065,7 @@ textblock *tutorial_expand_message(int pval)
 		quit_fmt("Logic error:  have a gap in the note lookup table");
 	}
 	assert(note->key->comp == TUTORIAL_NOTE && note->v.note.pval == pval);
-	return tutorial_expand_message_from_string(note->v.note.text, true);
+	return tutorial_expand_message_from_string(note->v.note.text, heading);
 }
 
 

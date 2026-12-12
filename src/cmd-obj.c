@@ -43,6 +43,7 @@
 #include "songs.h"
 #include "target.h"
 #include "trap.h"
+#include "tutorial.h"
 
 /**
  * ------------------------------------------------------------------------
@@ -970,7 +971,14 @@ void do_cmd_use(struct command *cmd)
 			do_cmd_wield(cmd);
 		}
 	} else if (tval_is_note(obj)) {
-		/* Notes have their own screen */
+		/* Notes have their own screen; no turn is taken */
+		if (in_tutorial()) {
+			textblock *text = tutorial_expand_message(obj->pval,
+				true);
+
+			tutorial_textblock_show(text, NULL);
+			textblock_free(text);
+		}
 		return;
 	} else if (tval_is_metal(obj)) {
 		msg("To melt down pieces of mithril, take them to a forge and type (,).");

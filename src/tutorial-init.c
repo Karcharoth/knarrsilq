@@ -2892,7 +2892,7 @@ struct parser *tutorial_init_parser(void)
 	priv->r->default_section = NULL;
 	priv->r->pval_to_note_table = NULL;
 	priv->r->note_kind = lookup_kind(TV_NOTE,
-		lookup_sval(TV_NOTE, "tutorial note"));
+		lookup_sval(TV_NOTE, "note"));
 	if (!priv->r->note_kind) {
 		mem_free(priv);
 		parser_destroy(p);

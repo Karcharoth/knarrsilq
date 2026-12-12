@@ -536,14 +536,14 @@ static bool describe_flavor_text(textblock *tb, const struct object *obj,
 		textblock_append(tb, "%s\n\n",
 			alt ? alt->text : obj->artifact->text);
 		did_desc = true;
-	} else if (obj->kind->tval == TV_NOTE
-			&& streq(obj->kind->name, "tutorial note")) {
+	} else if (obj->kind->tval == TV_NOTE && in_tutorial()) {
 		/*
 		 * Tutorial notes don't have a static description
 		 * available in obj->kind->text.  Use
 		 * tutorial_expand_message() instead.
 		 */
-		textblock *note_tb = tutorial_expand_message(obj->pval);
+		textblock *note_tb = tutorial_expand_message(obj->pval,
+			false);
 
 		textblock_append_textblock(tb, note_tb);
 		textblock_free(note_tb);

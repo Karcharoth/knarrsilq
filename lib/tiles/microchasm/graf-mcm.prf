@@ -396,7 +396,7 @@ object:metal:Piece of Mithril:0x81:0x95
 object:skeleton:Orc Skeleton:0x83:0x9C
 object:skeleton:Human Skeleton:0x83:0x9D
 object:skeleton:Elf Skeleton:0x83:0x9E
-object:note:Tutorial Note:0x80:0x9F
+object:note:Note:0x80:0x9F
 
 
 
