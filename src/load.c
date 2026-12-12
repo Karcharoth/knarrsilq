@@ -1642,7 +1642,6 @@ int rd_null(void) {
 int rd_monster_groups(void)
 {
 	uint16_t tmp16u;
-	uint8_t tmp8u;
 	int16_t tmp16s;
 	struct monster_group *group;
 
@@ -1651,13 +1650,19 @@ int rd_monster_groups(void)
 	/* Read the group flow centres and wandering pauses */
 	rd_u16b(&tmp16u);
 	while (tmp16u) {
-		group = cave->monster_groups[tmp16u];
-		rd_byte(&tmp8u);
-		group->flow.centre.x = tmp8u;
-		rd_byte(&tmp8u);
-		group->flow.centre.y = tmp8u;
+		uint8_t x, y;
+
+		/* A dead character's save has no monsters, so no groups */
+		group = (cave && cave->monster_groups) ?
+			cave->monster_groups[tmp16u] : NULL;
+		rd_byte(&x);
+		rd_byte(&y);
 		rd_s16b(&tmp16s);
-		group->wandering_pause = tmp16s;
+		if (group) {
+			group->flow.centre.x = x;
+			group->flow.centre.y = y;
+			group->wandering_pause = tmp16s;
+		}
 		rd_u16b(&tmp16u);
 	}
 
