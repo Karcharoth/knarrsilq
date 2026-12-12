@@ -52,8 +52,6 @@ static void display_exit_screen(struct high_score *score)
 		} else {
 			Term_putstr(15, 2, -1, COLOUR_L_BLUE, "You have escaped");
 		}
-	} else if (streq(player->died_from, "Retiring")) {
-		Term_putstr(15, 2, -1, COLOUR_L_BLUE, "You have retired");
 	} else {
 		Term_putstr(15, 2, -1, COLOUR_L_BLUE, "You have been slain");
 	}
@@ -252,6 +250,31 @@ static void death_new_game(const char *title, int row)
 }
 
 /**
+ * Write the character dump to the user directory, named after the
+ * character and the time.
+ */
+static void death_auto_dump(void)
+{
+	char curr_time[30], sheet[120], buf[1024];
+	time_t ct = time((time_t*)0);
+
+	(void)strftime(curr_time, sizeof(curr_time), "%Y%m%d-%H%M%S.txt",
+		localtime(&ct));
+	strnfmt(sheet, sizeof(sheet), "%s-%s", player->full_name, curr_time);
+	path_build(buf, sizeof(buf), ANGBAND_DIR_USER, sheet);
+
+	screen_save();
+	if (text_lines_to_file(buf, write_character_dump)) {
+		screen_load();
+		Term_clear();
+		msg("Automatic character dump failed!");
+		event_signal(EVENT_MESSAGE_FLUSH);
+	} else {
+		screen_load();
+	}
+}
+
+/**
  * Menu structures for the death menu. Note that Quit must always be the
  * last option, due to a hard-coded check in death_screen
  */
@@ -280,6 +303,9 @@ void death_screen(void)
 	const region area = { 15, 12, 0, N_ELEMENTS(death_actions) };
 	time_t death_time = (time_t)0;
 	struct high_score score;
+
+	/* Automatic character dump */
+	death_auto_dump();
 
 	/* Get time of death, prepare score */
 	(void)time(&death_time);

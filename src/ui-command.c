@@ -166,10 +166,10 @@ void textui_cmd_retire(void)
 	event_signal(EVENT_INPUT_FLUSH);
 
 	/* Verify */
-	if (!get_check("Do you really want to retire?")) return;
+	if (!get_check("This will destroy the current character: are you sure? ")) return;
 
 	/* Special Verification for retirement */
-	prt("Please verify RETIRING THIS CHARACTER by typing the '@' sign: ", 0, 0);
+	prt("Please verify ABORTING by typing the '@' sign: ", 0, 0);
 	event_signal(EVENT_INPUT_FLUSH);
 	ch = inkey();
 	prt("", 0, 0);

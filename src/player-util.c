@@ -230,7 +230,7 @@ void take_hit(struct player *p, int dam, const char *kb_str)
 		 */
 		if (p->timed[TMD_IMAGE]) {
 			strnfmt(p->died_from, sizeof(p->died_from),
-					"%s (while halluciinating)", kb_str);
+					"%s (while hallucinating)", kb_str);
 		} else {
 			my_strcpy(p->died_from, kb_str, sizeof(p->died_from));
 		}
@@ -276,27 +276,19 @@ void take_hit(struct player *p, int dam, const char *kb_str)
 }
 
 /**
- * Win or not, know inventory, home items and history upon death, enter score
+ * Win or not, enter score upon death, then end rage and hallucination
  */
 void death_knowledge(struct player *p)
 {
-	struct object *obj;
 	time_t death_time = (time_t)0;
-
-	for (obj = p->gear; obj; obj = obj->next) {
-		object_know(obj);
-		object_flavor_aware(p, obj);
-	}
-
-	history_unmask_unknown(p);
 
 	/* Get time of death */
 	(void)time(&death_time);
 	enter_score(p, &death_time);
 
-	/* Recalculate bonuses */
-	p->upkeep->update |= (PU_BONUS);
-	handle_stuff(p);
+	/* Cure hallucination and rage, without recalculating bonuses */
+	p->timed[TMD_RAGE] = 0;
+	p->timed[TMD_IMAGE] = 0;
 }
 
 /**

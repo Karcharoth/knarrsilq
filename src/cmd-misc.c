@@ -131,20 +131,15 @@ void do_cmd_retire(struct command *cmd)
 {
 	/* Treat retired character as dead to satisfy end of game logic. */
 	player->is_dead = true;
-	my_strcpy(player->died_from, "Retiring", sizeof(player->died_from));
+	my_strcpy(player->died_from, "their own hand", sizeof(player->died_from));
 }
 
 /**
- * Record the player's thoughts as a note.
- *
- * This both displays the note back to the player and adds it to the game log.
- * If the note begins with "/" followed by specific strings, those will be
- * expanded when the history is viewed.  See history_expand_user_input()'s
- * documentation for details about that.
+ * Record the player's thoughts as a note in the game log.
  */
 void do_cmd_note(void)
 {
-	char note[80] = "";
+	char note[57] = "";
 
 	/* Read a line of input from the user */
 	if (!get_string("Note: ", note, sizeof(note))) return;
@@ -154,10 +149,4 @@ void do_cmd_note(void)
 
 	/* Add a history entry, with the user's text as is */
 	history_add(player, note, HIST_USER_INPUT);
-
-	/*
-	 * Provide feedback with the note expanded, except for a "-- " prefix,
-	 * as it will be when the history is displayed.
-	 */
-	msg(history_expand_user_input(note, player, NULL, 0, false));
 }
