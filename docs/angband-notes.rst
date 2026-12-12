@@ -6,6 +6,8 @@ Sil borrows much from the looks and interface of Angband, but almost every game 
 
 You might be interested to know that Sil is actually descended from a variant of Angband (NPPAngband). However, this is scarcely evident in gameplay as so many NPP features have been changed or removed. The main legacy is the 4GAI code.
 
+Rogue → Moria → Angband → Angband (1 to 3.0.3) → NPPAngband (0.1 to 0.4.1) → Sil (1 to 1.3) → Sil-Q
+
 Main changes
 ------------
 * You are no longer trying to kill Morgoth
@@ -33,7 +35,7 @@ Main changes
 
   - It uses 4GAI, plus numerous improvements
 
-* The monsters, items, artefacts and almost completely rewritten
+* The monsters, items, artefacts are almost completely rewritten
 * There is much less explicit magic
 
   - e.g. no fireballs, no teleportation...

@@ -2,6 +2,13 @@
 Credits
 =======
 
+Sil-Q
+=====
+
+Thanks to Quirk and the other contributors to Sil-Q
+(https://github.com/sil-quirk/sil-q), whose monsters, abilities, items and
+rules this game plays by.
+
 NarSil
 ======
 

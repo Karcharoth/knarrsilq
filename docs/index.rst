@@ -45,6 +45,7 @@ NarSil is a very complex game, and it may be difficult to grasp everything at fi
    playing
    command
    option
+   colours
    customize
 
 .. toctree::
