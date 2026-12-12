@@ -206,11 +206,11 @@ Use an item (``u``) or Use an item (``U``)
   command takes some energy.
  
 Eat some food (``E``)
-  You must eat regularly to prevent starvation. When you need food, the
-  bottom of the screen says "Hungry". If you go hungry long enough, you will
-  become "Weak", then "Starving", and eventually, you may well die of
-  starvation. It is also possible to be "Full" (see the chapter on
-  temporary status effects). You may use this command to eat food in your
+  You must eat regularly to prevent starvation. There is a hunger meter
+  at the bottom of the screen, which says "Fed". If you go hungry long
+  enough, it will say "Hungry", then "Weak", then "Starving", and eventually,
+  you may well die of starvation. It is also possible to be "Full" (see
+  the chapter on temporary status effects). You may use this command to eat food in your
   inventory. Note that you can sometimes find food in the dungeon, but it
   is not always wise to eat strange food. This command takes some energy.
 

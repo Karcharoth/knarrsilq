@@ -9,7 +9,7 @@ Hunger
 * Full:
 
   - ≥ 5,000 turns of food
-  - At 8,000 turns of food or more you are still "Full" (shown in a darker green) and can still eat, but you digest food very much faster in this state.
+  - At 8,000 turns of food or more you are still "Full" and can still eat, but you digest food very much faster in this state.
 
 * Hungry:
   - ≥ 2,000 turns of food
