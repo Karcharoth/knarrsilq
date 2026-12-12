@@ -234,7 +234,7 @@
 
 # === Note ===
 
-# A note is a special object with a tval of "note", sval of "tutorial note",
+# A note is a special object with a tval of "note", sval of "note",
 # and a pval that serves as an index for message lookup.  Because a pval is
 # used for message lookup, at most 32767 distinct kinds of notes are possible.
 # In the tutorial, moving the character to the grid containing an object
