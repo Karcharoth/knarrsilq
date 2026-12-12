@@ -36,9 +36,8 @@ the game that you wish to do the command multiple times, unless you press a
 key or are otherwise disturbed. To enter a "repeat count", type ``R`` if
 you are using the original keyset or ``0`` if you are using the Angband-
 like keyset, followed by the numerical count, followed by the command.  You
-must type 'space' before entering certain commands. Skipping the numerical
-count yields a count of 99 for the open, tunnel, disarm, bash, alter, and
-close commands. All other commands do not repeat unless requested.
+must type 'space' before entering certain commands. No command repeats
+unless you give it a count.
 
 Some commands will prompt for extra information, such as a direction, an
 inventory or equipment item, a spell, a textual inscription, the symbol of
@@ -93,10 +92,10 @@ Original Keyset Command Summary
 ``a``  Use a staff                   ``A``   (unused)
 ``b``  Bash a door                   ``B``   (unused)
 ``c``  Close a door                  ``C``   Center map
-``d``  Drop an item                  ``D``   Disarm a trap
+``d``  Drop an item                  ``D``   Disarm a trap or chest
 ``e``  List equipped items           ``E``   Eat some food
 ``f``  Fire from first quiver        ``F``   Fire from second quiver
-``g``  Get objects on floor          ``G``   Ignore an item
+``g``  Get objects on floor          ``G``   (unused)
 ``h``  (unused)                      ``H``   (unused)
 ``i``  List contents of pack         ``I``   (unused)
 ``j``  (unused)                      ``J``   (unused)
@@ -105,8 +104,8 @@ Original Keyset Command Summary
 ``m``  Fire at nearest target        ``M``   Display map of entire level
 ``n``  Repeat previous command       ``N``   (unused)
 ``o``  Open a door or chest          ``O``   Set options
-``p``  Blow a horn                   ``P``   Toggle ignoring/unignoring
-``q``  Quaff a potion                ``Q``   Kill character & quit
+``p``  Blow a horn                   ``P``   (unused)
+``q``  Quaff a potion                ``Q``   Retire character and quit
 ``r``  Remove equipment              ``R``   Enter a command count
 ``s``  Change song                   ``S``   Toggle stealth mode
 ``t``  Throw an item                 ``T``   Dig a tunnel
@@ -115,7 +114,7 @@ Original Keyset Command Summary
 ``w``  Wear/wield equipment          ``W``   (hjkl - locate player on map)
 ``x``  Examine an item               ``X``   Exchange places
 ``y``  (unused)                      ``Y``   (unused)
-``z``  Stay still                    ``Z``   Rest for a period
+``z``  Stand still                   ``Z``   Rest for a period
 ``!``  (unused)                      ``^a``  (special - debug command)
 ``@``  Character description         ``^b``  (hjkl - bash a door)
 ``#``  (unused)                      ``^c``  (special - break)
@@ -130,7 +129,7 @@ Original Keyset Command Summary
 ``}``  Uninscribe an object          ``^l``  (hjkl - look around)
 ``[``  Display visible monster list  ``^m``  (special - return)
 ``]``  Display visible object list   ``^n``  (hjkl - repeat previous command)
-``-``  (unused)                      ``^o``  Show previous message
+``-``  Improve arrows (Fletchery)    ``^o``  Show previous message
 ``_``  Walk into a trap              ``^p``  Show previous messages
 ``/``  Alter grid                    ``^q``  (unused)
 ``=``  (unused)                      ``^r``  Redraw the screen
@@ -155,20 +154,20 @@ Angband-like Keyset Command Summary
 ``a``  Change song                   ``A``   (unused)
 ``b``  (unused)                      ``B``   Bash a door
 ``c``  Close a door                  ``C``   Character description
-``d``  Drop an item                  ``D``   Disarm a trap
+``d``  Drop an item                  ``D``   Disarm a trap or chest
 ``e``  List equipped items           ``E``   Eat some food
 ``f``  Fire from first quiver        ``F``   Fire from second quiver
-``g``  Get objects on floor          ``G``   Ignore an item
+``g``  Get objects on floor          ``G``   (unused)
 ``h``  (unused)                      ``H``   (unused)
-``i``  List contents of pack         ``I``   Inspect an item
+``i``  List contents of pack         ``I``   Examine an item
 ``j``  (unused)                      ``J``   (unused)
 ``k``  Destroy an item               ``K``   (unused)
 ``l``  Look around                   ``L``   Locate player on map
 ``m``  Fire at nearest target        ``M``   Display map of entire level
 ``n``  Repeat previous command       ``N``   (unused)
 ``o``  Open a door or chest          ``O``   (unused)
-``p``  Blow a horn                   ``P``   Toggle ignoring/unignoring
-``q``  Quaff a potion                ``Q``   Kill character & quit
+``p``  Blow a horn                   ``P``   (unused)
+``q``  Quaff a potion                ``Q``   Retire character and quit
 ``r``  (unused)                      ``R``   Rest for a period
 ``s``  Stand still                   ``S``   Toggle stealth mode
 ``t``  Take off equipment            ``T``   Dig a tunnel
@@ -192,7 +191,7 @@ Angband-like Keyset Command Summary
 ``}``  Uninscribe an object          ``^l``  (hjkl - look around)
 ``[``  Display visible monster list  ``^m``  (special - return)
 ``]``  Display visible object list   ``^n``  (hjkl - repeat previous command)
-``-``  (unused)                      ``^o``  Show previous message
+``-``  Improve arrows (Fletchery)    ``^o``  Show previous message
 ``_``  Walk into a trap              ``^p``  Show previous messages
 ``+``  Alter grid                    ``^q``  (unused)
 ``=``  Set options                   ``^r``  Redraw the screen

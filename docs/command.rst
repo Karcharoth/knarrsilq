@@ -59,15 +59,6 @@ Destroy an item (``k``)
   selected pile contains multiple objects, you may specify a quantity. Once
   destroyed, items are gone forever.
 
-Ignore an item (``G``)
-  This ignores an item in your inventory or on the dungeon floor. If the
-  selected pile contains multiple objects, you may specify a quantity. When
-  ignored, the game will sometimes prompt you whether to ignore only this
-  item or all others like it.  If the second option is chosen, all similar
-  items on the floor and in your inventory will be ignored.  To view all
-  items regardless of whether they are ignored, you can use ``K`` to
-  toggle the ignore setting on and off.
-
 Wear/Wield equipment (``w``)
   To wear or wield an object in your inventory, use this command. Since
   only one object can be in each slot at a time, if you wear or wield an
@@ -97,10 +88,14 @@ Moving (arrow keys, number keys) or (arrow keys, number keys, 'yuhjklbn')
   will cause you to attack in the appropriate direction, but will not move
   your character if no monster is there. These commands take some energy.
 
-Walk (``_``)
-  The walk command lets you willingly walk into a trap or a closed door,
-  without trying to open or disarm it. This command may take a count,
-  requires a direction, and takes some energy.
+Walk (``;``)
+  Moves one step in the given direction, as the movement keys do. This
+  command may take a count, requires a direction, and takes some energy.
+
+Walk into a trap (``_``)
+  This command lets you willingly walk into a trap or a closed door,
+  without trying to open or disarm it. This command requires a direction,
+  and takes some energy.
 
 Run (``.``)
   This command will move in the given direction, following any bends in the
@@ -113,12 +108,13 @@ Run (``.``)
   energy.
 
 Go up staircase (``<``)
-  Climbs up an up staircase you are standing on. There is always at least
-  one staircase going up on every level. Going up a staircase will take you
+  Climbs up an up staircase you are standing on. Going up a staircase will take you
   to a new dungeon level. Note that whenever you leave a
   level, you will never find it again. This means that for
-  all intents and purposes, any objects on that level are destroyed. This
-  command takes some energy.
+  all intents and purposes, any objects on that level are destroyed. You
+  cannot climb above your minimum depth (see the chapter on the dungeon),
+  and with the "Straight down" birth option you cannot use up staircases
+  until you hold a Silmaril. This command takes some energy.
 
 Go down staircase (``>``)
   Descends a down staircase you are standing on. There are always at least
@@ -133,11 +129,10 @@ Exchange places (``X``)
 Resting Commands
 ================
 
-Stay still (with pickup) (``z``) or Stay still (with pickup) (``s``)
-  Stays in the same square for one move. If you normally pick up objects
-  you encounter, you will pick up whatever you are standing on. You may
-  also use the ``5`` key (both keysets). This command may take a count, and
-  takes some energy.
+Stand still (``z``) or Stand still (``s``)
+  Stays in the same square for one move, searching the adjacent squares.
+  You may also use the ``5`` key (both keysets). This command may take a
+  count, and takes some energy.
 
 Get objects (``g``)
   Pick up objects and gold on the floor beneath you. Picking up gold takes
@@ -211,16 +206,15 @@ Use an item (``u``) or Use an item (``U``)
   command takes some energy.
  
 Eat some food (``E``)
-  You must eat regularly to prevent starvation. There is a hunger meter
-  at the bottom of the screen, which says "Fed". If you go hungry long enough,
-  you will become weak, then start fainting, and eventually, you may well die
-  of starvation (accompanied by increasingly alarming messages on your hunger
-  indicator). It is also possible to be "Full", which will make you move
-  slowly. You may use this command to eat food in your
+  You must eat regularly to prevent starvation. When you need food, the
+  bottom of the screen says "Hungry". If you go hungry long enough, you will
+  become "Weak", then "Starving", and eventually, you may well die of
+  starvation. It is also possible to be "Full" (see the chapter on
+  temporary status effects). You may use this command to eat food in your
   inventory. Note that you can sometimes find food in the dungeon, but it
   is not always wise to eat strange food. This command takes some energy.
 
-Fuel your lantern/torch (``^f``)
+Fuel your light source (``^f``)
   If you are using a lantern and have flasks of oil in your pack, then you
   can "refuel" them with this command. Torches and Lanterns are limited
   in their maximal fuel. In general, two flasks will fully fuel a lantern.
@@ -251,11 +245,6 @@ Uninscribe an object (``}``)
   This command removes the inscription on an object. This command will have
   no effect on "fake" inscriptions added by the game itself.
   
-Toggle ignore (``P``)
-  This command will toggle ignore settings.  If on, all ignored items 
-  will be hidden from view.  If off, all items will be shown regardless
-  of their ignore setting.  See the customize section for more info.
-
 Magical Object Commands and Singing
 ===================================
 
@@ -265,29 +254,29 @@ Use a staff (``a``) or Use a staff (``u``)
   a chance you will not be able to figure out how to use them. This command
   takes some energy.
  
-Play an instrument (``p``)
+Blow a horn (``p``)
   This command will blow a horn. Horns have a variety of effects, and take a
   direction (in some cases, up ``<`` or down ``>``). This command
   takes some energy.
 
-Sing (``s``) or Sing (``a``)
+Change song (``s``) or Change song (``a``)
   This command will begin a song of power, if you know any.  It is also used to
   finish singing. This command takes some energy.
 
 Throwing and Missile Weapons
 ============================
 
-Fire an item (``f``)
+Fire from quiver 1 (``f``)
   This command will allow you to fire a missile from your primary quiver
   provided you have a bow equipped. Fired ammunition has a chance of breaking.
   This command takes some energy.
 
-Fire an item (``F``)
+Fire from quiver 2 (``F``)
   This command will allow you to fire a missile from your secondary quiver
   provided you have a bow equipped. Fired ammunition has a chance of breaking.
   This command takes some energy.
 
-Fire default ammo at nearest (``m``)
+Fire at nearest target (``m``)
   If you have a bow equipped and the arrows in your quiver, you can use this
   command to fire at the nearest visible enemy. This command will cancel itself
   if you lack a bow, ammunition or a visible target that is in range.
@@ -306,6 +295,19 @@ Throw an item (``t``) or Throw an item (``v``)
   throwing them. Throw, like fire, requires a direction. Targeting
   mode (see the next command) can be invoked with ``*`` at the 
   'Direction?' prompt. This command takes some energy.
+
+Throw automatically (``^t``)
+  Throws the first item in your pack that is designed for throwing at your
+  current target, if it is in range, or else at the nearest monster in range.
+  This command takes some energy.
+
+Improve arrows (Fletchery) (``-``)
+  If you have the Fletchery ability, this command lets you improve arrows.
+  This command takes some energy.
+
+Toggle stealth mode (``S``)
+  Turns stealth mode on or off. In stealth mode you are quieter but move
+  more slowly (see the chapter on stealth).
 
 Targeting Mode (``*``)
   This will allow you to aim your ranged attacks at a specific monster or
@@ -342,7 +344,7 @@ Target closest monster (``'``)
 
 Forging
 =======
-Forge an item (``0``) or (``^d``)
+Smith an item (``0``) or Smith an item (``^d``)
   If you are standing on a forge with uses remaining, this will begin the
   process of smithing an item. If you are not on a forge, or on a forge which
   is exhausted, this command allows you to see what you could smith if you were
@@ -360,7 +362,7 @@ Full screen map (``M``)
   relative to your current position, or for identifying unexplored areas of
   the dungeon.
 
-Locate player on map (``L``)
+Locate player on map (``L``, or ``W`` with hjkl movement)
   This command lets you scroll your map around, looking at all sectors of
   the current dungeon level, until you press escape, at which point the map
   will be re-centered on the player if necessary. To scroll the map around,
@@ -369,6 +371,9 @@ Locate player on map (``L``)
   with the second mouse button to break out of the locate command. The top
   line will display the sector location, and the offset from your current
   sector.
+
+Center map (``C``) or Center map (``@``)
+  Centres the map on your character.
 
 Look around (``l``)
   This command is used to look around at nearby monsters (to determine 
@@ -382,7 +387,7 @@ Look around (``l``)
   information about the current monster race, or ``q`` or escape to stop 
   looking around. You always start out looking at "yourself". 
 
-Examine an item (``x``) or Inspect an item (``I``)
+Examine an item (``x``) or Examine an item (``I``)
   This command lets you inspect an item. This will tell you things about
   the special powers of the object, as well as attack information for
   weapons. It will also tell you what resistances or abilities you have
@@ -402,7 +407,10 @@ List visible items (``]``)
 Message Commands
 ================
 
-View previous messages ('^p')
+Show previous message (``^o``)
+  Shows the most recent message again.
+
+Show previous messages (``^p``)
   This command shows you all the recent messages. You can scroll through
   them, or exit with ESCAPE.
 
@@ -491,10 +499,10 @@ Save ('Ctrl-s')
   if you are paranoid about having your computer crash (or your power go
   out) while you are playing.
 
-Quit (``Q``)
-  Kills your character and exits NarSil. You will be prompted to make sure
-  you really want to do this, and then asked to verify that choice. Note
-  that dead characters are dead forever.
+Retire character and quit (``Q``)
+  Retires your character and exits NarSil. You will be prompted to make sure
+  you really want to do this, and then asked to verify that choice by typing
+  ``@``. Note that a retired character cannot be played again.
 
 User Pref File Commands
 =======================
@@ -566,6 +574,15 @@ Extra Commands
 Toggle Choice Window ('^e')
   Toggles the display in any sub-windows (if available) which are
   displaying your inventory or equipment.
+
+Repeat previous command (``n``, or ``^n`` with hjkl movement)
+  Repeats the last command you gave.
+
+Do autopickup (``^g``)
+  Picks up the items under you that you would pick up automatically.
+
+Load a single pref line (``"``)
+  Lets you type in a single user pref file line, such as a keymap.
 
 Redraw Screen ('^r')
   This command adapts to various changes in global options, and redraws all

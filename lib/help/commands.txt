@@ -60,7 +60,7 @@ combination and does not pass it on):
   w    Wear/wield equipment            W    (hjkl - locate player on map)
   x    Examine an item                 X    Exchange places
   y    -                               Y    -
-  z    Stay still                      Z    Rest for a period
+  z    Stand still                     Z    Rest for a period
   !    -                               ^a   (special - debug command)
   @    Character description           ^b   (hjkl - bash a door)
   #    -                               ^c   (special - break)

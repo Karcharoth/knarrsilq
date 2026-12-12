@@ -27,39 +27,37 @@ to make it easier to get to a well-known state for all of those options.
 They are:  's' to save the current selections so that they will be used
 as the starting point for future characters, 'r' to reset the current
 selections to the defaults for a new character, and 'x' to reset the
-current selections to the Angband maintainer's defaults for the user
-interface options.
+current selections to the factory defaults for the user interface options.
 
-Rogue-like movement ``hjkl_movement``
+Move with hjkl etc. (^ for underlying keys) ``hjkl_movement``
   Uses the hjklyubn keys for movement.
 
 Use sound ``use_sound``
   Turns on sound effects, if your system supports them.
 
-Quick messages ``quick_messages``
-  Dismisses '-more-' and 'y/n' prompt with any key.  
+Dismiss '-more-', 'y/n' prompts with any key ``quick_messages``
+  Dismisses '-more-' and 'y/n' prompts with any key.
 
-Angband-like commands ``angband_keyset``
+Use a keyset more closely based on Angband ``angband_keyset``
   Selects the "Angband-like" command set.  See :ref:`Playing the Game` for
-  some descriptions of the comamnd sets.
+  some descriptions of the command sets.
 
-Stop singing at the rest command ``stop_singing_on_rest``
-  The character will Stop singing the rest command starts.
+Stop singing when you use the rest command ``stop_singing_on_rest``
+  The character will stop singing when the rest command starts.
 
-Don't attack unwary monsters automatically ``forgo_attacking_unwary``
+Forgo bonus attacks on non-alert enemies ``forgo_attacking_unwary``
   Bonus attacks on non-alert enemies aren't taken. This is particularly useful
   for players who value stealth highly and are trying to remain unobserved.
-  
-Audible beep ``beep``
+
+Audible beep (on errors/warnings) ``beep``
   A beep sound will be made on errors such as giving an illegal direction.
 
-Highlight player with cursor between turns ``highlight_player``
-  Highlights the player with a cursor.  Useful if you have trouble finding
-  the player.
+Highlight the player with the cursor ``highlight_player``
+  Highlights the player with a cursor between turns.  Useful if you have
+  trouble finding the player.
 
-Highlight target with cursor ``show_target``
-  Highlights the current targeted monster with a cursor.  Useful when 
-  combined with "use old target by default".
+Highlight the target with the cursor ``highlight_target``
+  Highlights the current targeted monster with a cursor.
 
 Highlight sleeping and unwary creatures ``highlight_unwary``
   Sleeping and unwary creatures will have a grey background.
@@ -68,13 +66,13 @@ Show walls as solid blocks ``solid_walls``
   Walls are solid blocks instead of # for granite and % for veins.  Veins
   are coloured darker than granite for differentiation purposes.
 
-Show walls with shaded backgrounds ``hybrid_walls``
-  Walls appear as # and % symbols overlaid on a gray background block.  
+Show walls with shaded background ``hybrid_walls``
+  Walls appear as # and % symbols overlaid on a gray background block.
   This overrides ``solid_walls``.
 
 Color: Shimmer multi-colored things ``animate_flicker``
   Certain powerful monsters and items will shimmer in real time, i.e.
-  between keypresses.  
+  between keypresses.
 
 Center map continuously ``center_player``
   The map always centres on the player with this option on. With it off, it
@@ -86,16 +84,17 @@ Avoid centering while running ``run_avoid_center``
   The game will wait until a run is finished before re-centering the map.  This
   is more efficient.
 
-Automatically clear -more- prompts ``auto_more``
+Automatically clear '-more-' prompts ``auto_more``
   The game does not wait for a keypress when it comes to a '-more-'
-  prompt, but carries on going.  
+  prompt, but carries on going.
 
-Allow mouse clicks to move the player  ``mouse_movement``
+Allow mouse clicks to move the player ``mouse_movement``
   Clicking on the main window will be interpreted as a move command to that
   spot.
 
-Display damage on hit ``display_hits``
-  Display the damage done to a monster when it is hit.
+Display a mark when something gets hit ``display_hits``
+  Briefly draws a mark showing the damage done on the square of a monster
+  or of the player when it is hit.
 
 Always pickup items ``pickup_always``
   Automatically picks up items when you walk upon them, provided it is safe
@@ -107,8 +106,14 @@ Always pickup items matching inventory ``pickup_inven``
 
 Show flavors in object descriptions ``show_flavors``
   Display "flavors" (color or variety) in object descriptions, even for
-  objects whose type is known. This does not affect objects in stores.  
+  objects whose type is known.
 
+Know all monster info ``know_monster_info``
+  Monster recall shows everything about every kind of monster, as if you
+  had studied it fully.
+
+Squelch chests after opening ``squelch_opened_chests``
+  A chest is removed from the floor once you have opened it.
 
 
 Birth options
@@ -121,9 +126,9 @@ well-known state for all of the birth options.  They are:  's' to save the
 current selections so that they will be used as the starting point for
 future characters, 'r' to reset the current selections to the defaults
 for a new character, and 'x' to reset the current selections to the
-Angband maintainer's defaults for the birth options.
+factory defaults for the birth options.
 
-Generate disconnected stairs ``birth_discon_stairs``
+Disconnected stairs ``birth_discon_stairs``
   With this option turned off, if you go down stairs, you start the new level
   on an up staircase, and vice versa (if you go up stairs, you start the
   next level on a down staircase).
@@ -131,28 +136,58 @@ Generate disconnected stairs ``birth_discon_stairs``
   With this option on, you will never start on a staircase - but other
   staircases up and down elsewhere on the level will still be generated.
 
-Force player descent (never make up stairs) ``birth_force_descend``
-  Upwards staircases do not work.  All downward staircases, transport the
-  character one level down (two for shafts).  
+Straight down (no up stairs until endgame) ``birth_force_descend``
+  Upward staircases cannot be used until you hold a Silmaril.
 
-Restrict creation of artifacts ``birth_no_artifacts``
-  No artifacts will be created. Ever. Just *how* masochistic are you?
+No artefacts ``birth_no_artifacts``
+  No artefacts will be created. Ever. Just *how* masochistic are you?
+
+Fixed XP - gain 50K at start and nothing after ``birth_fixed_exp``
+  You begin with 50,000 experience points instead of 5,000, and gain no
+  experience at all during the game.
 
 
 Cheating options
 ================
 
-Peek into monster creation ``cheat_hear``
+Turning any of these on is recorded against your character (the matching
+"Score:" flag is set and stays set).
+
+Debug: Peek into object creation ``cheat_peek``
+  Currently has no effect.
+
+Debug: Peek into monster creation ``cheat_hear``
   Cheaters never win. But they can peek at monster creation.
 
-Peek into dungeon creation ``cheat_room``
+Debug: Peek into dungeon creation ``cheat_room``
   Cheaters never win. But they can peek at room creation.
 
-Peek into something else ``cheat_xtra``
+Debug: Peek into something else ``cheat_xtra``
   Cheaters never win. But they can see debugging messages.
 
-Allow player to avoid death ``cheat_live``
-   Cheaters never win. But they can cheat death.
+Debug: Know complete monster info ``cheat_know``
+  Monster recall shows everything about every kind of monster.
+
+Debug: Allow player to avoid death ``cheat_live``
+  Cheaters never win. But they can cheat death.
+
+Debug: Continually display all monsters ``cheat_monsters``
+  Currently has no effect.
+
+Debug: Continually display noise levels ``cheat_noise``
+  Currently has no effect.
+
+Debug: Continually display scent levels ``cheat_scent``
+  Currently has no effect.
+
+Debug: Continually display light levels ``cheat_light``
+  Currently has no effect.
+
+Debug: Show all skill rolls ``cheat_skill_rolls``
+  Every skill check is shown as a message.
+
+Debug: Don't allow monsters to move ``cheat_timestop``
+  Monsters do not act.
 
 Window flags
 ============
@@ -198,9 +233,8 @@ Display monster recall
   attacked, targeted, or examined in some way.
 
 Display object recall
-  Display a description of the most recently selected object. Currently
-  this only affects spellbooks and prayerbooks. This window flag may be
-  usefully combined with others, such as "monster recall".
+  Display a description of the most recently selected object. This window
+  flag may be usefully combined with others, such as "monster recall".
 
 Display monster list
   Display a list of monsters you know about and their distance from you.
@@ -212,11 +246,21 @@ Display status
 Display item list
   Display a list of items you know about and their distance from you.
 
-Left Over Information
-=====================
+Display player (topbar)
+  Display the line of character information otherwise shown at the top of
+  the main window.
 
-The ``hitpoint_warn`` value, if non-zero, is the percentage of maximal
-hitpoints at which the player is warned that they may die. It is also used as
+Display combat rolls
+  Display the attack and evasion rolls of recent fights.
+
+Other settings
+==============
+
+These values are set from the options menu ("Set hitpoint warning", "Set
+base delay factor" and "Set movement delay").
+
+The ``hitpoint_warn`` value (0 to 9), if non-zero, is the fraction of maximal
+hitpoints, in tenths, at which the player is warned that they may die. It is also used as
 the cut-off for using the color red to display both hitpoints and mana.
 
 The ``delay_factor`` value, if non-zero, will slow down the visual effects
