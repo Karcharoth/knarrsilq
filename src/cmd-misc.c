@@ -130,6 +130,7 @@ void do_cmd_escape(void)
 void do_cmd_retire(struct command *cmd)
 {
 	/* Treat retired character as dead to satisfy end of game logic. */
+	event_signal(EVENT_DEATH);
 	player->is_dead = true;
 	my_strcpy(player->died_from, "their own hand", sizeof(player->died_from));
 }
