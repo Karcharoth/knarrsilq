@@ -5,18 +5,18 @@ Angband-like Keyset Command Summary
   7  8  9   Use the numbers (if from a numeric keypad, you may need
    \ | /    numlock) or arrow keys to move attack, or open doors.
   4- 5 -6
-   / | \    Use 5 or z to wait a turn (and search).
+   / | \    Use 5 or s to wait a turn (and search).
   1  2  3
 
 Use shift or . followed by a direction to move continuously.  If the
-direction is 5 or z, rests until healed.
+direction is 5 or s, rests until healed.
 
 Use control simultaneously with a direction key or + followed by a
 key direction to interact with a square (tunnel through rubble or
 walls, closes open doors, bashes closed doors, disarms floor traps,
 disarms/opens chests, searches skeletons, attacks monsters without
 moving).  If the direction is your own square, it will pick up an item
-or use a staircase or forge.
+or use a staircase or forge; this can also be done by pressing , or ^z.
 
   y  k  u   There is an option (in game, use = followed by selecting the
    \ | /    "User interface options" to see it), to allow the use of
@@ -83,10 +83,10 @@ combination and does not pass it on):
   :    Take notes                      ^t   Throw automatically
   '    Target closest monster          ^u   (hjkl - use an item)
   "    Enter a user pref command       ^v   -
-  ,    -                               ^w   (special - wizard mode)
+  ,    Interact with own square        ^w   (special - wizard mode)
   <    Go up staircase                 ^x   Save and quit
   .    Run                             ^y   -
-  >    Go down staircase               ^z   -
+  >    Go down staircase               ^z   Interact with own square
   \    (special - bypass keymap)       ~    Check knowledge
   `    (special - escape)              ?    Display help
   /    Identify symbol                 Tab  Display ability menu

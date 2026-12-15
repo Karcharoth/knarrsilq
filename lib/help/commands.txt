@@ -16,7 +16,7 @@ key direction to interact with a square (tunnel through rubble or
 walls, closes open doors, bashes closed doors, disarms floor traps,
 disarms/opens chests, searches skeletons, attacks monsters without
 moving).  If the direction is your own square, it will pick up an item
-or use a staircase or forge.
+or use a staircase or forge; this can also be done by pressing , or ^z.
 
   y  k  u   There is an option (in game, use O followed by selecting the
    \ | /    "User interface options" to see it), to allow the use of
@@ -83,10 +83,10 @@ combination and does not pass it on):
   :    Take notes                      ^t   Throw automatically
   '    Target closest monster          ^u   (hjkl - use an item)
   "    Enter a user pref command       ^v   -
-  ,    -                               ^w   (special - wizard mode)
+  ,    Interact with own square        ^w   (special - wizard mode)
   <    Go up staircase                 ^x   Save and quit
   .    Run                             ^y   -
-  >    Go down staircase               ^z   -
+  >    Go down staircase               ^z   Interact with own square
   \    (special - bypass keymap)        ~   Check knowledge
   `    (special - escape)               ?   Display help
   |    Identify symbol                  Tab  Display ability menu
