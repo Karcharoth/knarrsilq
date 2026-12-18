@@ -630,7 +630,9 @@ void ident_on_wield(struct player *p, struct object *obj)
 		if (!tval_is_light(obj)) {
 			notice = true;
 			msg("It glows with a wondrous light.");
-		} else if (of_has(flags, OF_NO_FUEL) || (obj->timeout > 0)) {
+		} else if ((obj->sval == lookup_sval(TV_LIGHT, "Feanorian Lamp")) ||
+				(obj->sval == lookup_sval(TV_LIGHT, "Lesser Jewel")) ||
+				(obj->timeout > 0)) {
 			notice = true;
 			msg("It glows very brightly.");
 		}

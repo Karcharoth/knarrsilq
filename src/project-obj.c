@@ -81,10 +81,19 @@ int inven_damage(struct player *p, int type, int perc, int resistance)
 				char o_name[80];
 				struct object *destroyed;
 				bool none_left = false;
+				int old_charges = 0;
+
+				/* Show only the destroyed items' share of the charges */
+				if (tval_can_have_charges(obj) && (amt < obj->number)) {
+					old_charges = obj->pval;
+					obj->pval = old_charges * amt / obj->number;
+				}
 
 				/* Get a description */
-				object_desc(o_name, sizeof(o_name), obj,
-					ODESC_BASE, p);
+				object_desc(o_name, sizeof(o_name), obj, ODESC_FULL, p);
+
+				/* Restore the charges */
+				if (old_charges) obj->pval = old_charges;
 
 				/* Message */
 				msgt(MSG_DESTROY, "%sour %s (%c) %s destroyed!",
