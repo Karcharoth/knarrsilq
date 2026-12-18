@@ -1361,28 +1361,51 @@ bool tracked_object_is(struct player_upkeep *upkeep, struct object *obj)
  * Sort the pack, and say so if items that stay in it changed their order
  * relative to each other.  Items are only added in their sorted place, so
  * that happens only when something changed how an item sorts.  old_pack
- * holds the pack as it was before the change, and is freed here.
+ * and old_kind hold the pack as it was before the change, and are freed
+ * here.  A stack that absorbed others of its kind counts as being where the
+ * first of them was.
  */
-static void reorder_pack(struct player *p, struct object **old_pack)
+static void reorder_pack(struct player *p, struct object **old_pack,
+		struct object_kind **old_kind)
 {
-	int i, j, last = -1;
+	int i, j, k, last = -1;
 
 	calc_inventory(p);
 
-	for (i = 0; i < z_info->pack_size; i++) {
-		if (!old_pack[i]) continue;
-		for (j = 0; j < z_info->pack_size; j++) {
-			if (p->upkeep->inven[j] == old_pack[i]) break;
+	for (j = 0; j < z_info->pack_size; j++) {
+		struct object *obj = p->upkeep->inven[j];
+		int old = -1;
+
+		if (!obj) continue;
+		for (i = 0; i < z_info->pack_size; i++) {
+			if (old_pack[i] == obj) {
+				old = i;
+				break;
+			}
 		}
-		if (j == z_info->pack_size) continue;
-		if (j < last) {
+		if (old < 0) continue;
+
+		/* Stacks of this kind that are gone were merged into it */
+		for (i = 0; i < old; i++) {
+			if (!old_pack[i] || old_kind[i] != obj->kind) continue;
+			for (k = 0; k < z_info->pack_size; k++) {
+				if (p->upkeep->inven[k] == old_pack[i]) break;
+			}
+			if (k == z_info->pack_size) {
+				old = i;
+				break;
+			}
+		}
+
+		if (old < last) {
 			msg("You reorder some items in your pack.");
 			break;
 		}
-		last = j;
+		last = old;
 	}
 
 	mem_free(old_pack);
+	mem_free(old_kind);
 }
 
 /**
@@ -1391,6 +1414,7 @@ static void reorder_pack(struct player *p, struct object **old_pack)
 void notice_stuff(struct player *p)
 {
 	struct object **old_pack = NULL;
+	struct object_kind **old_kind = NULL;
 
 	/* Notice stuff */
 	if (!p->upkeep->notice) return;
@@ -1405,8 +1429,11 @@ void notice_stuff(struct player *p)
 		int i;
 
 		old_pack = mem_zalloc(z_info->pack_size * sizeof(*old_pack));
+		old_kind = mem_zalloc(z_info->pack_size * sizeof(*old_kind));
 		for (i = 0; i < z_info->pack_size; i++) {
 			old_pack[i] = p->upkeep->inven[i];
+			if (old_pack[i] && pile_contains(p->gear, old_pack[i]))
+				old_kind[i] = old_pack[i]->kind;
 		}
 	}
 
@@ -1419,7 +1446,7 @@ void notice_stuff(struct player *p)
 	/* Reorder the pack */
 	if (p->upkeep->notice & PN_REORDER) {
 		p->upkeep->notice &= ~(PN_REORDER);
-		reorder_pack(p, old_pack);
+		reorder_pack(p, old_pack, old_kind);
 	}
 
 	/* Dump the monster messages */
@@ -1452,7 +1479,7 @@ void update_stuff(struct player *p)
 		p->upkeep->update &= ~(PU_BONUS);
 		update_bonuses(p);
 
-		/* Bonus recalculation sorts the pack silently, as in Sil-Q */
+		/* Bonus recalculation sorts the pack silently */
 		calc_inventory(p);
 	}
 

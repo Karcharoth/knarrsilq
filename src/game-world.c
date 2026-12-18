@@ -779,6 +779,9 @@ static void process_player_cleanup(void)
 	}
 	player->upkeep->dropping = false;
 
+	/* A pack reorder is noticed before the update sorts it silently */
+	if (player->upkeep->notice & PN_REORDER) notice_stuff(player);
+
 	/* Hack - update needed first because inventory may have changed */
 	update_stuff(player);
 	redraw_stuff(player);
