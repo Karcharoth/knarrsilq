@@ -457,8 +457,8 @@ bool object_stackable(const struct object *obj1, const struct object *obj2,
 					  object_stack_t mode)
 {
 	if (object_similar(obj1, obj2, mode)) {
-		/* Require compatible inscriptions */
-		return !obj1->note || !obj2->note || obj1->note == obj2->note;
+		/* Require identical inscriptions */
+		return obj1->note == obj2->note;
 	}
 	return false;
 }

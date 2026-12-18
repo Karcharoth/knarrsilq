@@ -224,12 +224,12 @@ static int test_calc_inventory_only_pack(void *state) {
 			{ -1, -1, -1, false, false }
 		},
 		/*
-		 * Usable book is first; then appear in order of decreasing
-		 * tval.
+		 * Appear in order of decreasing tval; herbs are food, and the
+		 * unaware herb comes after the aware food.
 		 */
 		{
-			{ TV_HERB, 3, 1 },
 			{ TV_FOOD, 2, 4 },
+			{ TV_HERB, 3, 1 },
 			{ TV_FLASK, 1, 1 },
 			{ TV_POTION, 4, 5 },
 			{ TV_HORN, 2, 2 },

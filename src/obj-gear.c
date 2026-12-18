@@ -829,6 +829,45 @@ static bool inven_stacks_combine(const struct object *obj1,
 }
 
 /**
+ * Return the item in the pack's overflow slot (the newest pack item, when the
+ * pack is overfull), or NULL if there is none.  Nothing combines with it.
+ */
+static const struct object *pack_overflow_item(const struct player *p)
+{
+	const struct object *obj, *overflow = NULL;
+
+	if (pack_slots_used(p) <= z_info->pack_size) return NULL;
+	for (obj = p->gear; obj; obj = obj->next) {
+		if (!object_is_equipped(p->body, obj) &&
+				!object_is_in_quiver(p, obj)) {
+			overflow = obj;
+		}
+	}
+	return overflow;
+}
+
+/**
+ * Check whether similar stacks in the pack, not counting the overflow slot,
+ * have room for the whole of an object.
+ */
+static bool pack_has_room_in_stacks(const struct player *p,
+									const struct object *obj)
+{
+	const struct object *overflow = pack_overflow_item(p);
+	const struct object *gear_obj;
+	int room = 0;
+
+	for (gear_obj = p->gear; gear_obj; gear_obj = gear_obj->next) {
+		if (gear_obj == obj || gear_obj == overflow) continue;
+		if (object_is_equipped(p->body, gear_obj) ||
+				object_is_in_quiver(p, gear_obj)) continue;
+		if (!inven_stacks_combine(gear_obj, obj)) continue;
+		room += gear_obj->kind->base->max_stack - gear_obj->number;
+	}
+	return room >= obj->number;
+}
+
+/**
  * Put a loose object at the end of the gear list, as the newest item.
  */
 static void gear_add(struct player *p, struct object *obj)
@@ -856,6 +895,7 @@ static struct object *inven_absorb(struct player *p, struct object *obj,
 								   bool quiver)
 {
 	struct object *gear_obj;
+	const struct object *overflow = pack_overflow_item(p);
 	char o_name[80];
 
 	if (quiver && !tval_is_ammo(obj)) return NULL;
@@ -865,6 +905,7 @@ static struct object *inven_absorb(struct player *p, struct object *obj,
 
 		if (quiver != object_is_in_quiver(p, gear_obj)) continue;
 		if (!quiver && object_is_equipped(p->body, gear_obj)) continue;
+		if (gear_obj == overflow) continue;
 		if (!inven_stacks_combine(gear_obj, obj)) continue;
 
 		p->upkeep->update |= (PU_BONUS | PU_INVEN);
@@ -937,9 +978,11 @@ static int fired_ammo_slot(const struct player *p, const struct object *obj)
 bool inven_pickup_okay(const struct player *p, const struct object *obj)
 {
 	const struct object *gear_obj;
+	const struct object *overflow = pack_overflow_item(p);
 
 	if (pack_slots_used(p) < z_info->pack_size) return true;
 	for (gear_obj = p->gear; gear_obj; gear_obj = gear_obj->next) {
+		if (gear_obj == overflow) continue;
 		if (inven_stacks_combine(gear_obj, obj)) return true;
 	}
 	return fired_ammo_slot(p, obj) >= 0;
@@ -1146,9 +1189,6 @@ struct object *inven_takeoff(struct object *obj)
 	/* Paranoia */
 	if (slot == player->body.count) return obj;
 
-	/* Only one item can overfill the pack at a time */
-	if (pack_is_overfull()) drop_overflow(NULL);
-
 	/* Describe the object */
 	object_desc(o_name, sizeof(o_name), obj, ODESC_PREFIX | ODESC_FULL,
 		player);
@@ -1170,6 +1210,13 @@ struct object *inven_takeoff(struct object *obj)
 
 	/* De-equip the object */
 	gear_excise_object(player, obj);
+
+	/*
+	 * Only one item can overfill the pack at a time; an item that joins
+	 * stacks in the pack needs no slot, and the overflow waits
+	 */
+	if (pack_is_overfull() && !pack_has_room_in_stacks(player, obj))
+		drop_overflow(NULL);
 
 	/* Remove its abilities from the player unless another item grants them */
 	for (ability = obj->abilities; ability; ability = ability->next) {
@@ -1486,81 +1533,30 @@ void combine_pack(struct player *p)
 		assert(obj1->kind);
 		prev = obj1->prev;
 
+		/* Only pack items combine, with each other */
+		if (object_is_equipped(p->body, obj1) ||
+				object_is_in_quiver(p, obj1)) {
+			obj1 = prev;
+			continue;
+		}
+
 		/* Scan the items above that item */
 		for (obj2 = p->gear; obj2 && obj2 != obj1; obj2 = obj2->next) {
 			assert(obj2->kind);
+			if (object_is_equipped(p->body, obj2) ||
+					object_is_in_quiver(p, obj2)) continue;
 
 			/* Can we drop "obj1" onto "obj2"? */
 			if (object_mergeable(obj2, obj1, OSTACK_PACK)) {
-				/*
-				 * The quiver slots do not count as equipped
-				 * so may be merged with something else.
-				 * Handle the side effects of that.
-				 */
-				int quiver1_slot =
-					slot_by_name(p, "first quiver");
-				struct object *quiver1_obj =
-					slot_object(p, quiver1_slot);
-				int quiver2_slot =
-					slot_by_name(p, "second quiver");
-				struct object *quiver2_obj =
-					slot_object(p, quiver2_slot);
-
-				if (obj1 == quiver1_obj) {
-					if (obj2 == quiver2_obj) {
-						/*
-						 * Merging the two quiver slots.
-						 * Prefer to keep the first
-						 * occupied.
-						 */
-						p->body.slots[quiver1_slot].obj
-							= quiver2_obj;
-						p->body.slots[quiver2_slot].obj
-							= NULL;
-						--p->upkeep->equip_cnt;
-					} else {
-						/*
-						 * Merging with a stack in the
-						 * pack.  Put that stack in the
-						 * quiver.
-						 */
-						p->body.slots[quiver1_slot].obj
-							= obj2;
-					}
-				} else if (obj1 == quiver2_obj) {
-					if (obj2 == quiver1_obj) {
-						/*
-						 * Merging the two quiver slots.
-						 * Prefer to keep the first
-						 * occupied.
-						 */
-						p->body.slots[quiver2_slot].obj
-							= NULL;
-						--p->upkeep->equip_cnt;
-					} else {
-						/*
-						 * Merging with a stack in the
-						 * pack.  Put that stack in the
-						 * quiver.
-						 */
-						p->body.slots[quiver2_slot].obj
-							= obj2;
-					}
-				}
-
 				display_message = true;
 				disable_repeat = true;
 				object_absorb(obj2, obj1);
 
 				break;
-			} else {
-				if (inven_can_stack_partial(obj2, obj1)) {
-					/* Don't display a message for this case:  shuffling items
-					 * between stacks isn't interesting to the player. */
-					object_absorb_partial(obj2, obj1);
-
-					break;
-				}
+			} else if (inven_can_stack_partial(obj2, obj1)) {
+				/* Fill obj2 and keep looking for room for the rest */
+				display_message = true;
+				object_absorb_partial(obj2, obj1);
 			}
 		}
 		obj1 = prev;

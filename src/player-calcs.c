@@ -239,62 +239,172 @@ uint8_t total_ads(struct player *p, struct player_state *state,
  * 
  * ------------------------------------------------------------------------ */
 /**
+ * Sil-Q's svals, for the kinds whose order in object.txt differs from Sil-Q's
+ * (sil-q/lib/edit/object.txt; artefact base kinds from
+ * sil-q/lib/edit/artefact.txt).  Herbs and food share a tval in Sil-Q.
+ */
+static const struct {
+	int tval;
+	const char *name;
+	int sval;
+} pack_svals[] = {
+	{ TV_CHEST, "& Small wooden chest~", 1 },
+	{ TV_CHEST, "& Small steel chest~", 2 },
+	{ TV_CHEST, "& Small jewelled chest~", 3 },
+	{ TV_CHEST, "& Finely wrapped present~", 4 },
+	{ TV_CHEST, "& Large wooden chest~", 11 },
+	{ TV_CHEST, "& Large steel chest~", 12 },
+	{ TV_CHEST, "& Large jewelled chest~", 13 },
+	{ TV_HELM, "& Rusty Helm~", 1 },
+	{ TV_HELM, "& Helm~", 5 },
+	{ TV_HELM, "& Great Helm~", 6 },
+	{ TV_HELM, "& Dwarf Mask~", 7 },
+	{ TV_HELM, "& Mithril Helm~", 8 },
+	{ TV_SHIELD, "& Broken Shield~", 1 },
+	{ TV_SHIELD, "& Round Shield~", 3 },
+	{ TV_SHIELD, "& Kite Shield~", 5 },
+	{ TV_SHIELD, "& Mithril Shield~", 10 },
+	{ TV_LIGHT, "& Wooden Torch~", 0 },
+	{ TV_LIGHT, "& Brass Lantern~", 1 },
+	{ TV_LIGHT, "& Lesser Jewel~", 2 },
+	{ TV_LIGHT, "& Mallorn Torch~", 3 },
+	{ TV_LIGHT, "& Feanorian Lamp~", 8 },
+	{ TV_LIGHT, "& Silmaril~", 9 },
+	{ TV_AMULET, "Last Chances", 0 },
+	{ TV_AMULET, "Constitution", 1 },
+	{ TV_AMULET, "Grace", 2 },
+	{ TV_AMULET, "Regeneration", 3 },
+	{ TV_AMULET, "Preservation", 4 },
+	{ TV_AMULET, "the Blessed Realm", 5 },
+	{ TV_AMULET, "Haunted Dreams", 6 },
+	{ TV_AMULET, "the Vigilant Eye", 7 },
+	{ TV_AMULET, "& Pendant~", 10 },
+	{ TV_AMULET, "& Necklace~", 12 },
+	{ TV_AMULET, "& Pearl~", 13 },
+	{ TV_AMULET, "& Jewel~", 16 },
+	{ TV_AMULET, "& Amulet~", 40 },
+	{ TV_RING, "Secrets", 0 },
+	{ TV_RING, "Ered Luin", 1 },
+	{ TV_RING, "Evasion", 2 },
+	{ TV_RING, "Protection", 3 },
+	{ TV_RING, "Strength", 4 },
+	{ TV_RING, "Dexterity", 5 },
+	{ TV_RING, "Frost", 6 },
+	{ TV_RING, "Warmth", 7 },
+	{ TV_RING, "Accuracy", 8 },
+	{ TV_RING, "Free Action", 9 },
+	{ TV_RING, "Cowardice", 10 },
+	{ TV_RING, "Bauglir's Vanguard", 11 },
+	{ TV_RING, "Venom's End", 12 },
+	{ TV_RING, "the Laiquendi", 21 },
+	{ TV_RING, "& Filigree Ring~", 30 },
+	{ TV_RING, "& Shadow Ring~", 31 },
+	{ TV_RING, "& Serpentine Ring~", 32 },
+	{ TV_RING, "& Ring~", 40 },
+	{ TV_HERB, "Rage", 0 },
+	{ TV_HERB, "Sustenance", 1 },
+	{ TV_HERB, "Terror", 2 },
+	{ TV_HERB, "Healing", 3 },
+	{ TV_HERB, "Restoration", 4 },
+	{ TV_HERB, "Emptiness", 5 },
+	{ TV_HERB, "Visions", 6 },
+	{ TV_HERB, "Entrancement", 7 },
+	{ TV_HERB, "Weakness", 8 },
+	{ TV_HERB, "Sickness", 9 },
+	{ TV_FOOD, "& Piece~ of Dark Bread", 35 },
+	{ TV_FOOD, "& Strip~ of Dried Meat", 36 },
+	{ TV_FOOD, "& Fragment~ of Lembas", 37 },
+};
+
+/**
+ * The tval an object sorts by in the pack: herbs are food in Sil-Q
+ */
+static int pack_tval(const struct object *obj)
+{
+	return (obj->tval == TV_HERB) ? TV_FOOD : obj->tval;
+}
+
+/**
+ * The sval an object sorts by in the pack: Sil-Q's, where its order differs
+ */
+static int pack_sval(const struct object *obj)
+{
+	size_t i;
+
+	for (i = 0; i < N_ELEMENTS(pack_svals); i++) {
+		if ((pack_svals[i].tval == obj->tval) &&
+				streq(pack_svals[i].name, obj->kind->name)) {
+			return pack_svals[i].sval;
+		}
+	}
+	return obj->sval;
+}
+
+/**
+ * Whether an object is a known artefact, a pseudo-identified {artefact}, a
+ * known special or a pseudo-identified {special}: 4, 3, 2 or 1; otherwise 0.
+ */
+static int pack_tier(const struct object *obj)
+{
+	bool known = object_is_known(obj);
+
+	if (known && obj->artifact) return 4;
+	if (!known && ((obj->pseudo == OBJ_PSEUDO_CURSED_ART) ||
+			(obj->pseudo == OBJ_PSEUDO_ARTEFACT))) return 3;
+	if (known && obj->ego) return 2;
+	if (!known && ((obj->pseudo == OBJ_PSEUDO_CURSED_SPEC) ||
+			(obj->pseudo == OBJ_PSEUDO_SPECIAL))) return 1;
+	return 0;
+}
+
+/**
  * Decide which object comes earlier in the standard inventory listing,
- * defaulting to the first if nothing separates them.
+ * defaulting to the first if nothing separates them.  This is Sil-Q's pack
+ * order (sil-q/src/object2.c reorder_pack): an unaware object never comes
+ * before another of its type, so unaware objects keep the order they were
+ * picked up in.
  *
  * \return whether to replace the original object with the new one
  */
 static bool earlier_object(struct object *orig, struct object *new)
 {
+	int orig_tier, new_tier;
+
 	/* Check we have actual objects */
 	if (!new) return false;
 	if (!orig) return true;
 
-	/* Usable ammo is before other ammo */
-	if (tval_is_ammo(orig) && tval_is_ammo(new)) {
-		/* First favour usable ammo */
-		if ((player->state.ammo_tval == orig->tval) &&
-			(player->state.ammo_tval != new->tval))
-			return false;
-		if ((player->state.ammo_tval != orig->tval) &&
-			(player->state.ammo_tval == new->tval))
-			return true;
-	}
-
 	/* Objects sort by decreasing type */
-	if (orig->tval > new->tval) return false;
-	if (orig->tval < new->tval) return true;
+	if (pack_tval(orig) > pack_tval(new)) return false;
+	if (pack_tval(orig) < pack_tval(new)) return true;
 
 	/* Non-aware (flavored) items always come last (default to orig) */
 	if (!object_flavor_is_aware(new)) return false;
 	if (!object_flavor_is_aware(orig)) return true;
 
 	/* Objects sort by increasing sval */
-	if (orig->sval < new->sval) return false;
-	if (orig->sval > new->sval) return true;
+	if (pack_sval(orig) < pack_sval(new)) return false;
+	if (pack_sval(orig) > pack_sval(new)) return true;
 
-	/* Unaware objects always come last (default to orig) */
-	if (new->kind->flavor && !object_flavor_is_aware(new)) return false;
-	if (orig->kind->flavor && !object_flavor_is_aware(orig)) return true;
+	/* Known artefacts, {artefact}, known specials, {special}, the rest */
+	orig_tier = pack_tier(orig);
+	new_tier = pack_tier(new);
+	if (orig_tier > new_tier) return false;
+	if (orig_tier < new_tier) return true;
 
 	/* Lights sort by decreasing fuel */
 	if (tval_is_light(orig)) {
-		if (orig->pval > new->pval) return false;
-		if (orig->pval < new->pval) return true;
+		if (orig->timeout > new->timeout) return false;
+		if (orig->timeout < new->timeout) return true;
 	}
 
-	/* Objects sort by decreasing value, except ammo */
-	if (tval_is_ammo(orig)) {
-		if (object_value(orig) < object_value(new))
-			return false;
-		if (object_value(orig) > object_value(new))
-			return true;
-	} else {
-		if (object_value(orig) > object_value(new))
-			return false;
-		if (object_value(orig) < object_value(new))
-			return true;
-	}
+	/* Objects sort by decreasing value */
+	if (object_value(orig) > object_value(new)) return false;
+	if (object_value(orig) < object_value(new)) return true;
+
+	/* Objects sort by increasing weight */
+	if (orig->weight < new->weight) return false;
+	if (orig->weight > new->weight) return true;
 
 	/* No preference */
 	return false;

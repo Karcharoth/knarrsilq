@@ -796,6 +796,77 @@ static int test_refuel_lantern_stack(void *state) {
 	ok;
 }
 
+/* Pickup does not combine with the item in the overflow slot
+ * (object2.c:4764, 4905) */
+static int test_pickup_not_overflow(void *state) {
+	struct object *obj;
+
+	empty_gear(player);
+	empty_square();
+	pack_object(TV_FLASK, 1, 97);
+	fill_pack();
+	player->upkeep->total_weight = 0;
+	require(floor_object(TV_FLASK, 1, 60));
+	player_pickup_all(player);
+	require(pack_is_overfull());
+	eq(player->upkeep->inven[z_info->pack_size]->number, 58);
+	obj = floor_object(TV_FLASK, 1, 60);
+	require(obj);
+	player_pickup_all(player);
+	ptreq(square_object(cave, player->grid), obj);
+	eq(obj->number, 60);
+	require(msg_is(0, "You have no room for 60 Flasks of oil."));
+	empty_gear(player);
+	empty_square();
+	ok;
+}
+
+/* An item taken off that joins a pack stack leaves the overflow waiting */
+static int test_takeoff_joins_overfull(void *state) {
+	struct object *worn, *stack, *extra;
+
+	empty_gear(player);
+	empty_square();
+	stack = pack_object(TV_CLOAK, 1, 3);
+	inven_wield(stack, wield_slot(stack));
+	worn = slot_object(player, wield_slot(stack));
+	require(worn && worn != stack);
+	fill_pack();
+	extra = pack_object(TV_FLASK, 1, 1);
+	require(pack_is_overfull());
+	ptreq(inven_takeoff(worn), stack);
+	eq(stack->number, 3);
+	require(pack_is_overfull());
+	ptreq(player->upkeep->inven[z_info->pack_size], extra);
+	null(square_object(cave, player->grid));
+	require(msg_is(0, "You were wearing a "));
+	empty_gear(player);
+	empty_square();
+	ok;
+}
+
+/* Inscriptions must match to stack; combining the pack fills stacks and says
+ * so even when the merge is partial */
+static int test_combine_inscribed(void *state) {
+	struct object *a, *b;
+
+	empty_gear(player);
+	a = pack_object(TV_FLASK, 1, 60);
+	a->note = quark_add("x");
+	b = pack_object(TV_FLASK, 1, 60);
+	eq(pack_slots_used(player), 2);
+	require(!object_stackable(a, b, OSTACK_PACK));
+	a->note = 0;
+	require(object_stackable(a, b, OSTACK_PACK));
+	combine_pack(player);
+	eq(pack_slots_used(player), 2);
+	eq(a->number + b->number, 120);
+	require(a->number == 99 || b->number == 99);
+	require(msg_is(0, "You combine some items in your pack."));
+	empty_gear(player);
+	ok;
+}
+
 const char *suite_name = "player/pickup";
 struct test tests[] = {
 	{ "pickup all", test_pickup_all },
@@ -824,5 +895,8 @@ struct test tests[] = {
 	{ "rest end pickup", test_rest_end_pickup },
 	{ "drop quiver", test_drop_quiver },
 	{ "refuel lantern stack", test_refuel_lantern_stack },
+	{ "pickup not overflow", test_pickup_not_overflow },
+	{ "takeoff joins overfull", test_takeoff_joins_overfull },
+	{ "combine inscribed", test_combine_inscribed },
 	{ NULL, NULL }
 };
