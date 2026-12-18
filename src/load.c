@@ -1848,6 +1848,13 @@ int rd_monster_groups(void)
 			group->flow.centre.x = x;
 			group->flow.centre.y = y;
 			group->wandering_pause = tmp16s;
+
+			/* Rebuild the flow towards the saved centre */
+			if (!loc_eq(group->flow.centre, loc(0, 0))) {
+				struct monster *leader = cave_monster(cave,
+					group->leader);
+				if (leader) update_flow(cave, &group->flow, leader);
+			}
 		}
 		rd_u16b(&tmp16u);
 	}

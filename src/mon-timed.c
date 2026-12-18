@@ -105,6 +105,12 @@ static bool mon_set_timed(struct monster *mon,
 
 	/* No change */
 	if (old_timer == timer) {
+		/* Confusion at its cap still looks like more confusion */
+		if ((effect_type == MON_TMD_CONF) && timer &&
+			!(flag & MON_TMD_FLG_NOMESSAGE) &&
+			(flag & MON_TMD_FLG_NOTIFY) && monster_is_visible(mon)) {
+			add_monster_message(mon, effect->message_increase, true);
+		}
 		return false;
 	} else if (timer == 0) {
 		/* Turning off, usually mention */

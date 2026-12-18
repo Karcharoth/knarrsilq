@@ -978,21 +978,11 @@ void monster_death(struct monster *mon, struct player *p, bool by_player,
 			}
 		} else if (monster_is_nonliving(mon)) {
 			/* Death by Physical attack -- non-living monster */
-			if (streq(race->base->name, "deathblade")) {
-				/* Special message for deathblades */
-				if (by_player) {
-					msgt(soundfx, "You have subdued %s.", m_name);
-				} else {
-					my_strcap(m_name);
-					msgt(soundfx, "%s has been subdued.", m_name);
-				}
+			if (by_player) {
+				msgt(soundfx, "You have destroyed %s.", m_name);
 			} else {
-				if (by_player) {
-					msgt(soundfx, "You have destroyed %s.", m_name);
-				} else {
-					my_strcap(m_name);
-					msgt(soundfx, "%s has been destroyed.", m_name);
-				}
+				my_strcap(m_name);
+				msgt(soundfx, "%s has been destroyed.", m_name);
 			}
 		} else {
 			/* Death by Physical attack -- living monster */

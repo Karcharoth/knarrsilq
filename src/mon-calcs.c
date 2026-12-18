@@ -491,9 +491,10 @@ void set_alertness(struct monster *mon, int alertness)
 		}
 	}
 	
-	/* Add the message */
+	/* Print the message at once */
 	if (alert_msg) {
 		add_monster_message(mon, alert_msg, true);
+		show_monster_messages();
 	}
 
 	/* Do the actual alerting */

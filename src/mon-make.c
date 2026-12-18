@@ -312,8 +312,8 @@ struct monster_race *get_mon_num(int level, bool special, bool allow_non_smart,
 
 		/* Forbid the generation of non-smart monsters except at level-creation
 		 * or specific summons */
-		if (!allow_non_smart && !rf_has(race->flags, RF_SMART) &&
-			!rf_has(race->flags, RF_TERRITORIAL)) continue;
+		if (!allow_non_smart && !(rf_has(race->flags, RF_SMART) &&
+			!rf_has(race->flags, RF_TERRITORIAL))) continue;
 
 		/* Accept */
 		table[i].prob3 = table[i].prob2;

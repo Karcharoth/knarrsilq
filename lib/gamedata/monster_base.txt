@@ -283,23 +283,6 @@ warning:2
 flags:SERPENT | ATTR_MULTI | RAND_25
 desc:Ancient Serpent
 
-# - |   (deathblades)
-#     - quick
-#     - short sighted
-#     - can't open doors
-#     - immune to most things
-#     - resistant to criticals
-#     - 5d4 prot, 10d4 health
-#
-name:deathblade
-glyph:|
-pursuit:6
-warning:5
-flags:SHORT_SIGHTED
-flags:NO_FEAR | RES_POIS | RES_COLD | RES_FIRE
-flags:NO_CONF | NO_SLEEP | RES_CRIT
-desc:Deathblade
-
 # - f   (cat warriors)
 #     - groups
 #     - quick

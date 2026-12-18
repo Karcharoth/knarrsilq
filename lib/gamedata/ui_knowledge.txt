@@ -119,6 +119,3 @@ mcat-include-glyph:@
 
 monster-category:Thorns
 mcat-include-base:thorn
-
-monster-category:Deathblades
-mcat-include-base:deathblade
