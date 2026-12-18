@@ -417,6 +417,12 @@ void set_alertness(struct monster *mon, int alertness)
 					/* Redisplay the monster */
 					redisplay = true;
 				}
+			} else if (alertness >= ALERTNESS_UNWARY - 2) {
+				/* Notice the "stirring" */
+				if (monster_is_visible(mon)) {
+					/* Dump a message */
+					alert_msg = MON_MSG_STIR;
+				}
 			}
 		} else if ((mon->alertness < ALERTNESS_ALERT) &&
 				   (alertness >= ALERTNESS_ALERT)) {
@@ -433,14 +439,6 @@ void set_alertness(struct monster *mon, int alertness)
 
 				/* Redisplay the monster */
 				redisplay = true;
-			}
-		} else if ((mon->alertness < ALERTNESS_UNWARY) &&
-				   (alertness < ALERTNESS_UNWARY) &&
-				   (alertness >= ALERTNESS_UNWARY - 2)) {
-			/* Notice the "stirring" */
-			if (monster_is_visible(mon)) {
-				/* Dump a message */
-				alert_msg = MON_MSG_STIR;
 			}
 		} else if ((mon->alertness < ALERTNESS_ALERT) &&
 				   (alertness < ALERTNESS_ALERT) &&
