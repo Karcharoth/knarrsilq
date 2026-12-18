@@ -78,6 +78,10 @@ void init_skills(bool start, bool reset)
 		skills[i] = start ? 0 : player->skill_base[i];
 		exp_spent[i] = reset ? 0 : skill_cost(old_skills[i], skills[i] - old_skills[i]);
 		exp_inc[i] = skill_cost(skills[i], 1);
+
+		/* Skills kept as bought can be reset, so their cost goes back
+		 * into the pool a reset returns to */
+		old_exp_left += exp_spent[i];
 	}
 
 	/* Use the new base skill values to work out the skill values after
