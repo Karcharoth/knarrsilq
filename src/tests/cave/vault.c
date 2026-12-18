@@ -2,6 +2,7 @@
 /* Tests for vault selection and vault symbols */
 
 #include "unit-test.h"
+#include "z-rand.h"
 #include "test-utils.h"
 #include "angband.h"
 #include "cave.h"
@@ -242,6 +243,10 @@ static int test_greater_vault_forges(void *state) {
 	dun = &dun_test;
 	player->depth = 20;
 	player->unique_forge_made = true;
+	/* Fixed seed, so the sample (and the result) is the same every run */
+	Rand_quick = false;
+	state_i = 0;
+	Rand_state_init(1);
 	while (forges < 600 && tries++ < 20000) {
 		struct chunk *c = create_rock_cave(66, 198, 20);
 		struct loc grid;

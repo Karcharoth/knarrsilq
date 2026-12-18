@@ -1290,7 +1290,7 @@ struct drop *lookup_drop(const char *name)
 	int i;
 	for (i = 0; i < z_info->drop_max; i++) {
 		struct drop *drop = &drops[i];
-		if (streq(name, drop->name)) return drop;
+		if (drop->name && streq(name, drop->name)) return drop;
 	}
 	return NULL;
 }

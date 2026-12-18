@@ -388,20 +388,8 @@ int main(int argc, char *argv[])
 
 				my_strcpy(arg_name, arg, sizeof(arg_name));
 
-				/* The difference here is because on setgid we have to be
-				 * careful to only let the player have savefiles stored in
-				 * the central save directory.  Sanitising input using
-				 * player_safe_name() removes anything like that.
-				 *
-				 * But if the player is running with per-user saves, they
-				 * can do whatever the hell they want.
-				 */
-#ifdef SETGID
-				savefile_set_name(arg, true, false);
-#else
-				savefile_set_name(arg, false, false);
-#endif /* SETGID */
-
+				/* The savefile name is set after all the arguments
+				 * are read, so that a later -dsave= is honoured */
 				continue;
 			}
 
@@ -462,6 +450,23 @@ int main(int argc, char *argv[])
 				quit(NULL);
 		}
 		if (*arg) goto usage;
+	}
+
+	/* Set the savefile from -u, now that any -d options have taken effect.
+	 * The difference here is because on setgid we have to be
+	 * careful to only let the player have savefiles stored in
+	 * the central save directory.  Sanitising input using
+	 * player_safe_name() removes anything like that.
+	 *
+	 * But if the player is running with per-user saves, they
+	 * can do whatever the hell they want.
+	 */
+	if (arg_name[0]) {
+#ifdef SETGID
+		savefile_set_name(arg_name, true, false);
+#else
+		savefile_set_name(arg_name, false, false);
+#endif /* SETGID */
 	}
 
 	/* Forget standard args */

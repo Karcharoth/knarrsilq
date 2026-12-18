@@ -1023,9 +1023,19 @@ void file_mini_screenshot(ang_file *fff)
 		file_putf(fff, "  ");
 		for (x = 0; x <= 6; x++) {
 			/* Ugly hack to deal with floors */
-			uint8_t c = (mini_screenshot_char[y][x] < 32) ?
-				'.' : mini_screenshot_char[y][x];
-			file_putf(fff, "%c", c);
+			wchar_t c = (mini_screenshot_char[y][x] < 32) ?
+				L'.' : mini_screenshot_char[y][x];
+			char mbbuf[1 + MB_LEN_MAX];
+			int nc = text_wctomb(mbbuf, c);
+
+			/* Write the glyph as multibyte text */
+			if (nc > 0) {
+				mbbuf[nc] = 0;
+			} else {
+				mbbuf[0] = '?';
+				mbbuf[1] = 0;
+			}
+			file_putf(fff, "%s", mbbuf);
 		}
 		file_putf(fff, "\n");
 	}

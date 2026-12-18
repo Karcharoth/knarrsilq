@@ -67,6 +67,7 @@ static int test_drop_types(void *state) {
 	struct poss_item *item;
 
 	require(lookup_drop("not damaged"));
+	null(lookup_drop("nonesuch"));
 	d = lookup_drop("damaged");
 	require(d);
 	eq(drop_has(d, kind_of(TV_HELM, "Rusty Helm")), true);

@@ -373,6 +373,38 @@ static int test_stale_path(void *state) {
 	ok;
 }
 
+/* After an interrupted travel, a run in a direction goes that way, not
+ * along the rest of the old path */
+static int test_stale_path_run(void *state) {
+	struct loc grid;
+	int y;
+
+	new_gates();
+	clear_level();
+	stand_at(35, LAST_ROW - 6);
+	for (grid.y = LAST_ROW - 7; grid.y <= LAST_ROW; grid.y++) {
+		for (grid.x = 24; grid.x < 46; grid.x++) {
+			square_mark(cave, grid);
+		}
+	}
+	cmdq_push(CMD_PATHFIND);
+	cmd_set_arg_point(cmdq_peek(), "point", loc(35, LAST_ROW - 1));
+	cmdq_pop(CTX_GAME);
+	disturb(player, false);
+	y = player->grid.y;
+	command(CMD_RUN, DIR_W);
+	eq(player->upkeep->running_withpathfind, false);
+	while (player->upkeep->running && !player->escaped) {
+		player->upkeep->energy_use = 0;
+		run_step(0);
+		eq(player->grid.y, y);
+	}
+	cmdq_flush();
+	eq(player->grid.y, y);
+	require(player->grid.x < 35);
+	ok;
+}
+
 /* The field of fire includes the last row (cave.c update_view), but no
  * projection path enters it (project_path) */
 static int test_edge_fire(void *state) {
@@ -472,6 +504,7 @@ struct test tests[] = {
 	{ "edge fight", test_edge_fight },
 	{ "edge flight", test_edge_flight },
 	{ "stale path", test_stale_path },
+	{ "stale path run", test_stale_path_run },
 	{ "edge fire", test_edge_fire },
 	{ "edge friend", test_edge_friend },
 	{ "edge leap", test_edge_leap },

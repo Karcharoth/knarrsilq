@@ -777,6 +777,9 @@ void run_step(int dir)
 {
 	/* Start or continue run */
 	if (dir) {
+		/* A new run in a direction abandons any old travel path */
+		player->upkeep->running_withpathfind = false;
+
 		/* Initialize */
 		run_init(dir);
 
