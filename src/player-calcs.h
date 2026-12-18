@@ -28,6 +28,7 @@
 #define PN_COMBINE      0x00000001L    /* Combine the pack */
 #define PN_IGNORE       0x00000002L    /* Ignore stuff */
 #define PN_MON_MESSAGE	0x00000004L	   /* flush monster pain messages */
+#define PN_REORDER      0x00000008L    /* Reorder the pack */
 
 
 /**

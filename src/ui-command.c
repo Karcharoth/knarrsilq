@@ -77,7 +77,7 @@ void do_cmd_redraw(void)
 
 	if (character_dungeon) {
 		/* Combine the pack (later) */
-		player->upkeep->notice |= (PN_COMBINE);
+		player->upkeep->notice |= (PN_COMBINE | PN_REORDER);
 
 		/* Update torch, gear */
 		player->upkeep->update |= (PU_TORCH | PU_INVEN);

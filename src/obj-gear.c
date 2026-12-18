@@ -774,7 +774,7 @@ void inven_carry(struct player *p, struct object *obj, bool absorb,
 
 		/* Update the inventory */
 		p->upkeep->total_weight += (obj->number * obj->weight);
-		p->upkeep->notice |= (PN_COMBINE);
+		p->upkeep->notice |= (PN_COMBINE | PN_REORDER);
 	}
 
 	p->upkeep->update |= (PU_BONUS | PU_INVEN);

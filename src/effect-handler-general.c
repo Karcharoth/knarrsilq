@@ -912,7 +912,7 @@ bool effect_handler_RECHARGE(effect_handler_context_t *context)
 	obj->notice &= ~(OBJ_NOTICE_EMPTY);
 
 	/* Combine the pack (later) */
-	player->upkeep->notice |= (PN_COMBINE);
+	player->upkeep->notice |= (PN_COMBINE | PN_REORDER);
 
 	/* Redraw stuff */
 	player->upkeep->redraw |= (PR_INVEN);

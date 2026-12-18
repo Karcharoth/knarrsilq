@@ -60,6 +60,7 @@ static int check_devices(struct object *obj)
 		event_signal(EVENT_INPUT_FLUSH);
 		msg("The staff has no charges left.");
 		obj->notice |= (OBJ_NOTICE_EMPTY);
+		player->upkeep->notice |= (PN_COMBINE | PN_REORDER);
 		return false;
 	}
 
@@ -571,6 +572,7 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 	/* A staff known to be empty is refused without taking a turn */
 	if ((use == USE_CHARGE) && (obj->notice & OBJ_NOTICE_EMPTY)) {
 		msg("The staff has no charges left.");
+		player->upkeep->notice |= (PN_COMBINE | PN_REORDER);
 		return;
 	}
 
@@ -836,7 +838,7 @@ static void use_aux(struct command *cmd, struct object *obj, enum use use,
 		apply_autoinscription(player, obj);
 
 	/* Mark as tried and redisplay */
-	player->upkeep->notice |= (PN_COMBINE);
+	player->upkeep->notice |= (PN_COMBINE | PN_REORDER);
 	player->upkeep->redraw |= (PR_INVEN | PR_EQUIP | PR_OBJECT);
 }
 
@@ -1052,7 +1054,7 @@ static bool refill_lamp(struct object *lamp, struct object *obj)
 		}
 
 		/* Combine the pack (later) */
-		player->upkeep->notice |= (PN_COMBINE);
+		player->upkeep->notice |= (PN_COMBINE | PN_REORDER);
 
 		/* Redraw stuff */
 		player->upkeep->redraw |= (PR_INVEN);

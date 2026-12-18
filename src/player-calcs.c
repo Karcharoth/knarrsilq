@@ -320,7 +320,6 @@ int equipped_item_slot(struct player_body body, struct object *item)
  */
 void calc_inventory(struct player *p)
 {
-	int old_inven_cnt = p->upkeep->inven_cnt;
 	int n_max = 1 + z_info->pack_size + p->body.count;
 	struct object **old_pack = mem_zalloc(z_info->pack_size
 		* sizeof(*old_pack));
@@ -398,18 +397,6 @@ void calc_inventory(struct player *p)
 		if (first) {
 			++p->upkeep->inven_cnt;
 			assigned[jfirst] = true;
-		}
-	}
-
-	/* Note reordering */
-	if (character_dungeon && p->upkeep->inven_cnt == old_inven_cnt) {
-		for (i = 0; i < z_info->pack_size; i++) {
-			if (old_pack[i] && p->upkeep->inven[i] != old_pack[i]
-				&& !object_is_equipped(p->body, old_pack[i])
-				&& !object_is_in_quiver(p, old_pack[i])) {
-				msg("You re-arrange your pack.");
-				break;
-			}
 		}
 	}
 
@@ -1371,10 +1358,40 @@ bool tracked_object_is(struct player_upkeep *upkeep, struct object *obj)
  * ------------------------------------------------------------------------ */
 
 /**
+ * Sort the pack, and say so if items that stay in it changed their order
+ * relative to each other.  Items are only added in their sorted place, so
+ * that happens only when something changed how an item sorts.  old_pack
+ * holds the pack as it was before the change, and is freed here.
+ */
+static void reorder_pack(struct player *p, struct object **old_pack)
+{
+	int i, j, last = -1;
+
+	calc_inventory(p);
+
+	for (i = 0; i < z_info->pack_size; i++) {
+		if (!old_pack[i]) continue;
+		for (j = 0; j < z_info->pack_size; j++) {
+			if (p->upkeep->inven[j] == old_pack[i]) break;
+		}
+		if (j == z_info->pack_size) continue;
+		if (j < last) {
+			msg("You reorder some items in your pack.");
+			break;
+		}
+		last = j;
+	}
+
+	mem_free(old_pack);
+}
+
+/**
  * Handle "player->upkeep->notice"
  */
 void notice_stuff(struct player *p)
 {
+	struct object **old_pack = NULL;
+
 	/* Notice stuff */
 	if (!p->upkeep->notice) return;
 
@@ -1383,10 +1400,26 @@ void notice_stuff(struct player *p)
 		p->upkeep->notice &= ~(PN_IGNORE);
 	}
 
+	/* Remember the pack order before combining, which also sorts */
+	if (p->upkeep->notice & PN_REORDER) {
+		int i;
+
+		old_pack = mem_zalloc(z_info->pack_size * sizeof(*old_pack));
+		for (i = 0; i < z_info->pack_size; i++) {
+			old_pack[i] = p->upkeep->inven[i];
+		}
+	}
+
 	/* Combine the pack */
 	if (p->upkeep->notice & PN_COMBINE) {
 		p->upkeep->notice &= ~(PN_COMBINE);
 		combine_pack(p);
+	}
+
+	/* Reorder the pack */
+	if (p->upkeep->notice & PN_REORDER) {
+		p->upkeep->notice &= ~(PN_REORDER);
+		reorder_pack(p, old_pack);
 	}
 
 	/* Dump the monster messages */
@@ -1418,6 +1451,9 @@ void update_stuff(struct player *p)
 	if (p->upkeep->update & (PU_BONUS)) {
 		p->upkeep->update &= ~(PU_BONUS);
 		update_bonuses(p);
+
+		/* Bonus recalculation sorts the pack silently, as in Sil-Q */
+		calc_inventory(p);
 	}
 
 	if (p->upkeep->update & (PU_TORCH)) {

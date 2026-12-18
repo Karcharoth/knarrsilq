@@ -741,6 +741,41 @@ static int test_monster_desc_seen_indef_0(void *state) {
 	ok;
 }
 
+/*
+ * Sil-Q's monster.txt has no comma flag: a comma-named monster is always
+ * named in full, with "'s" appended for the possessive and no comma added.
+ */
+static int test_monster_desc_comma_name_0(void *state) {
+	struct my_test_data *d = (struct my_test_data*) state;
+	struct monster *dummy_mon = &d->mon;
+	char buf[MY_SZ];
+
+	dummy_mon->race->name = "Gorthaur, Servant of Morgoth";
+	dummy_mon->race->plural = NULL;
+	rf_wipe(dummy_mon->race->flags);
+	rf_on(dummy_mon->race->flags, RF_UNIQUE);
+	rf_on(dummy_mon->race->flags, RF_MALE);
+	mflag_wipe(dummy_mon->mflag);
+	mflag_on(dummy_mon->mflag, MFLAG_VISIBLE);
+	panel_contains_hook = fake_panel_always_contains;
+
+	monster_desc(buf, sizeof(buf), dummy_mon, MDESC_STANDARD);
+	require(streq(buf, "Gorthaur, Servant of Morgoth"));
+	monster_desc(buf, sizeof(buf), dummy_mon,
+		MDESC_STANDARD | MDESC_COMMA);
+	require(streq(buf, "Gorthaur, Servant of Morgoth"));
+	monster_desc(buf, sizeof(buf), dummy_mon, MDESC_POSS);
+	require(streq(buf, "Gorthaur, Servant of Morgoth's"));
+
+	dummy_mon->race->name = "dog, man's best friend";
+	rf_wipe(dummy_mon->race->flags);
+	monster_desc(buf, sizeof(buf), dummy_mon, MDESC_STANDARD);
+	require(streq(buf, "The dog, man's best friend"));
+	monster_desc(buf, sizeof(buf), dummy_mon, MDESC_POSS);
+	require(streq(buf, "the dog, man's best friend's"));
+	ok;
+}
+
 
 const char *suite_name = "monster/desc";
 struct test tests[] = {
@@ -751,5 +786,6 @@ struct test tests[] = {
 	{ "monster_desc hidden_indef_0", test_monster_desc_hidden_indef_0 },
 	{ "monster_desc seen_def_0", test_monster_desc_seen_def_0 },
 	{ "monster_desc seen_indef_0", test_monster_desc_seen_indef_0 },
+	{ "monster_desc comma_name_0", test_monster_desc_comma_name_0 },
 	{ NULL, NULL }
 };

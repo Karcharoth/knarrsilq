@@ -497,7 +497,7 @@ void ident(struct object *obj)
 	player->upkeep->update |= (PU_BONUS);
 
 	/* Combine / Reorder the pack (later) */
-	player->upkeep->notice |= (PN_COMBINE);
+	player->upkeep->notice |= (PN_COMBINE | PN_REORDER);
 
 	/* Redraw stuff */
 	player->upkeep->redraw |= (PR_BASIC | PR_INVEN | PR_EQUIP);

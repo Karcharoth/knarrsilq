@@ -1052,7 +1052,7 @@ void on_new_level(void)
 
 	/* Update player */
 	player->upkeep->update |= (PU_BONUS | PU_HP | PU_SPELLS | PU_INVEN);
-	player->upkeep->notice |= (PN_COMBINE);
+	player->upkeep->notice |= (PN_COMBINE | PN_REORDER);
 	notice_stuff(player);
 	update_stuff(player);
 	redraw_stuff(player);

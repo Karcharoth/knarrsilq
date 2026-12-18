@@ -231,7 +231,7 @@ static void cruel_blow(int crit_bonus_dice, struct monster *mon)
 		/* Monster must not resist */
 		if (rf_has(mon->race->flags, RF_RES_CRIT)) return;
 
-		monster_desc(m_name, sizeof(m_name), mon, MDESC_TARG | MDESC_CAPITAL);
+		monster_desc(m_name, sizeof(m_name), mon, MDESC_CAPITAL);
 		if (skill_check(source_player(), 30 - (60 / (crit_bonus_dice + 2)),
 						monster_skill(mon, SKILL_WILL),
 						source_monster(mon->midx)) > 0) {
@@ -552,7 +552,7 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 	disturb(p, false);
 
 	/* Extract monster name (or "it") */
-	monster_desc(m_name, sizeof(m_name), mon, MDESC_TARG);
+	monster_desc(m_name, sizeof(m_name), mon, MDESC_DEFAULT);
 
 	/* Auto-Recall, track and target if possible and visible */
 	if (monster_is_visible(mon)) {
@@ -977,7 +977,7 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 					rf_on(lore->flags, RF_RIPOSTE);
 				}
 				monster_desc(r_name, sizeof(r_name), mon,
-							 MDESC_TARG | MDESC_CAPITAL);
+							 MDESC_CAPITAL);
 				msg("%s ripostes!", r_name);
 				make_attack_normal(mon, p);
 				monster_riposte = true;
@@ -1198,7 +1198,7 @@ static bool thrown_potion_effects(struct player *p, struct object *obj,
 		msg("You threw %s.", o_name);
 
 		/* Combine / Reorder the pack (later) */
-		p->upkeep->notice |= (PN_COMBINE);
+		p->upkeep->notice |= (PN_COMBINE | PN_REORDER);
 
 		/* Window stuff */
 		p->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
@@ -2388,7 +2388,7 @@ void finish_fletching(struct player *p, int turns_left)
 		msg("You did not manage to improve any arrows.");
 	}
 
-	p->upkeep->notice |= (PN_COMBINE);
+	p->upkeep->notice |= (PN_COMBINE | PN_REORDER);
 	p->upkeep->update |= (PU_BONUS | PU_INVEN);
 	p->upkeep->redraw |= (PR_INVEN | PR_EQUIP);
 }
