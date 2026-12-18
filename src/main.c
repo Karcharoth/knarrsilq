@@ -317,6 +317,7 @@ int main(int argc, char *argv[])
 	int i;
 	bool new_game = false, select_game = false;
 	bool done = false;
+	const char *name_arg = NULL;
 
 	const char *mstr = NULL;
 	bool args = true;
@@ -387,6 +388,7 @@ int main(int argc, char *argv[])
 				if (!*arg) goto usage;
 
 				my_strcpy(arg_name, arg, sizeof(arg_name));
+				name_arg = arg;
 
 				/* The savefile name is set after all the arguments
 				 * are read, so that a later -dsave= is honoured */
@@ -461,11 +463,11 @@ int main(int argc, char *argv[])
 	 * But if the player is running with per-user saves, they
 	 * can do whatever the hell they want.
 	 */
-	if (arg_name[0]) {
+	if (name_arg) {
 #ifdef SETGID
-		savefile_set_name(arg_name, true, false);
+		savefile_set_name(name_arg, true, false);
 #else
-		savefile_set_name(arg_name, false, false);
+		savefile_set_name(name_arg, false, false);
 #endif /* SETGID */
 	}
 

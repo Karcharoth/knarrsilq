@@ -34,7 +34,7 @@ User pref files are knarrsilq's way of saving and loading certain settings.  The
 
 They are simple text files with an easy to modify format, and the game has a set of pre-existing pref files in the lib/customize/ folder.  It's recommended you don't modify these.
 
-Several options menu (``O`` or ``=``) items allow you to load existing user pref files, create new user pref files, or save to a user pref file.
+Several options menu (``O``, or ``=`` in the angband keysets) items allow you to load existing user pref files, create new user pref files, or save to a user pref file.
 
 Where to find them
 ~~~~~~~~~~~~~~~~~~
@@ -66,9 +66,9 @@ You may have to use the redraw command (``^r``) after changing certain of the as
 Ignoring items
 ==============
 
-knarrsilq allows you to ignore specific items that you don't want to see anymore. These items are marked 'ignored' and any similar items are hidden from view. Ignoring is set up from the options menu (``O`` or ``=``) by choosing ``i`` for ``Item ignoring setup``.  This allows ignore settings for non-wearable items, and quality and ego ignore settings (described below) for wearable items, to be viewed or changed. There is no command for ignoring a single item; to get rid of one item, use the ``k`` command (Destroy an item), which destroys the item, or the chosen number from a stack, from your pack or the floor, and takes a turn.
+knarrsilq allows you to ignore specific items that you don't want to see anymore. These items are marked 'ignored' and any similar items are hidden from view. Ignoring is set up from the options menu (``O``, or ``=`` in the angband keysets) by choosing ``i`` for ``Item ignoring setup``.  This allows ignore settings for non-wearable items, and quality and ego ignore settings (described below) for wearable items, to be viewed or changed. There is no command for ignoring a single item; to get rid of one item, use the ``k`` command (Destroy an item), which destroys the item, or the chosen number from a stack, from your pack or the floor, and takes a turn.
 
-There is a quality setting for each wearable item type. Ignoring a wearable item will prompt you with a question about whether you wish to ignore all of that type of item with a certain quality setting, or of an ego type, or both.
+There is a quality setting for each wearable item type, which ignores all items of that type up to the chosen quality.
 
 The quality settings are:
 
@@ -155,7 +155,7 @@ Keymaps
 
 You can set up keymaps in knarrsilq, which allow you to map a single keypress to a series of keypresses.  For example you might map the key F1 to "Ea" (the keypresses to eat the first eat the first item available). This can speed up access to commonly-used features.  To bypass a keymap that's been assigned to a key, press ``\`` before pressing the key.
 
-To set up keymaps, go to the options menu (``O`` or ``=``) and select "Edit keymaps" (``e``).  There, you can check if a key triggers a keymap:  select "Query a keymap" (``c``) and then press the key to check.  You can also remove an existing keymap:  select "Remove a keymap" (``e``) and then press the key that triggers the keymap to be removed.  To add a new keymap (or overwrite an existing one), select "Create a keymap" (``d``), it will then prompt you for the key that triggers the keymap.  After pressing the trigger key, you'll be prompted for the keymap's action, the series of keypresses that'll be generated when the trigger key is pressed.  If you make a mistake while entering the keypresses for the action, press ``Control-u`` to erase the keypresses already entered for the action.  Once you've finished entering the keypresses for the action, press ``=`` to end the sequence; you'll then be prompted for whether to keep the newly entered keymap.
+To set up keymaps, go to the options menu (``O``, or ``=`` in the angband keysets) and select "Edit keymaps" (``e``).  There, you can check if a key triggers a keymap:  select "Query a keymap" (``c``) and then press the key to check.  You can also remove an existing keymap:  select "Remove a keymap" (``e``) and then press the key that triggers the keymap to be removed.  To add a new keymap (or overwrite an existing one), select "Create a keymap" (``d``), it will then prompt you for the key that triggers the keymap.  After pressing the trigger key, you'll be prompted for the keymap's action, the series of keypresses that'll be generated when the trigger key is pressed.  If you make a mistake while entering the keypresses for the action, press ``Control-u`` to erase the keypresses already entered for the action.  Once you've finished entering the keypresses for the action, press ``=`` to end the sequence; you'll then be prompted for whether to keep the newly entered keymap.
 
 Within the action for a keymap, it is frequently useful to temporarily suppress -more- prompts since they can swallow keypresses from the keymap.  To disable those prompts from within the action, include ``(``.  To reenable the prompts, include ``)``.  So, a typical action where -more- prompts could happen would look like this: ``(`` your keypresses here ``)``.
 
@@ -217,7 +217,7 @@ You can change how various in-game entities are displayed using the visuals edit
 
 If you are in graphics mode, you will be able to select a new tile for the entity.  If you are not, you will only be able to change its colours.
 
-Once you have made edits, you can save them from the options menu (``O`` or ``=``).  Press ``v`` for 'save visuals' and choose what you want to save.
+Once you have made edits, you can save them from the options menu (``O``, or ``=`` in the angband keysets).  Press ``v`` for 'save visuals' and choose what you want to save.
 
 
 Interface details
