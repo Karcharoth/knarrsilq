@@ -207,7 +207,7 @@ void take_hit(struct player *p, int dam, const char *kb_str)
 	/* Paranoia */
 	if (p->is_dead) return;
 
-	if (dam <= 0) return;
+	if (dam < 0) return;
 
 	/* Disturb */
 	disturb(p, true);
@@ -235,7 +235,8 @@ void take_hit(struct player *p, int dam, const char *kb_str)
 			my_strcpy(p->died_from, kb_str, sizeof(p->died_from));
 		}
 
-		if ((p->wizard || OPT(p, cheat_live)) && !get_check("Die? ")) {
+		if ((p->wizard || (p->noscore & NOSCORE_DEBUG) || OPT(p, cheat_live))
+				&& !get_check("Die? ")) {
 			event_signal(EVENT_CHEAT_DEATH);
 		} else {
 			/* Note death */

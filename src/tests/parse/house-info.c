@@ -54,7 +54,7 @@ static int test_missing_header_record0(void *state) {
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
 	r = parser_parse(p, "skills:0:0:0:0:0:0:1:0");
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
-	r = parser_parse(p, "player-flags:BLADE_PROFICIENCY");
+	r = parser_parse(p, "player-flags:BOW_PROFICIENCY");
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
 	r = parser_parse(p, "desc:Feanor was the greatest of the Noldor, ");
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
@@ -209,7 +209,7 @@ static int test_flags0(void *state) {
 	notnull(h);
 	require(pf_is_empty(h->pflags));
 	/* Try with a single flag. */
-	r = parser_parse(p, "player-flags:BLADE_PROFICIENCY");
+	r = parser_parse(p, "player-flags:BOW_PROFICIENCY");
 	eq(r, PARSE_ERROR_NONE);
 	/* Check that multiple directives append the flags. */
 	r = parser_parse(p, "player-flags:AXE_PROFICIENCY");
@@ -217,12 +217,12 @@ static int test_flags0(void *state) {
 	h = (struct player_house*) parser_priv(p);
 	notnull(h);
 	pf_wipe(eflags);
-	pf_on(eflags, PF_BLADE_PROFICIENCY);
+	pf_on(eflags, PF_BOW_PROFICIENCY);
 	pf_on(eflags, PF_AXE_PROFICIENCY);
 	require(pf_is_equal(h->pflags, eflags));
 	/* Try with multiple flags at once. */
 	pf_wipe(h->pflags);
-	r = parser_parse(p, "player-flags:AXE_PROFICIENCY | BLADE_PROFICIENCY");
+	r = parser_parse(p, "player-flags:AXE_PROFICIENCY | BOW_PROFICIENCY");
 	eq(r, PARSE_ERROR_NONE);
 	h = (struct player_house*) parser_priv(p);
 	notnull(h);

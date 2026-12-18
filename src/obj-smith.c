@@ -1692,6 +1692,10 @@ void do_cmd_smith_aux(bool flush)
 		}
 
 		start_smithing(player, turns);
+
+		/* Accepting the menu takes no time, as in Sil-Q: the work then
+		 * takes exactly the turns shown */
+		return;
 	}
 
 	/* Take a turn */

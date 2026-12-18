@@ -540,6 +540,12 @@ bool effect_handler_EARTHQUAKE(effect_handler_context_t *context)
 
 				/* Change the feature */
 				square_set_feat(cave, pit, FEAT_PIT);
+
+				/* The pit is a revealed pit trap, as in Sil-Q, so anyone
+				 * entering it later falls in */
+				square_destroy_trap(cave, pit);
+				place_trap(cave, pit, lookup_trap("pit")->tidx, 0);
+				square_reveal_trap(cave, pit, false);
 			}
 		}
 	}

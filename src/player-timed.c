@@ -755,8 +755,13 @@ bool player_set_timed(struct player *p, int idx, int v, bool notify,
 
 		/* Always mention going up a grade, otherwise on request */
 		if (new_grade->grade > current_grade->grade) {
-			if ((timed_effects[idx].temp_resist != -1) &&
-				player_resists(p, timed_effects[idx].temp_resist)) {
+			/* Sil-Q: "more resistant" only over a permanent resistance,
+			 * i.e. a level above the base of 1, not counting this
+			 * effect if it is already running */
+			int temp_resist = timed_effects[idx].temp_resist;
+			if ((temp_resist != -1) &&
+				(p->state.el_info[temp_resist].res_level
+				 - (p->timed[idx] ? 1 : 0) > 1)) {
 				/* Special message for temporary + permanent resist */
 				print_custom_message(weapon, effect->on_increase, effect->msgt,
 									 p);

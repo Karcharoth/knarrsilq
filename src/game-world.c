@@ -716,8 +716,10 @@ static void process_player_cleanup(void)
 {
 	int i;
 
-	/* Check for greater vault squares */
-	if (square_isgreatervault(cave, player->grid) && cave->vault_name) {
+	/* Check for greater vault squares, unless leaving the level: then
+	 * the vault is noted as left without entering (prepare_next_level) */
+	if (square_isgreatervault(cave, player->grid) && cave->vault_name
+			&& !player->upkeep->generate_level) {
 		char note[120];
 		bitflag flags[HIST_SIZE];
 

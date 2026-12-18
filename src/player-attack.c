@@ -1769,7 +1769,7 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 				 * later shots are not fired */
 				if (archery && player_abort_for_mercy(p, mon)) {
 					missile->notice |= OBJ_NOTICE_PICKUP;
-					drop_near(cave, &missile, 0, grid, true, false);
+					drop_near(cave, &missile, 0, grid, false, false);
 					return;
 				}
 

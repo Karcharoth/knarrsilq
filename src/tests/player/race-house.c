@@ -66,7 +66,7 @@ static int test_race_data(void *state) {
 	eq(r->skill_adj[SKILL_ARCHERY], 0);
 	eq(r->skill_adj[SKILL_SONG], 1);
 	require(pf_has(r->pflags, PF_BOW_PROFICIENCY));
-	require(!pf_has(r->pflags, PF_BLADE_PROFICIENCY));
+	require(!pf_has(r->pflags, PF_AXE_PROFICIENCY));
 
 	r = find_race("Sindar");
 	require(r);
@@ -77,7 +77,7 @@ static int test_race_data(void *state) {
 	eq(r->skill_adj[SKILL_ARCHERY], 0);
 	eq(r->skill_adj[SKILL_SONG], 1);
 	require(pf_has(r->pflags, PF_BOW_PROFICIENCY));
-	require(!pf_has(r->pflags, PF_BLADE_PROFICIENCY));
+	require(!pf_has(r->pflags, PF_AXE_PROFICIENCY));
 
 	r = find_race("Naugrim");
 	require(r);

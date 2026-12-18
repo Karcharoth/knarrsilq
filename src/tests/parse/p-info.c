@@ -67,7 +67,7 @@ static int test_missing_record_header0(void *state) {
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
 	r = parser_parse(p, "weight:159:10");
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
-	r = parser_parse(p, "player-flags:BLADE_PROFICIENCY");
+	r = parser_parse(p, "player-flags:BOW_PROFICIENCY");
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
 	r = parser_parse(p, "equip:food:Fragment of Lembas:3:3");
 	eq(r, PARSE_ERROR_MISSING_RECORD_HEADER);
@@ -181,10 +181,10 @@ static int test_play_flags0(void *state) {
 	notnull(pr);
 	require(pf_is_empty(pr->pflags));
 	/* Try one flag. */
-	r = parser_parse(p, "player-flags:BLADE_PROFICIENCY");
+	r = parser_parse(p, "player-flags:BOW_PROFICIENCY");
 	eq(r, PARSE_ERROR_NONE);
 	pf_wipe(eflags);
-	pf_on(eflags, PF_BLADE_PROFICIENCY);
+	pf_on(eflags, PF_BOW_PROFICIENCY);
 	pr = (struct player_race*) parser_priv(p);
 	notnull(pr);
 	require(pf_is_equal(pr->pflags, eflags));
@@ -197,11 +197,11 @@ static int test_play_flags0(void *state) {
 	require(pf_is_equal(pr->pflags, eflags));
 	/* Try multiple flags at once. */
 	pf_wipe(pr->pflags);
-	r = parser_parse(p, "player-flags:AXE_PROFICIENCY | BLADE_PROFICIENCY");
+	r = parser_parse(p, "player-flags:AXE_PROFICIENCY | BOW_PROFICIENCY");
 	eq(r, PARSE_ERROR_NONE);
 	pf_wipe(eflags);
 	pf_on(eflags, PF_AXE_PROFICIENCY);
-	pf_on(eflags, PF_BLADE_PROFICIENCY);
+	pf_on(eflags, PF_BOW_PROFICIENCY);
 	pr = (struct player_race*) parser_priv(p);
 	notnull(pr);
 	require(pf_is_equal(pr->pflags, eflags));

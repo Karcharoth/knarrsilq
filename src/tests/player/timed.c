@@ -516,10 +516,12 @@ static int test_set_timed1(void *state) {
 
 		reset_event_counters(st, timed_effects[TMD_OPP_FIRE].msgt);
 		player->timed[TMD_OPP_FIRE] = test_cases[i].in;
+		/* Sil-Q: fire resistance starts at 1; a permanent
+		 * resistance raises it to 2 */
 		if (test_cases[i].resist) {
-			player->state.el_info[ELEM_FIRE].res_level = 1;
+			player->state.el_info[ELEM_FIRE].res_level = 2;
 		} else {
-			player->state.el_info[ELEM_FIRE].res_level = 0;
+			player->state.el_info[ELEM_FIRE].res_level = 1;
 		}
 		result = player_set_timed(player, TMD_OPP_FIRE,
 			test_cases[i].new, test_cases[i].notify,
