@@ -610,7 +610,11 @@ void write_character_dump(ang_file *fff)
 		{
 			file_putf(fff, "> %s\n", message_str((int16_t)i));
 		}
-		file_putf(fff, "\nKilled by %s.\n\n", player->died_from);
+		if (player->escaped) {
+			file_putf(fff, "\n");
+		} else {
+			file_putf(fff, "\nKilled by %s.\n\n", player->died_from);
+		}
 
 		file_putf(fff, "\n  [Screenshot]\n\n");
 		file_mini_screenshot(fff);
