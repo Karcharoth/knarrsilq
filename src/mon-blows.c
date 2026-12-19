@@ -362,6 +362,7 @@ static void melee_effect_handler_NONE(melee_effect_handler_context_t *context)
 {
 	context->obvious = true;
 	context->damage = 0;
+	context->net_dam = 0;
 }
 
 /**

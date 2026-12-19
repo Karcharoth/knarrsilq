@@ -428,6 +428,9 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 	dd = mon->race->blow[blow].dice.dice;
 	ds = mon->race->blow[blow].dice.sides;
 
+	/* A monster with no blows attacks with the first effect, NONE */
+	if (!effect) effect = &blow_effects[0];
+
 	/* Determine the monster's attack score */
 	total_attack_mod = total_monster_attack(p, mon, att);
 	if (monster_charge(mon, p)) {
@@ -454,15 +457,16 @@ bool make_attack_normal(struct monster *mon, struct player *p)
 		disturb(p, true);
 
 		/* Describe the attack method */
-		act = monster_blow_method_action(method, -1);
-		act_allocated = true;
-		do_cut = method->cut;
-		do_stun = method->stun;
-		do_prt = method->prt;
-		sound_msg = method->msgt;
+		if (method) act = monster_blow_method_action(method, -1);
+		act_allocated = (act != NULL);
+		do_cut = method && method->cut;
+		do_stun = method && method->stun;
+		do_prt = !method || method->prt;
+		if (method) sound_msg = method->msgt;
 
 		/* Special case */
-		if (streq(method->name, "HIT") && streq(effect->name, "BATTER")) {
+		if (method && streq(method->name, "HIT") &&
+			streq(effect->name, "BATTER")) {
 			if (act_allocated) {
 				string_free(act);
 			}

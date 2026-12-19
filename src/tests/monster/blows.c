@@ -11,6 +11,7 @@
 #include "init.h"
 #include "mon-attack.h"
 #include "mon-blows.h"
+#include "mon-lore.h"
 #include "mon-make.h"
 #include "mon-move.h"
 #include "mon-msg.h"
@@ -152,6 +153,39 @@ static int test_never_blow(void *state) {
 	rf_off(mon->race->flags, RF_NEVER_BLOW);
 	eq(player->chp, chp);
 	eq(n_msgs, 0);
+	ok;
+}
+
+/* A monster with no blows attacks with an empty blow: it always connects, is
+ * shown in the combat rolls, and says and does nothing (melee1.c:535-934) */
+static int test_no_blows(void *state) {
+	struct loc grid = loc_sum(start, loc(-1, 0));
+	int ridx, n = 0;
+
+	for (ridx = 1; ridx < z_info->r_max; ridx++) {
+		struct monster_race *race = &r_info[ridx];
+		struct monster *mon;
+		int i, seen;
+
+		if (!race->name || race->blow[0].method ||
+			rf_has(race->flags, RF_NEVER_BLOW)) continue;
+		mon = t_add_monster(cave, grid, race->name);
+		require(mon);
+		mflag_on(mon->mflag, MFLAG_VISIBLE);
+		seen = get_lore(race)->blows[0].times_seen;
+		player->chp = player->mhp = 1000;
+		for (i = 0; i < 50; i++) {
+			reset_msgs();
+			eq(make_attack_normal(mon, player), true);
+			eq(n_msgs, 0);
+			eq(last_dam, 0);
+			eq(player->chp, 1000);
+		}
+		eq(get_lore(race)->blows[0].times_seen, seen + 50);
+		delete_monster(cave, grid);
+		n++;
+	}
+	require(n > 0);
 	ok;
 }
 
@@ -457,6 +491,7 @@ static int test_cruel_blow(void *state) {
 const char *suite_name = "monster/blows";
 struct test tests[] = {
 	{ "never_blow", test_never_blow },
+	{ "no_blows", test_no_blows },
 	{ "poison", test_poison },
 	{ "fire_cold", test_fire_cold },
 	{ "acid", test_acid },
