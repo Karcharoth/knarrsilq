@@ -83,6 +83,53 @@ static int test_quality(void *state) {
 	ok;
 }
 
+/* All kinds of bow are in the bow group: the groups go by tval
+ * (squelch.c:102-110, 1539-1546) */
+static int test_groups(void *state) {
+	const char *bows[] = { "Shortbow", "Longbow", "Dragon-horn Bow" };
+	size_t i;
+
+	for (i = 0; i < N_ELEMENTS(bows); i++) {
+		struct object *obj = make_kind(TV_BOW, bows[i]);
+
+		require(obj);
+		object_know(obj);
+		eq(ignore_type_of(obj), ITYPE_BOW);
+		ignore_level[ITYPE_BOW] = IGNORE_AVERAGE;
+		eq(object_squelch_on_identify(obj), SQUELCH_YES);
+		ignore_level[ITYPE_BOW] = IGNORE_NONE;
+		object_delete(NULL, &obj);
+	}
+	ok;
+}
+
+/* Every special item type can be chosen, for each kind it occurs on, under
+ * the group which that kind belongs to */
+static int test_special_groups(void *state) {
+	int i, n = 0;
+
+	for (i = 0; i < z_info->e_max; i++) {
+		struct ego_item *ego = &e_info[i];
+		struct poss_item *poss;
+
+		if (!ego->name) continue;
+		for (poss = ego->poss_items; poss; poss = poss->next) {
+			struct object_kind *kind = &k_info[poss->kidx];
+			struct object *obj = object_new();
+			ignore_type_t type;
+
+			object_prep(obj, kind, 0, MINIMISE);
+			type = ignore_type_of(obj);
+			require(type != ITYPE_MAX);
+			require(ego_has_ignore_type(ego, type));
+			if (kind->tval == TV_BOW) n++;
+			object_delete(NULL, &obj);
+		}
+	}
+	require(n > 0);
+	ok;
+}
+
 /* Chests are a quality group (squelch.c:108) */
 static int test_chest(void *state) {
 	struct object *obj = make_kind(TV_CHEST, "Small wooden chest");
@@ -150,6 +197,8 @@ static int test_autoinscribe(void *state) {
 const char *suite_name = "object/ignore";
 struct test tests[] = {
 	{ "quality", test_quality },
+	{ "groups", test_groups },
+	{ "special groups", test_special_groups },
 	{ "chest", test_chest },
 	{ "kind", test_kind },
 	{ "autoinscribe", test_autoinscribe },

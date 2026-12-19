@@ -46,7 +46,7 @@ static quality_ignore_struct quality_mapping[] =
 	{ ITYPE_SHARP,					TV_SWORD,		"" },
 	{ ITYPE_SHARP,					TV_POLEARM,		"" },
 	{ ITYPE_BLUNT,					TV_HAFTED,		"" },
-	{ ITYPE_BOW,					TV_BOW,			"Bow" },
+	{ ITYPE_BOW,					TV_BOW,			"" },
 	{ ITYPE_ARROW,					TV_ARROW,		"" },
 	{ ITYPE_ROBE,					TV_SOFT_ARMOR,	"Robe" },
 	{ ITYPE_BODY_ARMOR,				TV_MAIL,		"" },
