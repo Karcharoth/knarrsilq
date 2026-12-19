@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=NarSil (SDL)
+Name=knarrsilq (SDL)
 Type=Application
 Comment=A roguelike dungeon exploration game based on the books of J.R.R.Tolkien
 Exec=narsil -msdl

@@ -1,8 +1,8 @@
-=================
-Modifying NarSil
-=================
+===================
+Modifying knarrsilq
+===================
 
-NarSil is not just a great game in its own right, it is really easy to modify.
+knarrsilq is not just a great game in its own right, it is really easy to modify.
 Much of the detail of the game is contained in text data files.  These can be
 changed using nothing more than a text editor for an immediate change to how
 the game works.
@@ -34,7 +34,7 @@ object_base.txt
 
 object.txt
   This file contains the names, properties and description of all the object
-  types that appear in NarSil.  New object kinds can easily be added to this
+  types that appear in knarrsilq.  New object kinds can easily be added to this
   file, or existing ones edited.  Each object defined by this file has an
   object base, and is also allocated another numeric index called an 'sval'.
   A tval-sval pair completely identifies an object - since the tval and sval
@@ -123,7 +123,7 @@ history.txt
   for it will need to be added.
 
 terrain.txt
-  This file defines the kind of terrain which can appear in NarSil, and its
+  This file defines the kind of terrain which can appear in knarrsilq, and its
   properties.  Current terrain can be changed (with possibly large effects),
   but removing it without code changes is likely to break the game.  Adding
   new terrain will have no effect by itself, because there is no mechanism
@@ -212,9 +212,9 @@ the game.
 Making Graphical Tilesets
 =========================
 
-NarSil does not currently use graphical tilesets, although this is planned for
+knarrsilq does not currently use graphical tilesets, although this is planned for
 inclusion in the future.  This section details the mechanism for including
-tiles which NarSil will use - namely that currently used in Angband.
+tiles which knarrsilq will use - namely that currently used in Angband.
 
 You can make new graphical tilesets for Angband or customize existing ones. In
 this section we'll dive into how tilesets are defined and describe how to set

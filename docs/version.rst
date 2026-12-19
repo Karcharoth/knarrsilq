@@ -16,9 +16,9 @@ knarrsilq
 =========
 
 knarrsilq is an update of NarSil's code that brings it in line with Sil-Q
-1.5.0, so that it can serve as a starting base for other projects.  It plays
-as Sil-Q 1.5.0 (mechanics, formulae, game data and message text) and keeps
-NarSil's interface.  Colours that differ from Sil-Q are listed on their own
+1.5.0, so that it can serve as a starting base for other projects.  It
+replicates Sil-Q 1.5.0 (mechanics, formulae, game data and message text) and
+keeps NarSil's interface.  Colours that differ from Sil-Q are listed on their own
 page of this manual.  Source and history: https://github.com/Karcharoth/knarrsilq
 
 NarSil and Angband

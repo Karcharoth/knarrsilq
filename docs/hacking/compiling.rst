@@ -1,10 +1,10 @@
 Compiling Instructions
 ======================
 
-The methods for compiling NarSil vary by platform and by build system. If
-you get NarSil working on a different platform or build system please let us
+The methods for compiling knarrsilq vary by platform and by build system. If
+you get knarrsilq working on a different platform or build system please let us
 know so we can add to this file.  Unless otherwise noted, all the commands
-listed are to be run from top-level directory of the NarSil source files.
+listed are to be run from top-level directory of the knarrsilq source files.
 
 .. contents:: Contents
    :local:
@@ -17,7 +17,7 @@ To build the new Cocoa front-end::
     cd src
     make -f Makefile.osx
 
-That'll create a self-contained Mac application, NarSil.app, in the directory
+That'll create a self-contained Mac application, knarrsilq.app, in the directory
 above src.  You may use that application where it is or move it to wherever
 is convenient for you.
 
@@ -70,7 +70,7 @@ distribute an executable with that entitlement.
 To run the generated executable under Xcode's command-line debugger, lldb, do
 this if you are already in the src directory from the compilation step::
 
-    cd ../NarSil.app/Contents/MacOS
+    cd ../knarrsilq.app/Contents/MacOS
     lldb ./narsil
 
 Test cases
@@ -134,7 +134,7 @@ first need to run the following command to create that script::
 
     ./autogen.sh
 
-To build NarSil to be run in-place, then run this::
+To build knarrsilq to be run in-place, then run this::
 
     ./configure --with-no-install [other options as needed]
     make
@@ -148,14 +148,14 @@ To see what command line options are accepted, use::
 
     src/narsil -?
 
-Note that some of NarSil's makefiles (src/Makefile and src/tests/Makefile are
+Note that some of knarrsilq's makefiles (src/Makefile and src/tests/Makefile are
 the primary offenders) assume features present in GNU make.  If the default
 make on your system is not GNU make, you'll likely have to replace instances
 of make in the quoted commands with whatever will run GNU make.  On OpenBSD,
 for instance, that is gmake (which can be installed by running "pkg_add gmake").
 
 On systems where there's several C compilers, ./configure may choose the
-wrong one.  One example of that is on OpenBSD 6.9 when building NarSil with
+wrong one.  One example of that is on OpenBSD 6.9 when building knarrsilq with
 SDL2:  ./configure chooses gcc but the installed version of gcc can't handle
 the SDL2 header files that are installed via pkg_add.  To override ./configure's
 default selection of the compiler, use::
@@ -166,7 +166,7 @@ Replace the_good_compiler in that command with the command for running the
 compiler that you want.  For OpenBSD 6.9 when compiling with SDL2, you'd
 replace the_good_compiler with cc or clang.
 
-To build NarSil to be installed in some other location, run this::
+To build knarrsilq to be installed in some other location, run this::
 
     ./configure --prefix /path/to [other options as needed]
     make
@@ -186,7 +186,7 @@ self-contained directory, build/game, that you can move elsewhere or rename.  To
 run the result, change directories to build/game (or whatever you renamed it to) and
 run ./narsil .
 
-To build NarSil with the X11 front end::
+To build knarrsilq with the X11 front end::
 
     mkdir build && cd build
     cmake ..
@@ -195,19 +195,19 @@ To build NarSil with the X11 front end::
 If you want to build the X11 front end while building one of the other
 graphical front ends, the option to pass to cmake is -DSUPPORT_X11_FRONTEND=ON .
 
-To build NarSil with the SDL front end::
+To build knarrsilq with the SDL front end::
 
     mkdir build && cd build
     cmake -DSUPPORT_SDL_FRONTEND=ON ..
     make
 
-To build NarSil with the SDL2 front end::
+To build knarrsilq with the SDL2 front end::
 
     mkdir build && cd build
     cmake -DSUPPORT_SDL2_FRONTEND=ON ..
     make
 
-To build NarSil with the GCU front end::
+To build knarrsilq with the GCU front end::
 
     mkdir build && cd build
     cmake -DSUPPORT_GCU_FRONTEND=ON ..
@@ -247,8 +247,8 @@ READONLY_INSTALL when SUPPORT_WINDOWS_FRONTEND is on is also not supported and
 will cause cmake to exit with an error.  To customize where the shared and
 read-only installations place files, pass -DCMAKE_INSTALL_PREFIX=prefix to
 install all the files within the given prefix (i.e. using
--DCMAKE_INSTALL_PREFIX=/opt/NarSil-1.3.0 would place all the files
-within /opt/NarSil-1.3.0 or its subdirectories).  For finer-grained placement
+-DCMAKE_INSTALL_PREFIX=/opt/knarrsilq-1.0.0 would place all the files
+within /opt/knarrsilq-1.0.0 or its subdirectories).  For finer-grained placement
 of the files within the given prefix, you could also set CMAKE_INSTALL_BINDIR
 (for the subdirectory of prefix where the executable will be placed; by
 default that is bin), CMAKE_INSTALL_DATAROOTDIR (for the subdirectory of
@@ -264,7 +264,7 @@ set the destination when running cmake by setting the variables mentioned above.
 Cross-building for Windows with Mingw
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Many developers (as well as the auto-builder) build NarSil for Windows using
+Many developers (as well as the auto-builder) build knarrsilq for Windows using
 Mingw on Linux. This requires that the necessary Mingw packages are all
 installed.
 
@@ -330,7 +330,7 @@ Debug build
 
 **WARNING** this build is intended primarily for debugging purposes. It might have a somewhat slower performance, higher memory requirements and panic saves don't always work (in case of a crash there is a higher chance of losing progress).
 
-When debugging crashes it can be very useful to get more information about *what exactly* went wrong. There are many tools that can detect common issues and provide useful information. Two such tools that are best used together are AddressSanitizer (ASan) and UndefinedBehaviorSanitizer (UBSan). To use them you'll need to enable them when compiling NarSil::
+When debugging crashes it can be very useful to get more information about *what exactly* went wrong. There are many tools that can detect common issues and provide useful information. Two such tools that are best used together are AddressSanitizer (ASan) and UndefinedBehaviorSanitizer (UBSan). To use them you'll need to enable them when compiling knarrsilq::
 
     ./configure [options]
     SANITIZE_FLAGS="-fsanitize=undefined -fsanitize=address" make
@@ -476,7 +476,7 @@ Then run these commands::
     ./configure --enable-win --host=i686-pc-mingw32
     make install
 
-If you want to build the Unix version of NarSil that uses X11 or
+If you want to build the Unix version of knarrsilq that uses X11 or
 Curses and run it under Cygwin, then follow the native build
 instructions (./autogen.sh; ./configure; make; make install).
 
@@ -517,7 +517,7 @@ Then the executable with SDL2 sound support can be built with::
     cd src
     make -f Makefile.msys2.sdl2 SOUND=yes
 
-Once built, go to the root of the source directory and start NarSil by::
+Once built, go to the root of the source directory and start knarrsilq by::
 
     ./narsil.exe -uPLAYER
 
@@ -587,7 +587,7 @@ Using eclipse (Indigo) on Windows (with MinGW)
 * Clone your/the upstream repo, or Add your existing cloned repo, Next >
 * Select "Use the New Projects Wizard", Finish
 * In the New Project Wizard, select C/C++ | Makefile Project with Existing Code, Next >
-* Give the project a name (NarSil),
+* Give the project a name (knarrsilq),
   * navigate to the repo you cloned in "Existing Code Location",
   * Select "C", but not "C++"
   * Choose "MinGW GCC" Toolchain, Finish
