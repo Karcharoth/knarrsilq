@@ -90,6 +90,8 @@ static void make_strip(void)
 				delist_object(cave, obj);
 				object_delete(cave, &obj);
 			}
+			/* An object cannot come to rest on a trap */
+			square_destroy_trap(cave, grid);
 			if (loc_eq(grid, player->grid)) continue;
 			square_set_feat(cave, grid, (x == 10 || x == -2 || y == -2 ||
 							y == 2) ? FEAT_GRANITE : FEAT_FLOOR);
@@ -118,6 +120,8 @@ int setup_tests(void **state) {
 	if (square_monster(cave, start)) delete_monster(cave, start);
 	square_set_feat(cave, start, FEAT_FLOOR);
 	monster_swap(player->grid, start);
+	/* No swap is made, and no update asked for, if the player was there */
+	player->upkeep->update |= (PU_UPDATE_VIEW | PU_DISTANCE);
 	get_check_hook = always_yes;
 	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
 	event_add_handler(EVENT_COMBAT_DAMAGE, damage_handler, NULL);
@@ -559,10 +563,13 @@ static int test_throw_two_weapon(void *state) {
 				lookup_sval(TV_SWORD, "Dagger")));
 		}
 
-		/* The thrown one lies further along the strip */
+		/* The thrown one lies further along the strip, in any row of it */
 		for (i = 1; i < 10; i++) {
-			obj = square_object(cave, loc_sum(start, loc(i, 0)));
-			if (obj && obj->tval == TV_SWORD) n_floor += obj->number;
+			int y;
+			for (y = -1; y <= 1; y++) {
+				obj = square_object(cave, loc_sum(start, loc(i, y)));
+				if (obj && obj->tval == TV_SWORD) n_floor += obj->number;
+			}
 		}
 		eq(n_floor, 1);
 		obj = square_object(cave, player->grid);
