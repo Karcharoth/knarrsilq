@@ -40,7 +40,9 @@ bool flag_has(const bitflag *flags, const size_t size, const int flag)
 }
 
 #ifndef NDEBUG
-bool flag_has_dbg(const bitflag *flags, const size_t size, const int flag,
+/* Has an inline twin, flag_has_dbg_inline() in z-bitflag.h, which handles the
+ * legal-flag case itself: keep the two bodies in step by hand. */
+bool (flag_has_dbg)(const bitflag *flags, const size_t size, const int flag,
 				  const char *fi, const char *fl)
 {
 	const size_t flag_offset = FLAG_OFFSET(flag);

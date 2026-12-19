@@ -95,6 +95,22 @@ bool flag_has_dbg   (const bitflag *flags, const size_t size, const int flag,
 					 const char *fi, const char *fl);
 bool flag_on_dbg    (bitflag *flags, const size_t size, const int flag,
 					 const char *fi, const char *fl);
+
+/**
+ * Inline copy for the usual case of a legal flag (this is called many millions
+ * of times a level); the function deals with the rest.  If you change
+ * flag_has_dbg() in z-bitflag.c, change this by hand to match.
+ */
+static inline bool flag_has_dbg_inline(const bitflag *flags, const size_t size,
+		const int flag, const char *fi, const char *fl)
+{
+	if (flag == FLAG_END || (size_t) FLAG_OFFSET(flag) >= size)
+		return flag_has_dbg(flags, size, flag, fi, fl);
+	return (flags[FLAG_OFFSET(flag)] & FLAG_BINARY(flag)) != 0;
+}
+
+#define flag_has_dbg(flags, size, flag, fi, fl) \
+	flag_has_dbg_inline(flags, size, flag, fi, fl)
 #endif
 
 #endif

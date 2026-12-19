@@ -456,4 +456,28 @@ int count_neighbors(struct loc *match, struct chunk *c, struct loc grid,
 
 void cave_known(struct player *p);
 
+/**
+ * Inline copies of functions called many millions of times a level.  The
+ * functions themselves stay, for pointers to them and for the debugger.
+ * If you change square_in_bounds() or square() in cave-square.c, make the same
+ * change here by hand; nothing else will warn you that the copies differ.
+ */
+static inline bool square_in_bounds_inline(const struct chunk *c,
+		struct loc grid)
+{
+	assert(c);
+	return grid.x >= 0 && grid.x < c->width &&
+		grid.y >= 0 && grid.y < c->height;
+}
+
+static inline const struct square *square_inline(const struct chunk *c,
+		struct loc grid)
+{
+	assert(square_in_bounds_inline(c, grid));
+	return &c->squares[grid.y][grid.x];
+}
+
+#define square_in_bounds(c, grid) square_in_bounds_inline(c, grid)
+#define square(c, grid) square_inline(c, grid)
+
 #endif /* !CAVE_H */

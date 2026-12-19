@@ -826,7 +826,9 @@ bool square_changeable(struct chunk *c, struct loc grid)
 }
 
 
-bool square_in_bounds(struct chunk *c, struct loc grid)
+/* Has an inline twin, square_in_bounds_inline() in cave.h: keep the two
+ * bodies identical by hand. */
+bool (square_in_bounds)(struct chunk *c, struct loc grid)
 {
 	assert(c);
 	return grid.x >= 0 && grid.x < c->width &&
@@ -916,7 +918,9 @@ bool square_seen_by_keen_senses(struct chunk *c, struct loc grid)
  * Below are various square-specific functions which are not predicates
  */
 
-const struct square *square(struct chunk *c, struct loc grid)
+/* Has an inline twin, square_inline() in cave.h: keep the two bodies
+ * identical by hand. */
+const struct square *(square)(struct chunk *c, struct loc grid)
 {
 	assert(square_in_bounds(c, grid));
 	return &c->squares[grid.y][grid.x];
