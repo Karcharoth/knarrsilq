@@ -19,32 +19,36 @@
 
 # 'far' is for an unseen monster at a distance of 20 or more grids
 
+# Several monsters of one kind may give the same message at once. Text written
+# as [singular|plural] depends on their number; either part may be left out, so
+# "roar[s]" is "roars" for one monster and "roar" for several.
+
 type:1
-visible:shouts excitedly.
-close:You hear a shout.
-far:You hear a distant shout.
+visible:shout[s] excitedly.
+close:You hear [a|several] shout[|s].
+far:You hear [a|several] distant shout[|s].
 
 type:2
-visible:roars.
-close:You hear a loud roar.
-far:You hear a distant roar.
+visible:roar[s].
+close:You hear [a|several] loud roar[|s].
+far:You hear [a|several] distant roar[|s].
 
 type:3
-visible:grunts.
-close:You hear a low grunt.
-far:You hear a distant grunt.
+visible:grunt[s].
+close:You hear [a|several] low grunt[|s].
+far:You hear [a|several] distant grunt[|s].
 
 type:4
-visible:makes a low howl.
-close:You hear a low howl.
-far:You hear a distant howl.
+visible:make[s] a low howl.
+close:You hear [a|several] low howl[|s].
+far:You hear [a|several] distant howl[|s].
 
 type:5
-visible:makes a yowling sound.
+visible:make[s] a yowling sound.
 close:You hear yowling nearby.
 far:You hear distant yowling.
 
 type:6
-visible:roars in anger.
-close:You hear a loud roar.
-far:You hear a distant roar.
+visible:roar[s] in anger.
+close:You hear [a|several] loud roar[|s].
+far:You hear [a|several] distant roar[|s].

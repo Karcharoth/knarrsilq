@@ -22,32 +22,36 @@
 
 # 'invis' is for an invisible monster with Song of Silence not active
 
+# Several monsters of one kind may give the same message at once. Text written
+# as [singular|plural] depends on their number; either part may be left out, so
+# "roar[s]" is "roars" for one monster and "roar" for several.
+
 type:1
-vis-silence:shouts a muffled warning.
-invis-silence:You hear a muffled warning shout.
-vis:shouts a warning.
-invis:You hear a warning shout.
+vis-silence:shout[s] a muffled warning.
+invis-silence:You hear [a|several] muffled warning shout[|s].
+vis:shout[s] a warning.
+invis:You hear [a|several] warning shout[|s].
 
 type:2
-vis-silence:lets out a muffled roar.
-invis-silence:You hear a muffled roar.
-vis:roars in anger.
-invis:You hear a loud roar.
+vis-silence:let[s] out a muffled roar.
+invis-silence:You hear [a|several] muffled roar[|s].
+vis:roar[s] in anger.
+invis:You hear [a|several] loud roar[|s].
 
 type:3
-vis-silence:lets out a muffled grunt.
-invis-silence:You hear a muffled grunt.
-vis:grunts in anger.
-invis:You hear a loud grunt.
+vis-silence:let[s] out a muffled grunt.
+invis-silence:You hear [a|several] muffled grunt[|s].
+vis:grunt[s] in anger.
+invis:You hear [a|several] loud grunt[|s].
 
 type:4
-vis-silence:makes a muffled howl.
-invis-silence:You hear a muffled howl.
-vis:makes a low howl.
-invis:You hear a low howl.
+vis-silence:make[s] a muffled howl.
+invis-silence:You hear [a|several] muffled howl[|s].
+vis:make[s] a low howl.
+invis:You hear [a|several] low howl[|s].
 
 type:5
-vis-silence:cries out a muffled warning.
-invis-silence:You hear something cry out a muffled warning.
-vis:cries out a warning.
-invis:You hear something cry out a warning.
+vis-silence:cr[ies|y] out a muffled warning.
+invis-silence:You hear [something|several things] cry out a muffled warning.
+vis:cr[ies|y] out a warning.
+invis:You hear [something|several things] cry out a warning.
