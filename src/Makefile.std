@@ -136,7 +136,7 @@ DIRS = lib/gamedata lib/customize lib/help lib/screens lib/fonts lib/tiles \
        $(TILESET_DIRS) lib/sounds lib/icons lib/user lib/user/panic \
        lib/user/save lib/user/scores
 
-TMPDIR = ./$(EXE)-$(VERSION)
+TMPDIR = ./$(NAME)-$(VERSION)
 dist:
 	@-rm -rf $(TMPDIR)
 	@echo making directories...
@@ -154,7 +154,7 @@ dist:
 	@for i in $(TILESET_DIRS) ; do cp ../$$i/*.png ../$$i/*.prf $(TMPDIR)/$$i ; done
 	@cp ../changes.txt ../README.md $(TMPDIR)
 	@cp $(EXE) $(TMPDIR)
-	tar czf ../$(EXE)-$(VERSION).tar.gz $(TMPDIR)
+	tar czf ../$(NAME)-$(VERSION).tar.gz $(TMPDIR)
 	rm -rf $(TMPDIR)
 
 

@@ -29,7 +29,7 @@ LFLAGS = $(LFLAGS) /debug
 
 # files
 include Makefile.src
-EXE = $(NAME).exe
+EXE = $(PROGNAME).exe
 OBJS = $(ANGFILES) $(ZFILES) $(WINMAINFILES)
 RES = win\$(PROGNAME).res
 
