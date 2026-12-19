@@ -45,7 +45,7 @@
 	ANGBAND_TERM_MAX
 /* that should be plenty... */
 #define MAX_WINDOWS 4
-#define MAX_BUTTONS 32
+#define MAX_BUTTONS 40
 /*
  * Since font selection goes through a menu panel with MAX_BUTTONS, there's
  * no point to having any more than can be selected with that menu.
@@ -583,6 +583,16 @@ static struct window g_windows[MAX_WINDOWS];
  * of not handling some keyboard layouts properly. */
 static int g_kp_as_mod = 1;
 
+/* Fonts to start with, when there are no saved settings, by screen size */
+struct default_fonts {
+	/* smallest usable screen height, in pixels, for this choice */
+	int min_height;
+	const char *name;
+	int w;
+	int h;
+	const char *status_bar_name;
+};
+
 /* Forward declarations */
 
 static void init_globals(void);
@@ -597,6 +607,7 @@ static bool reload_font(struct subwindow *subwindow,
 		const struct font_info *info);
 static void free_font(struct font *font);
 static const struct font_info *find_font_info(const char *name);
+static const struct default_fonts *pick_default_fonts(void);
 static void get_string_metrics(struct font *font, const char *str, int *w, int *h);
 static struct window *get_new_window(unsigned index);
 static void wipe_window(struct window *window, int display);
@@ -4665,6 +4676,47 @@ static const struct font_info *find_font_info(const char *name)
 	return NULL;
 }
 
+/*
+ * Choose the fonts for a window or subwindow without saved settings so that
+ * the main subwindow fills about half of the screen.
+ */
+static const struct default_fonts *pick_default_fonts(void)
+{
+	static const struct default_fonts choices[] = {
+		{ 2016, "24x48x.fon", 24, 48, "16x32x.fon" },
+		{ 1680, "20x40x.fon", 20, 40, "12x24x.fon" },
+		{ 1344, "16x32x.fon", 16, 32, "10x20x.fon" },
+		{ 1008, "12x24x.fon", 12, 24, "8x16x.fon" },
+		{ 0, DEFAULT_FONT, DEFAULT_FONT_W, DEFAULT_FONT_H,
+			DEFAULT_STATUS_BAR_FONT }
+	};
+	const struct window *main_window = get_window_direct(MAIN_WINDOW);
+	int w = 0, h = 0;
+	size_t i = 0;
+
+	if (main_window != NULL) {
+		w = main_window->full_rect.w;
+		h = main_window->full_rect.h;
+	} else {
+		SDL_DisplayMode mode;
+		if (SDL_GetCurrentDisplayMode(DEFAULT_DISPLAY, &mode) == 0) {
+			w = mode.w;
+			h = mode.h;
+		}
+	}
+	/* Do not let a portrait screen or joined monitors mislead */
+	h = MIN(h, w * 9 / 16);
+
+	while (i < N_ELEMENTS(choices) - 1
+			&& (h < choices[i].min_height
+			|| find_font_info(choices[i].name) == NULL
+			|| find_font_info(choices[i].status_bar_name) == NULL)) {
+		i++;
+	}
+
+	return &choices[i];
+}
+
 static void make_font_cache(const struct window *window, struct font *font)
 {
 	font->cache.texture = make_subwindow_texture(window,
@@ -5159,6 +5211,10 @@ static void load_status_bar(struct window *window)
 			try_names[n_tries] = window->config->font_name;
 			try_sizes[n_tries] = window->config->font_size;
 			++n_tries;
+		} else if (window->config == NULL) {
+			try_names[n_tries] = pick_default_fonts()->status_bar_name;
+			try_sizes[n_tries] = 0;
+			++n_tries;
 		}
 		try_names[n_tries] = DEFAULT_STATUS_BAR_FONT;
 		try_sizes[n_tries] = (suffix_i(DEFAULT_STATUS_BAR_FONT, ".fon")) ?
@@ -5421,7 +5477,8 @@ static void wipe_window_aux_config(struct window *window)
 		char path[4096];
 		path_build(path, sizeof(path), DEFAULT_WALLPAPER_DIR, DEFAULT_WALLPAPER);
 		window->config->wallpaper_path = string_make(path);
-		window->config->font_name = string_make(DEFAULT_STATUS_BAR_FONT);
+		window->config->font_name =
+			string_make(pick_default_fonts()->status_bar_name);
 	} else {
 		window->config->wallpaper_path = string_make(main_window->config->wallpaper_path);
 		window->config->font_name = string_make(main_window->config->font_name);
@@ -5652,6 +5709,22 @@ static void load_subwindow(struct window *window, struct subwindow *subwindow)
 			try_names[n_tries] = subwindow->config->font_name;
 			try_sizes[n_tries] = subwindow->config->font_size;
 			++n_tries;
+		} else if (subwindow->config == NULL) {
+			const struct default_fonts *pick = pick_default_fonts();
+
+			try_names[n_tries] = pick->name;
+			try_sizes[n_tries] = 0;
+			++n_tries;
+
+			/* Keep the size from wipe_subwindow(), in cells */
+			subwindow->full_rect.w = MIN_COLS_MAIN * pick->w
+				+ DEFAULT_BORDER * 2;
+			subwindow->full_rect.h = MIN_ROWS_MAIN * pick->h
+				+ DEFAULT_BORDER * 2;
+			if (subwindow->index != MAIN_SUBWINDOW) {
+				subwindow->full_rect.w /= 2;
+				subwindow->full_rect.h /= 2;
+			}
 		}
 		try_names[n_tries] = DEFAULT_FONT;
 		try_sizes[n_tries] = (suffix_i(DEFAULT_FONT, ".fon")) ?
