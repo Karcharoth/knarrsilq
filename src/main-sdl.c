@@ -3876,18 +3876,36 @@ static void adapt_defaults_to_screen(void)
 	const SDL_VideoInfo *info = SDL_GetVideoInfo();
 	/* Do not let a portrait screen or joined monitors mislead */
 	int hgt = MIN(info->current_h, info->current_w * 9 / 16);
+	/* The heights of the status bar and of a window's title and borders */
+	const int status_hgt = 13, frame_hgt = 15;
+	/* What to leave for the desktop's panel and the title bar */
+	const int desktop_hgt = 64;
 	size_t i;
 
 	for (i = 0; i < N_ELEMENTS(choices); i++) {
 		term_font main_font = { choices[i].main_name, NULL, 0, true, true };
 		term_font sub_font = { choices[i].sub_name, NULL, 0, true, true };
-		int main_w, main_h, sub_w, sub_h, over, j;
+		int main_w, main_h, sub_w, sub_h;
+		int below, room, rows, step, j;
 
 		if (hgt < choices[i].min_hgt
 				|| sdl_CheckFont(&main_font, &main_w, &main_h)
 				|| sdl_CheckFont(&sub_font, &sub_w, &sub_h)) {
 			continue;
 		}
+
+		/*
+		 * The main window, when redrawn, covers any window it overlaps,
+		 * so put the others between it and the bottom of what the
+		 * desktop can show.  Make them shorter if there is not enough
+		 * room, but not too short to be useful.
+		 */
+		below = status_hgt + 24 * main_h + frame_hgt;
+		room = info->current_h - desktop_hgt - below;
+		rows = MIN(18, MAX(10, (room - frame_hgt) / sub_h));
+		/* Cascade them if there is room for that as well */
+		step = (room - rows * sub_h - frame_hgt) / (ANGBAND_TERM_MAX - 2);
+		step = MIN(10, MAX(0, step));
 
 		for (j = 0; j < ANGBAND_TERM_MAX; j++) {
 			term_window *win = &windows[j];
@@ -3897,29 +3915,20 @@ static void adapt_defaults_to_screen(void)
 				main_font.name : sub_font.name);
 			win->req_font.name = win->req_font.alloc_name;
 
-			/* Allow for the borders and the title bar */
 			if (j == 0) {
 				win->width = 80 * main_w + 4;
-				win->height = 24 * main_h + 15;
+				win->height = 24 * main_h + frame_hgt;
 			} else {
 				win->width = 66 * sub_w + 4;
-				win->height = 18 * sub_h + 15;
+				win->height = rows * sub_h + frame_hgt;
+				win->top = below + (j - 1) * step
+					+ MIN(0, room - win->height);
 			}
 		}
 
-		/* Leave room for the status bar */
 		screen_w = MAX(screen_w, windows[0].width);
-		screen_h = MAX(screen_h, windows[0].height + 13);
-
-		/*
-		 * The last window is the lowest:  if it would extend past the
-		 * bottom, move all but the main one up by as much
-		 */
-		over = windows[ANGBAND_TERM_MAX - 1].top
-			+ windows[ANGBAND_TERM_MAX - 1].height - screen_h;
-		for (j = 1; j < ANGBAND_TERM_MAX && over > 0; j++) {
-			windows[j].top -= over;
-		}
+		screen_h = windows[ANGBAND_TERM_MAX - 1].top
+			+ windows[ANGBAND_TERM_MAX - 1].height;
 		return;
 	}
 }
