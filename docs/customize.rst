@@ -15,8 +15,8 @@ knarrsilq allows you to change various aspects of the game to suit your tastes. 
 Except for the options, which are linked to the save file, and interface
 details, that are handled by the front end rather than the core of the game,
 you can save your preferences for these into files, which are called
-`user pref files`.  For the options, customize those using the ``O`` or ``=``
-command while playing.
+`user pref files`.  For the options, customize those using the ``O`` command
+(or ``=`` in the angband keysets) while playing.
 
 
 User Pref Files
@@ -66,24 +66,36 @@ You may have to use the redraw command (``^r``) after changing certain of the as
 Ignoring items
 ==============
 
-knarrsilq allows you to ignore specific items that you don't want to see anymore. These items are marked 'ignored' and any similar items are hidden from view. Ignoring is set up from the options menu (``O``, or ``=`` in the angband keysets) by choosing ``i`` for ``Item ignoring setup``.  This allows ignore settings for non-wearable items, and quality and ego ignore settings (described below) for wearable items, to be viewed or changed. There is no command for ignoring a single item; to get rid of one item, use the ``k`` command (Destroy an item), which destroys the item, or the chosen number from a stack, from your pack or the floor, and takes a turn.
+knarrsilq allows you to ignore kinds of item that you don't want to see anymore. Ignoring is set up from the options menu (``O``, or ``=`` in the angband keysets) by choosing ``i`` for ``Item ignoring setup``. There are two sorts of setting there, and they work differently:
 
-There is a quality setting for each wearable item type, which ignores all items of that type up to the chosen quality.
+* The lists of staffs, horns, potions, rings, amulets, food, herbs, lights and flasks of oil let you ignore single kinds of item. Once you know what the kind is, items of an ignored kind are hidden from view on the floor: they are not listed, and a square that holds nothing else shows only a violet floor symbol (a plain floor tile with graphics). If you use the ``g`` command on a square, any ignored items there are destroyed. Items in your pack stay visible, and artefacts are never hidden.
+* The quality (``Q``) and ego (``E``) settings do not hide anything. They only act when you identify an item with a Staff of Understanding, and an item that matches them is then destroyed (described below).
 
-The quality settings are:
+There is no command for ignoring a single item; to get rid of one item, use the ``k`` command (Destroy an item), which destroys the item, or the chosen number from a stack, from your pack or the floor, and takes a turn.
 
-bad
-  The weapon/armor has negative bonuses.
+When you use a Staff of Understanding on an item in your pack or on the floor, and the item matches the quality setting for its type or is of an ego type you have marked in the ego menu, the item is destroyed and the message ends with "(Squelched)". Artefacts and inscribed items are spared; if one matches, the message ends with "(Squelch Failed)". Items you are wearing or wielding, or that are in your quiver, are never destroyed this way.
+
+The quality settings, as the menu shows them, are:
+
+no ignore
+  Nothing is destroyed because of its quality.
+
+cursed (has no effect)
+  The same as "no ignore".
 
 average
-  The weapon/armor has no pluses no minuses.  It is non-magical.
+  Destroys every item of the type that is neither an ego item nor an
+  artefact, whatever its bonuses: a weapon with a bonus to hit is destroyed
+  as well as a plain one.
 
-good
-  The weapon/armor has positive bonuses. However it does not
-  have any special abilities, brands, slays, stat-boosts, resistances
+good (same as average)
+  The same as "average".
 
-non-artefact
-  This setting only leaves artefacts unignored.
+non-artifact
+  Destroys ego items as well, so that only artefacts and inscribed items are
+  left.
+
+For rings and amulets the menu offers only the first two, so their quality setting never destroys anything.
 
 
 Inscribing items
@@ -143,7 +155,7 @@ Inscribing an item with ``^``, followed by a command letter:
 Showing extra info in subwindows
 ================================
 
-In addition to the main window, you can create additional windows that have secondary information on them. You can access the subwindow menu by using ``O`` or ``=`` then ``w``, where you can choose what to display in which window.
+In addition to the main window, you can create additional windows that have secondary information on them. You can access the subwindow menu by using ``O`` (or ``=`` in the angband keysets) then ``w``, where you can choose what to display in which window.
 
 You may then need to make the window visible using the "window" menu from the menu bar (if you have one in your version of the game).
 
@@ -205,7 +217,7 @@ knarrsilq uses a few built-in keymaps.  These are for the movement keys (they ar
 Colours
 =======
 
-The "Interact with colors" options submenu (``O`` or ``=``, then ``c``) allows you to change how different colours are displayed.  Depending on what kind of computer you have, this may or may not have any effect.
+The "Interact with colors" options submenu (``O``, or ``=`` in the angband keysets, then ``c``) allows you to change how different colours are displayed.  Depending on what kind of computer you have, this may or may not have any effect.
 
 The interface is quite clunky.  You can move through the colours using ``n`` for 'next colour' and ``N`` for 'previous colour'.  Then upper and lower case ``r``, ``g`` and ``b`` will let you tweak the color.  You can then save the results to user pref file.
 
