@@ -69,7 +69,7 @@ int effect_calculate_value(effect_handler_context_t *context)
 		return set_value;
 	}
 
-	if (context->value.base > 0 ||
+	if (context->value.base != 0 ||
 		(context->value.dice > 0 && context->value.sides > 0)) {
 		final = context->value.base +
 			damroll(context->value.dice, context->value.sides);
@@ -1742,7 +1742,7 @@ bool effect_handler_NOISE(effect_handler_context_t *context)
 bool effect_handler_CREATE_TRAPS(effect_handler_context_t *context)
 {
 	int amount = effect_calculate_value(context);
-	while (amount--) {
+	while (amount-- > 0) {
 		struct loc grid;
 		cave_find(cave, &grid, square_isunseen);
 		square_add_trap(cave, grid);

@@ -135,8 +135,6 @@ power:3
 flags:TRAP | FLOOR
 effect:DART:STR:15:1
 dice:1d15
-effect:NOISE:PLAYER
-dice:5
 desc:A trap which shoots darts.
 
 # gas -- confuse
