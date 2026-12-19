@@ -3855,6 +3855,66 @@ static void ResizeWin(term_window* win, int w, int h)
 }
 
 
+/**
+ * Choose larger fonts, and window sizes to go with them, on a large screen.
+ * Only for use when there are no saved settings and before the video mode is
+ * set.
+ */
+static void adapt_defaults_to_screen(void)
+{
+	const struct {
+		int min_hgt;
+		const char *main_name;
+		const char *sub_name;
+	} choices[] = {
+		{ 2016, "24x48x.fon", "16x32x.fon" },
+		{ 1680, "20x40x.fon", "12x24x.fon" },
+		{ 1344, "16x32x.fon", "10x20x.fon" },
+		{ 1008, "12x24x.fon", "8x16x.fon" },
+		{ 600, "10x20x.fon", "6x10x.fon" }
+	};
+	const SDL_VideoInfo *info = SDL_GetVideoInfo();
+	/* Do not let a portrait screen or joined monitors mislead */
+	int hgt = MIN(info->current_h, info->current_w * 9 / 16);
+	size_t i;
+
+	for (i = 0; i < N_ELEMENTS(choices); i++) {
+		term_font main_font = { choices[i].main_name, NULL, 0, true, true };
+		term_font sub_font = { choices[i].sub_name, NULL, 0, true, true };
+		int main_w, main_h, sub_w, sub_h, j;
+
+		if (hgt < choices[i].min_hgt
+				|| sdl_CheckFont(&main_font, &main_w, &main_h)
+				|| sdl_CheckFont(&sub_font, &sub_w, &sub_h)) {
+			continue;
+		}
+
+		for (j = 0; j < ANGBAND_TERM_MAX; j++) {
+			term_window *win = &windows[j];
+
+			string_free(win->req_font.alloc_name);
+			win->req_font.alloc_name = string_make((j == 0) ?
+				main_font.name : sub_font.name);
+			win->req_font.name = win->req_font.alloc_name;
+
+			/* Allow for the borders and the title bar */
+			if (j == 0) {
+				win->width = 80 * main_w + 4;
+				win->height = 24 * main_h + 15;
+			} else {
+				win->width = 66 * sub_w + 4;
+				win->height = 18 * sub_h + 15;
+			}
+		}
+
+		/* Leave room for the status bar */
+		screen_w = MAX(screen_w, windows[0].width);
+		screen_h = MAX(screen_h, windows[0].height + 13);
+		return;
+	}
+}
+
+
 static errr load_prefs(void)
 {
 	char buf[1024];
@@ -3903,7 +3963,10 @@ static errr load_prefs(void)
 	fff = file_open(buf, MODE_READ, -1);
 
 	/* Check it */
-	if (!fff) return (1);
+	if (!fff) {
+		adapt_defaults_to_screen();
+		return (1);
+	}
 
 	/* Process the file */
 	while (file_getl(fff, buf, sizeof(buf))) {
