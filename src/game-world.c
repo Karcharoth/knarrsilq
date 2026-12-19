@@ -324,6 +324,8 @@ void update_flow(struct chunk *c, struct flow *flow, struct monster *mon)
 	int y, x, d;
 	int value = 0;
 	struct queue *queue = q_new(c->height * c->width);
+	/* Grids already found to block this flow */
+	bool *blocked = mem_zalloc(c->height * c->width * sizeof(bool));
 
 	/* Set all the grids to maximum */
 	for (y = 0; y < c->height; y++) {
@@ -359,21 +361,28 @@ void update_flow(struct chunk *c, struct flow *flow, struct monster *mon)
 			/* Iterate over the current grid's children */
 			for (d = 0; d < 8; d++)	{
 				/* Child location */
-				struct loc grid = loc_sum(next, ddgrid_ddd[d]);
+				struct loc grid = ddgrid_ddd[d];
 				struct monster *grid_mon;
 				int cost;
 
-				/* Legal grids only */
-				if (!square_in_bounds(c, grid)) continue;
+				/* Legal grids only (spelt out, as this is the inner loop) */
+				grid.x += next.x;
+				grid.y += next.y;
+				if (grid.x < 0 || grid.x >= c->width || grid.y < 0 ||
+					grid.y >= c->height) continue;
 
 				/* Skip grids that have already been processed */
 				if (flow->grids[grid.y][grid.x] < z_info->flow_max) continue;
+				if (blocked[grid_to_i(grid, c->width)]) continue;
 
 				/* Extra cost of the grid */
 				cost = square_flow_cost(c, grid, mon);
 
 				/* Ignore features that block flow */
-				if (cost < 0) continue;
+				if (cost < 0) {
+					blocked[grid_to_i(grid, c->width)] = true;
+					continue;
+				}
 
 				/* Save the flow value */
 				flow->grids[grid.y][grid.x] = value + cost;
@@ -393,6 +402,7 @@ void update_flow(struct chunk *c, struct flow *flow, struct monster *mon)
 		value++;
 	}
 
+	mem_free(blocked);
 	q_free(queue);
 }
 

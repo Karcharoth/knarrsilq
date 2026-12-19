@@ -726,7 +726,12 @@ bool square_isnoscent(struct chunk *c, struct loc grid) {
 
 bool square_iswarded(struct chunk *c, struct loc grid)
 {
-	struct trap_kind *rune = lookup_trap("glyph of warding");
+	struct trap_kind *rune;
+
+	/* Most grids have no trap: do not look the glyph up for them */
+	if (!square_istrap(c, grid)) return false;
+
+	rune = lookup_trap("glyph of warding");
 	return square_trap_specific(c, grid, rune->tidx);
 }
 
