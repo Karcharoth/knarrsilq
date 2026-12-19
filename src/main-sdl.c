@@ -3881,7 +3881,7 @@ static void adapt_defaults_to_screen(void)
 	for (i = 0; i < N_ELEMENTS(choices); i++) {
 		term_font main_font = { choices[i].main_name, NULL, 0, true, true };
 		term_font sub_font = { choices[i].sub_name, NULL, 0, true, true };
-		int main_w, main_h, sub_w, sub_h, j;
+		int main_w, main_h, sub_w, sub_h, over, j;
 
 		if (hgt < choices[i].min_hgt
 				|| sdl_CheckFont(&main_font, &main_w, &main_h)
@@ -3910,6 +3910,16 @@ static void adapt_defaults_to_screen(void)
 		/* Leave room for the status bar */
 		screen_w = MAX(screen_w, windows[0].width);
 		screen_h = MAX(screen_h, windows[0].height + 13);
+
+		/*
+		 * The last window is the lowest:  if it would extend past the
+		 * bottom, move all but the main one up by as much
+		 */
+		over = windows[ANGBAND_TERM_MAX - 1].top
+			+ windows[ANGBAND_TERM_MAX - 1].height - screen_h;
+		for (j = 1; j < ANGBAND_TERM_MAX && over > 0; j++) {
+			windows[j].top -= over;
+		}
 		return;
 	}
 }
