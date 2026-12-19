@@ -31,7 +31,7 @@
 #define VERSION_STRING XSTR(BUILD_ID)
 #endif
 #ifndef VERSION_STRING
-#define VERSION_STRING "1.3.1"
+#define VERSION_STRING "1.0.0"
 #endif
 
 const char *buildid = VERSION_NAME " " VERSION_STRING;
@@ -41,6 +41,10 @@ const char *buildver = VERSION_STRING;
  * Link a copyright message into the executable
  */
 const char *copyright =
+	"knarrsilq is based on NarSil 1.3 by Nick McConnell and on\n"
+	"Sil-Q 1.5.0 by Quirk and others, from Sil 1.3 by Toby Ord and\n"
+	"Owen Cotton-Barratt.\n"
+	"\n"
 	"Copyright (c) 1987-2023 Angband contributors.\n"
 	"\n"
 	"This work is free software; you can redistribute it and/or modify it\n"

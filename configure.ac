@@ -1,5 +1,5 @@
 dnl Process this file with autoconf to produce a configure script.
-AC_INIT(NarSil, 1.3.1, nckmccnnll@gmail.com)
+AC_INIT(knarrsilq, 1.0.0, https://github.com/Karcharoth/knarrsilq/issues)
 AC_CONFIG_SRCDIR(src)
 AC_CONFIG_MACRO_DIR([m4])
 
@@ -500,7 +500,7 @@ AS_IF([test "x$with_gamedata_in_lib" = "xyes"],
 AS_IF([test "x$wsetgid" = "xyes"],
 	[echo "  (as group ${SETEGID})"],
 	[AS_IF([test "x$with_private_dirs" = "xyes" && test ! "x$enable_win" = "xyes"],
-		[echo "  (with private save and score files in ~/.angband/NarSil/)"])])
+		[echo "  (with private save and score files in ~/.angband/knarrsilq/)"])])
 AS_IF([test "x$with_sphinx" = "xyes"],
 	[echo "  documentation:                          Yes"],
 	[echo "  documentation:                          No"])
