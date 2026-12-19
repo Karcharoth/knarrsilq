@@ -39,9 +39,9 @@ Several options menu (``O``, or ``=`` in the angband keysets) items allow you to
 Where to find them
 ~~~~~~~~~~~~~~~~~~
 
-On macOS, you can find them in your user directory, in ``Documents/NarSil/``.
+On macOS, you can find them in your user directory, in ``Documents/knarrsilq/``.
 
-On Linux, they will be stored in ``~/.angband/NarSil``.
+On Linux, they will be stored in ``~/.angband/knarrsilq``.
 
 On Windows you can find them in ``lib/user/``.
 
