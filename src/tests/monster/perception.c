@@ -8,6 +8,7 @@
 #include "cave.h"
 #include "game-world.h"
 #include "init.h"
+#include "mon-attack.h"
 #include "mon-calcs.h"
 #include "mon-make.h"
 #include "mon-move.h"
@@ -17,6 +18,7 @@
 #include "player-calcs.h"
 #include "player-util.h"
 #include "message.h"
+#include "songs.h"
 
 int setup_tests(void **state) {
 	set_file_paths();
@@ -236,6 +238,49 @@ static int test_doors_hold_no_scent(void *state) {
 	ok;
 }
 
+/* Morgoth only remembers his Song of Piercing if he is seen to begin it
+ * (Sil-Q spells1.c song_of_piercing); Binding is always remembered */
+static int test_unseen_piercing(void *state) {
+	struct monster *mon;
+	struct song *piercing = lookup_song("Piercing");
+	int i;
+
+	start();
+	mon = add_special(loc(10, 5), "Morgoth, Lord of Darkness");
+	notnull(mon);
+	cave->player_noise.centre = player->grid;
+	update_flow(cave, &cave->player_noise, NULL);
+	mflag_off(mon->mflag, MFLAG_VISIBLE);
+
+	/* Unseen, he begins it afresh each time, and it costs him nothing */
+	mon->mana = z_info->mana_cost;
+	for (i = 0; i < 20; i++) {
+		make_ranged_attack_spell(mon, RSF_SNG_PIERCE);
+		null(mon->song);
+		eq(mon->mana, z_info->mana_cost);
+		require(!strstr(message_str(0), "begins a song") &&
+			!strstr(message_str(1), "begins a song"));
+	}
+
+	/* An unseen start leaves another song in place */
+	make_ranged_attack_spell(mon, RSF_SNG_BIND);
+	ptreq(mon->song, lookup_song("Binding"));
+	make_ranged_attack_spell(mon, RSF_SNG_PIERCE);
+	ptreq(mon->song, lookup_song("Binding"));
+
+	/* Seen, he remembers it, and still does when he is out of sight */
+	mon->song = NULL;
+	mflag_on(mon->mflag, MFLAG_VISIBLE);
+	make_ranged_attack_spell(mon, RSF_SNG_PIERCE);
+	ptreq(mon->song, piercing);
+	mflag_off(mon->mflag, MFLAG_VISIBLE);
+	make_ranged_attack_spell(mon, RSF_SNG_PIERCE);
+	ptreq(mon->song, piercing);
+
+	finish();
+	ok;
+}
+
 const char *suite_name = "monster/perception";
 struct test tests[] = {
 	{ "thrall_alertness", test_thrall_alertness },
@@ -244,5 +289,6 @@ struct test tests[] = {
 	{ "fearless_aggravated", test_fearless_aggravated },
 	{ "noise_through_door", test_noise_through_door },
 	{ "doors_hold_no_scent", test_doors_hold_no_scent },
+	{ "unseen_piercing", test_unseen_piercing },
 	{ NULL, NULL }
 };

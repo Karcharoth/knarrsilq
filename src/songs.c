@@ -477,7 +477,9 @@ int monster_song_silence_penalty(struct player *p)
 /**
  * Print messages and return the song skill for singing monsters, before any
  * penalty for the player's Song of Silence; begin_unseen announces a new song
- * even when the singer is not visible
+ * even when the singer is not visible.  A new song that is not announced is
+ * not remembered either: it costs no mana, and the singer may begin it again
+ * on his next turn.
  */
 int monster_sing(struct monster *mon, struct song *song, bool begin_unseen)
 {
@@ -492,6 +494,9 @@ int monster_sing(struct monster *mon, struct song *song, bool begin_unseen)
     /* Messages for beginning a new song */
     if ((mon->song != song) && (begin_unseen || monster_is_visible(mon))) {
         msg("%s begins a song of %s.", m_name, song->desc);
+
+		/* Remember the monster is now singing this song */
+		mon->song = song;
 
         /* Disturb if message printed */
         disturb(player, true);
@@ -521,9 +526,6 @@ int monster_sing(struct monster *mon, struct song *song, bool begin_unseen)
 			disturb(player, true);
 		}
 	}
-
-	/* Remember the monster is now singing this song */
-	mon->song = song;
 
 	return song_skill;
 }
