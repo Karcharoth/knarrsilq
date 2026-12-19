@@ -104,6 +104,26 @@ struct _term_data
  */
 #define MAX_TERM_DATA 8
 
+/**
+ * Fonts to start with when there are no saved settings
+ */
+struct default_fonts
+{
+	/* Smallest usable screen height, in pixels, for this choice */
+	int min_hgt;
+
+	/* Font for the main window and its size */
+	const char *main_font;
+	int wid;
+	int hgt;
+
+	/* Font for the other windows */
+	const char *sub_font;
+};
+
+/* From main-win.c */
+const struct default_fonts *pick_default_fonts(void);
+
 /* From win-layout.c */
 int default_layout_win(term_data *data, int maxterms);
 

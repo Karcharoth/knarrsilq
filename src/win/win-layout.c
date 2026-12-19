@@ -48,6 +48,7 @@ int default_layout_win(term_data *data, int maxterms)
 	RECT r;
 	const char *main_font;
 	const char *sub_font;
+	const struct default_fonts *fonts;
 
 	/* Make sure the numbers used in this fuction are valid */
 	if (maxterms < 5) {
@@ -274,6 +275,20 @@ int default_layout_win(term_data *data, int maxterms)
 		mode = 0;
 		mult_wid = 1;
 		mult_hgt = 1;
+
+		/*
+		 * Use the same font as a first start if that leaves at least
+		 * 80x24; one column and one row are taken off below.
+		 */
+		fonts = pick_default_fonts();
+		if ((sx - 2*borderx)/fonts->wid > 80 &&
+				(sy - 2*bordery - cap - bar)/fonts->hgt > 24) {
+			main_font = fonts->main_font;
+			fx = fonts->wid;
+			fy = fonts->hgt;
+			tx = fx;
+			ty = fy;
+		}
 	} else if (sy <= 600) {
 		main_font = "8x12x.fon";
 		fx = 8;

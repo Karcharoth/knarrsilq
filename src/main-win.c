@@ -839,9 +839,48 @@ static void save_prefs(void)
 
 
 /**
+ * Choose the fonts to use when there are no saved settings, from the size of
+ * the primary monitor.
+ *
+ * Below 900 pixels, use 8x16 for the main window:  the larger fonts combined
+ * with 32x32 tiles make a window that is too tall for the screen.
+ */
+const struct default_fonts *pick_default_fonts(void)
+{
+	static const struct default_fonts choices[] = {
+		{ 2016, "24x48x.fon", 24, 48, "16x32x.fon" },
+		{ 1680, "20x40x.fon", 20, 40, "12x24x.fon" },
+		{ 1344, "16x32x.fon", 16, 32, "10x20x.fon" },
+		{ 1008, "12x24x.fon", 12, 24, "8x16x.fon" },
+		{ 900, "10x20x.fon", 10, 20, "8x12x.fon" },
+		{ 0, "8x16x.fon", 8, 16, "8x12x.fon" },
+		{ 0, "8x12x.fon", 8, 12, "8x12x.fon" }
+	};
+	/* Do not let a portrait or very wide screen mislead */
+	int hgt = MIN(GetSystemMetrics(SM_CYSCREEN),
+		GetSystemMetrics(SM_CXSCREEN) * 9 / 16);
+	size_t i;
+
+	for (i = 0; i < N_ELEMENTS(choices) - 1; i++) {
+		char main_path[1024], sub_path[1024];
+
+		if (hgt < choices[i].min_hgt) continue;
+		path_build(main_path, sizeof(main_path), ANGBAND_DIR_FONTS,
+			choices[i].main_font);
+		path_build(sub_path, sizeof(sub_path), ANGBAND_DIR_FONTS,
+			choices[i].sub_font);
+		if (file_exists(main_path) && file_exists(sub_path)) break;
+	}
+
+	return &choices[i];
+}
+
+
+/**
  * Load the "prefs" for a single term
  */
-static void load_prefs_aux(term_data *td, const char *sec_name)
+static void load_prefs_aux(term_data *td, const char *sec_name,
+		const char *default_font)
 {
 	char tmp[1024];
 
@@ -856,7 +895,7 @@ static void load_prefs_aux(term_data *td, const char *sec_name)
 		td->maximized, ini_file) != 0);
 
 	/* Desired font, with default */
-	GetPrivateProfileStringA(sec_name, "Font", DEFAULT_FONT, tmp, 127,
+	GetPrivateProfileStringA(sec_name, "Font", default_font, tmp, 127,
 		ini_file);
 
 	/* Bizarre */
@@ -891,6 +930,7 @@ static void load_prefs(void)
 
 	char buf[1024];
 	bool first_start;
+	const struct default_fonts *fonts = pick_default_fonts();
 
 	if (file_exists(ini_file)) {
 		first_start = false;
@@ -927,7 +967,8 @@ static void load_prefs(void)
 
 		strnfmt(buf, sizeof(buf), "Term-%d", i);
 
-		load_prefs_aux(td, buf);
+		load_prefs_aux(td, buf, (!first_start) ? DEFAULT_FONT :
+			((i == 0) ? fonts->main_font : fonts->sub_font));
 	}
 
 	if (first_start) {
@@ -3743,8 +3784,25 @@ static void process_menus(WORD wCmd)
 					VERSION_NAME, MB_YESNO|MB_ICONWARNING) == IDYES) {
 				term *old = Term;
 				RECT rc;
+				char buf[1024];
 
 				(void)default_layout_win(data,MAX_TERM_DATA);
+
+				/* Load the main window's font */
+				path_build(buf, sizeof(buf), ANGBAND_DIR_FONTS,
+					data[0].font_want);
+				if (term_force_font(&data[0], buf)) {
+					/* Access the standard font file */
+					path_build(buf, sizeof(buf), ANGBAND_DIR_FONTS,
+						DEFAULT_FONT);
+
+					/* Force the use of that font */
+					(void)term_force_font(&data[0], buf);
+
+					/* Reset the tile info */
+					data[0].tile_wid = data[0].font_wid;
+					data[0].tile_hgt = data[0].font_hgt;
+				}
 
 				for (i = 0; i < MAX_TERM_DATA; i++) {
 					/* Activate */
