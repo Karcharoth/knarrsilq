@@ -535,6 +535,34 @@ static uint32_t create_pixel(Display *dpy, uint8_t red, uint8_t green,
 
 
 /**
+ * Get the name of a larger font to use for the term on a large screen, or NULL
+ * if the screen is not large or the X server does not have the font.
+ */
+static const char *get_large_font(int term_num)
+{
+	/* Do not let a portrait screen or joined monitors mislead */
+	int hgt = MIN((int)Metadpy->height, (int)Metadpy->width * 9 / 16);
+	const char *font;
+	char **list;
+	int count = 0;
+
+	if (hgt >= 1680) {
+		font = (term_num <= 2) ? "12x24" : "10x20";
+	} else if (hgt >= 1008) {
+		font = (term_num == 0) ? "12x24" :
+			((term_num <= 2) ? "10x20" : "9x15");
+	} else {
+		return NULL;
+	}
+
+	list = XListFonts(Metadpy->dpy, font, 1, &count);
+	if (list) XFreeFontNames(list);
+
+	return (count > 0) ? font : NULL;
+}
+
+
+/**
  * Get the name of the default font to use for the term.
  */
 static const char *get_default_font(int term_num)
@@ -551,6 +579,10 @@ static const char *get_default_font(int term_num)
 
 	/* Check environment for "base" font */
 	font = getenv("ANGBAND_X11_FONT");
+	if (font) return font;
+
+	/* Use a larger font on a large screen */
+	font = get_large_font(term_num);
 	if (font) return font;
 
 	switch (term_num)
