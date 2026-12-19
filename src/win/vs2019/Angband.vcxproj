@@ -533,6 +533,9 @@ xcopy $(MSBuildProjectDirectory)\lib\* $(OutDir)lib\ /DESY /exclude:$(MSBuildPro
     <None Include="lib\fonts\16x16x.fon" />
     <None Include="lib\fonts\16x16xw.fon" />
     <None Include="lib\fonts\16x24x.fon" />
+    <None Include="lib\fonts\16x32x.fon" />
+    <None Include="lib\fonts\20x40x.fon" />
+    <None Include="lib\fonts\24x48x.fon" />
     <None Include="lib\fonts\5x8x.fon" />
     <None Include="lib\fonts\6x10x.fon" />
     <None Include="lib\fonts\6x12x.fon" />

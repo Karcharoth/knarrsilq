@@ -1192,6 +1192,15 @@
     <None Include="lib\fonts\16x24x.fon">
       <Filter>Resource Files\fonts</Filter>
     </None>
+    <None Include="lib\fonts\16x32x.fon">
+      <Filter>Resource Files\fonts</Filter>
+    </None>
+    <None Include="lib\fonts\20x40x.fon">
+      <Filter>Resource Files\fonts</Filter>
+    </None>
+    <None Include="lib\fonts\24x48x.fon">
+      <Filter>Resource Files\fonts</Filter>
+    </None>
     <None Include="lib\tiles\adam-bolt\flvr-new.prf">
       <Filter>Resource Files\tiles\adam-bolt</Filter>
     </None>
