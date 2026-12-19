@@ -242,12 +242,17 @@ details and recording them between game sessions.  Below are brief descriptions
 for what you can configure with the standard `Windows`_, `X11`_, `SDL`_,
 `SDL2`_ and `Mac`_ front ends.
 
+The first time you start the Windows, X11, SDL, or SDL2 front end, it chooses
+a font to suit the size of your screen.  It saves that font, or another one that
+you select, with its other settings and does not choose again.  To have it
+choose again, delete the settings file named in the section for that front end
+while the game is not running.
+
 Windows
 ~~~~~~~
 
-With the Windows front end, the game, by default, displays several of the
-the subwindows and uses David Gervais's graphical tiles to display the map.
-You can close a subwindow with the standard close control on the window's
+With the Windows front end, the game, by default, displays only the main window
+and uses text to display the map.  You can close a subwindow with the standard close control on the window's
 upper right corner.  Closing the main window with the standard control causes
 the game to save its current state and then exit.  You can reopen or also
 close a subwindow via the "Visibility" menu, the first entry in the "Window"
@@ -303,8 +308,8 @@ Nomad's tiles are 8 x 16 and so usually work best with multipliers that use the
 same value for both dimensions.
 
 When you leave the game, the current settings for the Windows interface are
-saved as ``angband.INI`` in the directory that holds the executable.  Those
-settings will be automatically reloaded the next time you start the Windows
+saved in the directory that holds the executable, in a file with the same name
+as the executable but ending in ``.INI``.  Those settings will be automatically reloaded the next time you start the Windows
 interface.
 
 X11
@@ -323,6 +328,17 @@ main window) and 7 are:
 * ANGBAND_X11_AT_Y_z holds the vertical coordinate (zero is topmost) for the upper left corner of the window
 * ANGBAND_X11_COLS_z holds the number of columns to display in the window
 * ANGBAND_X11_ROWS_z holds the number of rows to display in the window
+
+The fonts are those of the X server, and the largest it usually has is 12x24.
+If that is too small, as it can be on a high-resolution screen or a scaled
+desktop, use the SDL2 front end instead, or the curses front end in a terminal
+set to a large font.
+
+When you leave the game, the current settings for the X11 interface are saved
+as ``x11-settings.prf`` in the same directory as is used for preference files,
+see `User Pref Files`_ for details.  Those settings will be automatically
+reloaded the next time you start the X11 interface.  If you use the '-n'
+option, the settings are neither loaded nor saved.
 
 SDL
 ~~~
@@ -351,6 +367,9 @@ one of the red buttons that appear to the right of the label,
 text as the method for displaying the map.  Your choice for the graphical tile
 set does not take effect until you press the red button labeled "OK" at the
 bottom of the dialog.
+
+The status line and the dialogs always use a small font.  If they are hard to
+read on your screen, use the SDL2 front end instead.
 
 When you leave the game, the current settings for the SDL interface are saved
 as ``sdlinit.txt`` in the same directory as is used for preference files, see
@@ -396,6 +415,11 @@ enabling the subwindow content as described in
 `Showing extra info in subwindows`_), the opaqueness ("alpha") of the window,
 whether the window is shown with borders or not, and whether or not the window
 will be shown on top of the other windows.
+
+To change the font, select "Menu", then the name of the window, then "Font",
+and then "Name".  Besides the fonts that come with the game, that lists any
+fixed-width ``.ttf`` fonts you have put in the game's ``lib/fonts`` directory;
+for those, the "Size" entry next to "Name" sets the size.
 
 Below the entries for the contained terminal windows, is an entry,
 "Fullscreen" for toggling fullscreen mode for that application window.  That
