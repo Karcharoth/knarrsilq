@@ -365,6 +365,35 @@ static int test_slaying_kill(void *state) {
 	ok;
 }
 
+/* The savefile stores song numbers, so they must not change when the game
+ * data is loaded again, as it is after the tutorial or a death */
+static int test_numbers_after_restart(void *state) {
+	char names[32][32];
+	struct song *s;
+	int i, n = 0;
+
+	for (s = songs; s; s = s->next) {
+		require(n < 32);
+		require(s->index >= 1 && s->index < 32);
+		my_strcpy(names[n++], s->name, sizeof(names[0]));
+	}
+	for (i = 0; i < n; i++) eq(lookup_song(names[i])->index, n - i);
+
+	wipe_mon_list(cave, player);
+	play_again = true;
+	cleanup_angband();
+	play_again = false;
+	eq(setup_tests(NULL), 0);
+
+	for (i = 0; i < n; i++) {
+		s = lookup_song(names[i]);
+		notnull(s);
+		eq(s->index, n - i);
+		ptreq(song_by_idx(n - i), s);
+	}
+	ok;
+}
+
 const char *suite_name = "player/songs";
 struct test tests[] = {
 	{ "song data", test_song_data },
@@ -374,5 +403,6 @@ struct test tests[] = {
 	{ "staunching", test_staunching },
 	{ "fear ends challenge", test_fear_ends_challenge },
 	{ "slaying kill", test_slaying_kill },
+	{ "numbers after restart", test_numbers_after_restart },
 	{ NULL, NULL }
 };

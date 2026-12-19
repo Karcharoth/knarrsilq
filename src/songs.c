@@ -169,6 +169,7 @@ static enum parser_error parse_song_effect(struct parser *p) {
 static struct parser *init_parse_song(void) {
     struct parser *p = parser_new();
     parser_setpriv(p, NULL);
+    song_index = 1;
     parser_reg(p, "name str name", parse_song_name);
 	parser_reg(p, "verb str text", parse_song_verb);
 	parser_reg(p, "desc str text", parse_song_desc);
