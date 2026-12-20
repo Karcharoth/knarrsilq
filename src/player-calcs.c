@@ -1482,12 +1482,12 @@ static void reorder_pack(struct player *p, struct object **old_pack,
 
 	calc_inventory(p);
 
-	for (j = 0; j < z_info->pack_size; j++) {
+	for (j = 0; j <= z_info->pack_size; j++) {
 		struct object *obj = p->upkeep->inven[j];
 		int old = -1;
 
 		if (!obj) continue;
-		for (i = 0; i < z_info->pack_size; i++) {
+		for (i = 0; i <= z_info->pack_size; i++) {
 			if (old_pack[i] == obj) {
 				old = i;
 				break;
@@ -1498,10 +1498,10 @@ static void reorder_pack(struct player *p, struct object **old_pack,
 		/* Stacks of this kind that are gone were merged into it */
 		for (i = 0; i < old; i++) {
 			if (!old_pack[i] || old_kind[i] != obj->kind) continue;
-			for (k = 0; k < z_info->pack_size; k++) {
+			for (k = 0; k <= z_info->pack_size; k++) {
 				if (p->upkeep->inven[k] == old_pack[i]) break;
 			}
-			if (k == z_info->pack_size) {
+			if (k > z_info->pack_size) {
 				old = i;
 				break;
 			}
@@ -1538,9 +1538,10 @@ void notice_stuff(struct player *p)
 	if (p->upkeep->notice & PN_REORDER) {
 		int i;
 
-		old_pack = mem_zalloc(z_info->pack_size * sizeof(*old_pack));
-		old_kind = mem_zalloc(z_info->pack_size * sizeof(*old_kind));
-		for (i = 0; i < z_info->pack_size; i++) {
+		/* With the overflow slot, which a combine may empty */
+		old_pack = mem_zalloc((z_info->pack_size + 1) * sizeof(*old_pack));
+		old_kind = mem_zalloc((z_info->pack_size + 1) * sizeof(*old_kind));
+		for (i = 0; i <= z_info->pack_size; i++) {
 			old_pack[i] = p->upkeep->inven[i];
 			if (old_pack[i] && pile_contains(p->gear, old_pack[i]))
 				old_kind[i] = old_pack[i]->kind;

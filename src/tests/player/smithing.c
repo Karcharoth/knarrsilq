@@ -722,6 +722,11 @@ static int test_pay_mithril(void *state) {
 			/* It has a slot if one was free or has been made */
 			eq(has_mattock(), !full || cases[i].room);
 			eq(count_msgs("Your pack overflows!"), full && !cases[i].room);
+			/* A new item let in by combining leaves the overflow slot for
+			 * its sorted place */
+			if (full && cases[i].room && !cases[i].slot_emptied) {
+				eq(count_msgs("You reorder some items in your pack."), 1);
+			}
 		}
 	}
 
