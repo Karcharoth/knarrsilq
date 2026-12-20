@@ -24,6 +24,7 @@
 #include "player-calcs.h"
 #include "player-util.h"
 #include "target.h"
+#include "z-rand.h"
 
 static char last_msg[256];
 static int n_impale, n_hit, n_smite, n_stop, n_charge;
@@ -59,6 +60,17 @@ static bool always_yes(const char *prompt)
 	return true;
 }
 
+static bool wolf_ripostes;
+
+/* Start the random numbers from a fixed point, so that a test which needs
+ * certain rolls gets the same ones whatever ran before it */
+static void seed_rng(uint32_t seed)
+{
+	Rand_quick = false;
+	state_i = 0;
+	Rand_state_init(seed);
+}
+
 static void reset_counts(void)
 {
 	n_impale = n_hit = n_smite = n_stop = n_charge = 0;
@@ -73,6 +85,7 @@ int setup_tests(void **state) {
 #ifdef UNIX
 	create_needed_dirs();
 #endif
+	seed_rng(105);
 	if (!player_make_simple(NULL, NULL, "Tester")) {
 		cleanup_angband();
 		return 1;
@@ -82,6 +95,7 @@ int setup_tests(void **state) {
 	for (i = 0; i < player->body.count; i++) {
 		player->body.slots[i].obj = NULL;
 	}
+	wolf_ripostes = rf_has(lookup_monster("Wolf")->flags, RF_RIPOSTE);
 	get_check_hook = always_yes;
 	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
 	event_add_handler(EVENT_COMBAT_DAMAGE, damage_handler, NULL);
@@ -149,9 +163,49 @@ static void clear_area(void)
 	}
 }
 
+/* Undo what an earlier test may have left behind when it failed part way,
+ * and fix the random numbers */
+static void fresh(uint32_t seed)
+{
+	static const struct { int skill; const char *name; } melee_abilities[] = {
+		{ SKILL_MELEE, "Impale" },
+		{ SKILL_MELEE, "Charge" },
+		{ SKILL_MELEE, "Whirlwind Attack" },
+		{ SKILL_MELEE, "Rapid Attack" },
+		{ SKILL_MELEE, "Smite" },
+		{ SKILL_EVASION, "Riposte" },
+	};
+	struct monster_race *wolf = lookup_monster("Wolf");
+	size_t i;
+
+	for (i = 0; i < N_ELEMENTS(melee_abilities); i++) {
+		take_ability(melee_abilities[i].skill, melee_abilities[i].name);
+	}
+	if (wolf_ripostes) {
+		rf_on(wolf->flags, RF_RIPOSTE);
+	} else {
+		rf_off(wolf->flags, RF_RIPOSTE);
+	}
+	rf_off(wolf->flags, RF_PEACEFUL);
+	wield(NULL);
+	clear_area();
+	player->chp = player->mhp;
+	player->upkeep->riposte = false;
+	player->upkeep->halve_evasion = false;
+	player->upkeep->skip_next_turn = false;
+	player->upkeep->knocked_back = false;
+	player->upkeep->update |= (PU_BONUS);
+	update_stuff(player);
+	target_set_location(loc(0, 0));
+	reset_counts();
+	seed_rng(seed);
+}
+
 /* Critical punctuation stops at 20 '!' */
 static int test_punctuation(void *state) {
 	char punct[21];
+
+	fresh(1);
 
 	attack_punctuation(punct, sizeof(punct), 5, 25);
 	eq(strlen(punct), 20);
@@ -166,12 +220,15 @@ static int test_punctuation(void *state) {
 static int test_bare_protection(void *state) {
 	int flag = 0;
 
+	fresh(2);
+
 	eq(prt_after_sharpness(player, NULL, &flag), 100);
 	ok;
 }
 
 /* Riposte needs no weapon; bare-handed the threshold is -10 */
 static int test_riposte_bare(void *state) {
+	fresh(3);
 	wield(NULL);
 	give_ability(SKILL_EVASION, "Riposte");
 	player->upkeep->riposte = false;
@@ -185,6 +242,8 @@ static int test_riposte_bare(void *state) {
 static int test_peaceful(void *state) {
 	struct loc target = loc_sum(player->grid, loc(1, 0));
 	struct monster *mon;
+
+	fresh(4);
 
 	wield(make_obj(TV_SWORD, "Longsword"));
 	clear_area();
@@ -208,6 +267,8 @@ static int test_target(void *state) {
 	struct loc target = loc_sum(player->grid, loc(1, 0));
 	struct monster *mon;
 
+	fresh(5);
+
 	wield(make_obj(TV_SWORD, "Longsword"));
 	clear_area();
 	mon = t_add_monster(cave, target, "Wolf");
@@ -228,6 +289,8 @@ static int test_impale(void *state) {
 	struct loc target = loc_sum(player->grid, loc(1, 0));
 	struct loc behind = loc_sum(player->grid, loc(2, 0));
 	struct monster *m1, *m2;
+
+	fresh(6);
 
 	give_ability(SKILL_MELEE, "Impale");
 	wield(make_obj(TV_POLEARM, "Spear"));
@@ -268,6 +331,8 @@ static int test_charge_impale(void *state) {
 	struct loc behind = loc_sum(player->grid, loc(2, 0));
 	struct monster *m1, *m2;
 
+	fresh(7);
+
 	give_ability(SKILL_MELEE, "Impale");
 	give_ability(SKILL_MELEE, "Charge");
 	wield(make_obj(TV_POLEARM, "Spear"));
@@ -295,6 +360,8 @@ static int test_whirlwind_walls(void *state) {
 	struct loc b = loc_sum(player->grid, loc(-1, 0));
 	struct monster *m1, *m2;
 
+	fresh(8);
+
 	give_ability(SKILL_MELEE, "Whirlwind Attack");
 	wield(make_obj(TV_SWORD, "Longsword"));
 	clear_area();
@@ -319,6 +386,8 @@ static int test_whirlwind_walls(void *state) {
 static int test_whirlwind_all(void *state) {
 	struct monster *mons[8];
 	int d, i, n;
+
+	fresh(9);
 
 	give_ability(SKILL_MELEE, "Whirlwind Attack");
 	wield(make_obj(TV_SWORD, "Longsword"));
@@ -350,15 +419,17 @@ static int test_whirlwind_all(void *state) {
 static int test_riposte_removes(void *state) {
 	struct loc target = loc_sum(player->grid, loc(1, 0));
 	struct monster_race *race = lookup_monster("Wolf");
-	bool had = rf_has(race->flags, RF_RIPOSTE);
+	bool found = false;
 	int i;
+
+	fresh(10);
 
 	give_ability(SKILL_MELEE, "Rapid Attack");
 	give_ability(SKILL_EVASION, "Riposte");
 	wield(NULL);
 	clear_area();
 	rf_on(race->flags, RF_RIPOSTE);
-	for (i = 0; i < 20000; i++) {
+	for (i = 0; i < 2000; i++) {
 		struct monster *mon = square_monster(cave, target);
 
 		if (!mon) mon = t_add_monster(cave, target, "Wolf");
@@ -367,6 +438,8 @@ static int test_riposte_removes(void *state) {
 		mon->m_timed[MON_TMD_CONF] = 0;
 		mon->stance = STANCE_AGGRESSIVE;
 		mon->skip_this_turn = mon->skip_next_turn = false;
+		/* The player ripostes only a monster that is seen */
+		mflag_on(mon->mflag, MFLAG_VISIBLE);
 		player->chp = player->mhp;
 		player->upkeep->riposte = false;
 		player->state.skill_use[SKILL_MELEE] = 0;
@@ -374,14 +447,13 @@ static int test_riposte_removes(void *state) {
 		n_ripostes = n_my_ripostes = 0;
 		py_attack_real(player, target, ATT_MAIN);
 		if (n_ripostes && n_my_ripostes && !square_monster(cave, target)) {
+			found = true;
 			break;
 		}
 	}
-	require(i < 20000);
-	if (!had) rf_off(race->flags, RF_RIPOSTE);
-	take_ability(SKILL_EVASION, "Riposte");
-	take_ability(SKILL_MELEE, "Rapid Attack");
-	clear_area();
+	/* Put things back before checking, so a failure here spares the rest */
+	fresh(0);
+	require(found);
 	ok;
 }
 
@@ -389,6 +461,8 @@ static int test_riposte_removes(void *state) {
 static int test_smite(void *state) {
 	struct loc target = loc_sum(player->grid, loc(1, 0));
 	struct monster *mon;
+
+	fresh(11);
 
 	give_ability(SKILL_MELEE, "Smite");
 	wield(make_obj(TV_SWORD, "Greatsword"));
@@ -419,6 +493,8 @@ static int test_smite(void *state) {
 /* The evasion halving survives a recalculation of bonuses */
 static int test_halve_evasion(void *state) {
 	int evn;
+
+	fresh(12);
 
 	player->upkeep->update |= (PU_BONUS);
 	update_stuff(player);

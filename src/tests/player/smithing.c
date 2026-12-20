@@ -56,6 +56,8 @@ static bool always_yes(const char *prompt)
 	return true;
 }
 
+static bool (*first_check_hook)(const char *);
+
 int setup_tests(void **state) {
 	set_file_paths();
 	init_angband();
@@ -68,6 +70,7 @@ int setup_tests(void **state) {
 	}
 	prepare_next_level(player);
 	on_new_level();
+	first_check_hook = get_check_hook;
 	return 0;
 }
 
@@ -369,6 +372,8 @@ static int test_applicable(void *state) {
 	ok;
 }
 
+static void take_off_helm(void);
+
 static void empty_pack(void)
 {
 	struct object *obj = player->gear;
@@ -400,6 +405,16 @@ static int count_mithril(int *stacks)
 	return n;
 }
 
+/* Undo what an earlier test may have left behind when it failed part way:
+ * the pack, the helm, the message handler and the prompt hook */
+static void fresh(void)
+{
+	event_remove_handler(EVENT_MESSAGE, msg_handler, NULL);
+	get_check_hook = first_check_hook;
+	empty_pack();
+	take_off_helm();
+}
+
 /* Melting uses one item and makes as many pieces as it weighs, in stacks of
  * at most 99 (cmd4.c:2627-2740) */
 static int test_melt(void *state) {
@@ -416,6 +431,8 @@ static int test_melt(void *state) {
 	};
 	bool (*old_hook)(const char *) = get_check_hook;
 	size_t i;
+
+	fresh();
 
 	get_check_hook = always_yes;
 	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
@@ -532,6 +549,8 @@ static int test_melt_room(void *state) {
 	bool (*old_hook)(const char *) = get_check_hook;
 	size_t i;
 
+	fresh();
+
 	get_check_hook = always_yes;
 	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
 	for (i = 0; i < N_ELEMENTS(cases); i++) {
@@ -595,6 +614,8 @@ static int test_melt_overfull(void *state) {
 	bool (*old_hook)(const char *) = get_check_hook;
 	struct object *helm, *other;
 	int stacks;
+
+	fresh();
 
 	get_check_hook = always_yes;
 	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
@@ -691,6 +712,8 @@ static int test_pay_mithril(void *state) {
 	};
 	size_t i;
 	int full;
+
+	fresh();
 
 	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
 	for (full = 0; full < 2; full++) {

@@ -28,8 +28,18 @@
 #include "source.h"
 #include "target.h"
 #include "trap.h"
+#include "z-rand.h"
 
 static struct loc start;
+
+/* Start the random numbers from a fixed point, so that a test which needs
+ * certain rolls gets the same ones whatever ran before it */
+static void seed_rng(uint32_t seed)
+{
+	Rand_quick = false;
+	state_i = 0;
+	Rand_state_init(seed);
+}
 
 #define MAX_MSGS 16
 
@@ -52,6 +62,7 @@ int setup_tests(void **state) {
 #ifdef UNIX
 	create_needed_dirs();
 #endif
+	seed_rng(105);
 	if (!player_make_simple(NULL, NULL, "Tester")) {
 		cleanup_angband();
 		return 1;
@@ -87,10 +98,45 @@ int teardown_tests(void *state) {
 	return 0;
 }
 
+/* Undo what an earlier test may have left behind when it failed part way,
+ * and fix the random numbers */
+static void fresh(uint32_t seed)
+{
+	int i, x, y;
+
+	for (i = cave_monster_max(cave) - 1; i >= 1; i--) {
+		struct monster *mon = cave_monster(cave, i);
+		if (mon->race) delete_monster_idx(cave, i);
+	}
+	for (x = -3; x <= 3; x++) {
+		for (y = -1; y <= 1; y++) {
+			struct loc grid = loc_sum(start, loc(x, y));
+			square_set_feat(cave, grid, FEAT_FLOOR);
+			square_remove_all_traps(cave, grid);
+		}
+	}
+	if (!loc_eq(player->grid, start)) monster_swap(player->grid, start);
+	remove_ability(&player->abilities,
+		lookup_ability(SKILL_MELEE, "Knock Back"));
+	for (i = 0; i < player->body.count; i++) {
+		player->body.slots[i].obj = NULL;
+	}
+	player->timed[TMD_BLIND] = 0;
+	player->timed[TMD_OPP_FIRE] = 0;
+	target_set_location(loc(0, 0));
+	player->upkeep->update |= (PU_BONUS | PU_UPDATE_VIEW);
+	update_stuff(player);
+	n_msgs = 0;
+	seed_rng(seed);
+}
+
 /* Temporary opposition adds one before vulnerability is converted
  * (spells1.c:1095-1108) */
 static int test_opposition(void *state) {
-	int base = player->state.el_info[ELEM_FIRE].res_level;
+	int base;
+
+	fresh(1);
+	base = player->state.el_info[ELEM_FIRE].res_level;
 
 	eq(base, 1);
 	player->timed[TMD_OPP_FIRE] = 10;
@@ -105,7 +151,10 @@ static int test_opposition(void *state) {
 
 /* Vulnerability multiplies damage (spells1.c:1189-1192) */
 static int test_vulnerability(void *state) {
-	int i, saved = player->state.el_info[ELEM_FIRE].res_level;
+	int i, saved;
+
+	fresh(2);
+	saved = player->state.el_info[ELEM_FIRE].res_level;
 
 	/* Equipment total -1 becomes -3: triple damage */
 	player->state.el_info[ELEM_FIRE].res_level = -3;
@@ -123,6 +172,8 @@ static int test_vulnerability(void *state) {
 static int test_dark_unlit(void *state) {
 	int i;
 
+	fresh(3);
+
 	cave->squares[player->grid.y][player->grid.x].light = 0;
 	for (i = 0; i < 50; i++) {
 		int dam = adjust_dam(player, 3, 4, PROJ_DARK);
@@ -139,8 +190,11 @@ static int test_dark_unlit(void *state) {
 /* Stun from sound adds up (spells1.c:409-413, 2808-2826) */
 static int test_monster_stun(void *state) {
 	struct loc grid = loc_sum(start, loc(2, 0));
-	struct monster *mon = t_add_monster(cave, grid, "Easterling warrior");
+	struct monster *mon;
 	bool hit, obvious;
+
+	fresh(4);
+	mon = t_add_monster(cave, grid, "Easterling warrior");
 
 	require(mon);
 	mon->hp = mon->maxhp = 30000;
@@ -160,9 +214,12 @@ static int test_monster_stun(void *state) {
  * maximum of old and new at this difficulty could not give */
 static int test_monster_confusion(void *state) {
 	struct loc grid = loc_sum(start, loc(2, 0));
-	struct monster *mon = t_add_monster(cave, grid, "Easterling warrior");
+	struct monster *mon;
 	bool hit, obvious;
 	int i;
+
+	fresh(5);
+	mon = t_add_monster(cave, grid, "Easterling warrior");
 
 	require(mon);
 	mon->hp = mon->maxhp = 30000;
@@ -183,6 +240,8 @@ static int test_monster_confusion(void *state) {
 static int test_blast_door(void *state) {
 	struct loc grid = loc_sum(start, loc(1, 0));
 
+	fresh(6);
+
 	square_set_feat(cave, grid, FEAT_CLOSED);
 	project_f(source_player(), grid, 100, PROJ_KILL_WALL);
 	require(square_isbrokendoor(cave, grid));
@@ -194,6 +253,8 @@ static int test_blast_door(void *state) {
  * (spells1.c:1651-1705) */
 static int test_lock_door(void *state) {
 	struct loc grid = loc_sum(start, loc(1, 0));
+
+	fresh(7);
 
 	square_set_feat(cave, grid, FEAT_OPEN);
 	project_f(source_player(), grid, 100, PROJ_LOCK_DOOR);
@@ -247,6 +308,8 @@ static int count_msgs(const char *text)
 static int test_player_kill_message(void *state) {
 	int hp, seen;
 
+	fresh(8);
+
 	for (seen = 0; seen < 2; seen++) {
 		for (hp = 4; hp <= 6; hp++) {
 			const char *line = seen ? " dies." :
@@ -270,8 +333,11 @@ static int test_player_kill_message(void *state) {
 /* So does each death by a projection of another monster
  * (spells1.c:2988-3021) */
 static int test_monster_kill_message(void *state) {
-	struct monster *archer = victim("Orc archer", -2, 0, 20, true);
+	struct monster *archer;
 	int hp, seen;
+
+	fresh(9);
+	archer = victim("Orc archer", -2, 0, 20, true);
 
 	for (seen = 0; seen < 2; seen++) {
 		for (hp = 4; hp <= 5; hp++) {
@@ -291,6 +357,7 @@ static int test_monster_kill_message(void *state) {
 /* Unseen deaths are counted together whatever the races
  * (spells1.c:4384-4401); seen ones are not */
 static int test_several_screams(void *state) {
+	fresh(10);
 	victim("Orc soldier", 2, 0, 1, false);
 	victim("Wolf", 2, 1, 1, false);
 	n_msgs = 0;
@@ -317,6 +384,8 @@ static int test_chasm_fall(void *state) {
 	struct loc from = loc_sum(start, loc(1, 0));
 	struct loc to = loc_sum(start, loc(2, 0));
 	int seen, hp, morale;
+
+	fresh(11);
 
 	/* Light the squares, so that only blindness hides the monster */
 	square_set_feat(cave, to, FEAT_CHASM);
@@ -360,6 +429,8 @@ static int test_chasm_push(void *state) {
 	int weapon_slot = slot_by_name(player, "weapon");
 	int how, hp, i;
 	bool ident = false;
+
+	fresh(12);
 
 	object_prep(weapon, lookup_kind(TV_SWORD,
 		lookup_sval(TV_SWORD, "Longsword")), 0, MINIMISE);
@@ -439,6 +510,8 @@ static int test_horn_sight_after_push(void *state) {
 	struct loc near = loc_sum(start, loc(1, 0));
 	int before;
 
+	fresh(13);
+
 	for (before = 0; before < 2; before++) {
 		int i;
 
@@ -476,7 +549,10 @@ static int test_horn_sight_after_push(void *state) {
 /* The death line of Morgoth comes before the lines about his defeat
  * (xtra2.c:2488-2542, 2290-2310) */
 static int test_morgoth_death(void *state) {
-	struct monster *mon = victim("Morgoth, Lord of Darkness", 1, 0, 1, true);
+	struct monster *mon;
+
+	fresh(14);
+	mon = victim("Morgoth, Lord of Darkness", 1, 0, 1, true);
 
 	n_msgs = 0;
 	mon_take_hit(mon, player, 5, NULL);
@@ -502,6 +578,8 @@ static int test_morgoth_death(void *state) {
 static int test_own_square_name(void *state) {
 	struct loc away = loc_sum(start, loc(3, 0));
 	char name[50];
+
+	fresh(15);
 
 	square_set_feat(cave, start, FEAT_LESS);
 	square_unmark(cave, start);
