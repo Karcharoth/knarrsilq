@@ -27,6 +27,7 @@
 
 static char last_msg[256];
 static int n_impale, n_hit, n_smite, n_stop, n_charge;
+static int n_ripostes, n_my_ripostes;
 static int last_dd, last_ds, last_dam;
 
 static void msg_handler(game_event_type type, game_event_data *data,
@@ -41,6 +42,8 @@ static void msg_handler(game_event_type type, game_event_data *data,
 	if (prefix(m, "You smite")) n_smite++;
 	if (prefix(m, "You charge")) n_charge++;
 	if (prefix(m, "You stop before you bump into")) n_stop++;
+	if (suffix(m, " ripostes!")) n_ripostes++;
+	if (streq(m, "You riposte!")) n_my_ripostes++;
 }
 
 static void damage_handler(game_event_type type, game_event_data *data,
@@ -311,6 +314,77 @@ static int test_whirlwind_walls(void *state) {
 	ok;
 }
 
+/* Whirlwind Attack strikes every adjacent monster, whichever way it turns
+ * and whichever direction the attack starts in (cmd1.c:4548-4580) */
+static int test_whirlwind_all(void *state) {
+	struct monster *mons[8];
+	int d, i, n;
+
+	give_ability(SKILL_MELEE, "Whirlwind Attack");
+	wield(make_obj(TV_SWORD, "Longsword"));
+	clear_area();
+	for (d = 0; d < 8; d++) {
+		mons[d] = t_add_monster(cave, loc_sum(player->grid,
+			ddgrid_ddd[d]), "Wolf");
+	}
+	for (d = 0; d < 8; d++) {
+		for (n = 0; n < 10; n++) {
+			for (i = 0; i < 8; i++) {
+				mons[i]->hp = mons[i]->maxhp = 30000;
+				mons[i]->alertness = ALERTNESS_ALERT;
+			}
+			reset_counts();
+			player->state.skill_use[SKILL_MELEE] = 200;
+			py_attack(player, mons[d]->grid, ATT_MAIN);
+			eq(n_hit, 8);
+		}
+	}
+	take_ability(SKILL_MELEE, "Whirlwind Attack");
+	clear_area();
+	ok;
+}
+
+/* When the player's riposte to a monster's riposte removes the monster, the
+ * player's remaining blows are not made (Sil-Q cmd1.c:4492-4502 carries on
+ * with a blank record; knarrsilq stops, N-296) */
+static int test_riposte_removes(void *state) {
+	struct loc target = loc_sum(player->grid, loc(1, 0));
+	struct monster_race *race = lookup_monster("Wolf");
+	bool had = rf_has(race->flags, RF_RIPOSTE);
+	int i;
+
+	give_ability(SKILL_MELEE, "Rapid Attack");
+	give_ability(SKILL_EVASION, "Riposte");
+	wield(NULL);
+	clear_area();
+	rf_on(race->flags, RF_RIPOSTE);
+	for (i = 0; i < 20000; i++) {
+		struct monster *mon = square_monster(cave, target);
+
+		if (!mon) mon = t_add_monster(cave, target, "Wolf");
+		mon->hp = 1;
+		mon->alertness = ALERTNESS_ALERT;
+		mon->m_timed[MON_TMD_CONF] = 0;
+		mon->stance = STANCE_AGGRESSIVE;
+		mon->skip_this_turn = mon->skip_next_turn = false;
+		player->chp = player->mhp;
+		player->upkeep->riposte = false;
+		player->state.skill_use[SKILL_MELEE] = 0;
+		player->state.skill_use[SKILL_EVASION] = 100;
+		n_ripostes = n_my_ripostes = 0;
+		py_attack_real(player, target, ATT_MAIN);
+		if (n_ripostes && n_my_ripostes && !square_monster(cave, target)) {
+			break;
+		}
+	}
+	require(i < 20000);
+	if (!had) rf_off(race->flags, RF_RIPOSTE);
+	take_ability(SKILL_EVASION, "Riposte");
+	take_ability(SKILL_MELEE, "Rapid Attack");
+	clear_area();
+	ok;
+}
+
 /* Smite does maximum damage and costs the next turn */
 static int test_smite(void *state) {
 	struct loc target = loc_sum(player->grid, loc(1, 0));
@@ -370,6 +444,8 @@ struct test tests[] = {
 	{ "impale", test_impale },
 	{ "charge impale", test_charge_impale },
 	{ "whirlwind walls", test_whirlwind_walls },
+	{ "whirlwind all", test_whirlwind_all },
+	{ "riposte removes", test_riposte_removes },
 	{ "smite", test_smite },
 	{ "halve evasion", test_halve_evasion },
 	{ NULL, NULL }
