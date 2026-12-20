@@ -943,17 +943,10 @@ void monster_death(struct monster *mon, struct player *p, bool by_player,
 
 	/* Play a special sound if the monster was unique */
 	if (rf_has(race->flags, RF_UNIQUE)) {
-		/* Special message and flag setting for killing Morgoth */
+		/* Special sound and flag setting for killing Morgoth */
 		if (race->base == lookup_monster_base("Morgoth")) {
 			soundfx = MSG_KILL_KING;
 			p->morgoth_slain = true;
-			msg("BUG: Morgoth has been defeated in combat.");
-			msg("But this is not possible within the fates Iluvatar has decreed.");
-			msg("Please post an 'ultimate bug-report' on http://angband.live/forums/ explaining how this happened.");
-			msg("But for now, let's run with it, since it's undeniably impressive.");
-
-			/* Display the ultimate bug text */
-			event_signal_poem(EVENT_POEM, "ultimate_bug", 5, 15);
 		} else {
 			soundfx = MSG_KILL_UNIQUE;
 		}
@@ -998,6 +991,20 @@ void monster_death(struct monster *mon, struct player *p, bool by_player,
 				msgt(soundfx, "%s has been slain.", m_name);
 			}
 		}
+	}
+
+	/* Special message for killing Morgoth */
+	if (soundfx == MSG_KILL_KING) {
+		/* Make sure to flush any monster messages first */
+		notice_stuff(p);
+
+		msg("BUG: Morgoth has been defeated in combat.");
+		msg("But this is not possible within the fates Iluvatar has decreed.");
+		msg("Please post an 'ultimate bug-report' on http://angband.live/forums/ explaining how this happened.");
+		msg("But for now, let's run with it, since it's undeniably impressive.");
+
+		/* Display the ultimate bug text */
+		event_signal_poem(EVENT_POEM, "ultimate_bug", 5, 15);
 	}
 
 	/* Give some experience for the kill */

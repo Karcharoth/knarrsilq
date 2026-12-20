@@ -342,6 +342,30 @@ static int test_chasm_fall(void *state) {
 	ok;
 }
 
+/* The death line of Morgoth comes before the lines about his defeat
+ * (xtra2.c:2488-2542, 2290-2310) */
+static int test_morgoth_death(void *state) {
+	struct monster *mon = victim("Morgoth, Lord of Darkness", 1, 0, 1, true);
+
+	n_msgs = 0;
+	mon_take_hit(mon, player, 5, NULL);
+	require(n_msgs >= 5);
+	require(streq(msgs[0], "You have slain Morgoth, Lord of Darkness."));
+	require(streq(msgs[1], "BUG: Morgoth has been defeated in combat."));
+	eq(count_msgs("BUG: "), 1);
+
+	lookup_monster("Morgoth, Lord of Darkness")->max_num = 1;
+	victim("Morgoth, Lord of Darkness", 1, 0, 1, true);
+	n_msgs = 0;
+	hit_with_five(source_player(), 1, 0);
+	show_monster_messages();
+	require(n_msgs >= 5);
+	require(strstr(msgs[0], " dies."));
+	require(streq(msgs[1], "BUG: Morgoth has been defeated in combat."));
+	eq(count_msgs(" dies."), 1);
+	ok;
+}
+
 const char *suite_name = "player/project";
 struct test tests[] = {
 	{ "opposition", test_opposition },
@@ -355,5 +379,6 @@ struct test tests[] = {
 	{ "monster_kill_message", test_monster_kill_message },
 	{ "several_screams", test_several_screams },
 	{ "chasm_fall", test_chasm_fall },
+	{ "morgoth_death", test_morgoth_death },
 	{ NULL, NULL }
 };
