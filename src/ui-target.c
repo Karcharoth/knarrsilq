@@ -563,8 +563,8 @@ static bool aux_monster(struct chunk *c, struct player *p,
 				&& !(auxst->mode & (TARGET_LOOK))) return true;
 	}
 
-	/* Describe carried objects (wizards only) */
-	if (p->wizard) {
+	/* Describe carried objects if the grid is seen (or for wizards) */
+	if (p->wizard || square_isseen(c, auxst->grid)) {
 		const char *lphrase1;
 		const char *lphrase2;
 		struct object *obj;
@@ -589,16 +589,25 @@ static bool aux_monster(struct chunk *c, struct player *p,
 			object_desc(o_name, sizeof(o_name), obj,
 				ODESC_PREFIX | ODESC_FULL, p);
 
-			strnfmt(out_val, sizeof(out_val),
-				"%s%s%s, %s (%d:%d, noise=%d, scent=%d).",
-				lphrase1,
-				lphrase2,
-				o_name,
-				auxst->coord_desc,
-				auxst->grid.y,
-				auxst->grid.x,
-				(int)c->player_noise.grids[auxst->grid.y][auxst->grid.x],
-				(int)c->scent.grids[auxst->grid.y][auxst->grid.x]);
+			if (p->wizard) {
+				strnfmt(out_val, sizeof(out_val),
+					"%s%s%s, %s (%d:%d, noise=%d, scent=%d).",
+					lphrase1,
+					lphrase2,
+					o_name,
+					auxst->coord_desc,
+					auxst->grid.y,
+					auxst->grid.x,
+					(int)c->player_noise.grids[auxst->grid.y][auxst->grid.x],
+					(int)c->scent.grids[auxst->grid.y][auxst->grid.x]);
+			} else {
+				strnfmt(out_val, sizeof(out_val),
+					"%s%s%s, %s.",
+					lphrase1,
+					lphrase2,
+					o_name,
+					auxst->coord_desc);
+			}
 
 			prt(out_val, 0, 0);
 			move_cursor_relative(auxst->grid.y, auxst->grid.x);
