@@ -1603,9 +1603,12 @@ static void create_smithing_item(struct object *obj, struct smithing_cost *cost)
 		player);
 	msg("You have %s (%c).", o_name, gear_to_label(player, created));
 
-	/* With no room, the new item is the one that falls out of the pack;
-	 * the work is finished, so dropping it must not interrupt smithing */
+	/* The stacks are combined first, as paying may have made room
+	 * (dungeon.c:1724-1756); with still no room, the new item is the one
+	 * that falls out of the pack.  The work is finished, so dropping it
+	 * must not interrupt smithing */
 	player->upkeep->smithing = false;
+	if (player->upkeep->notice) notice_stuff(player);
 	pack_overflow(created);
 }
 

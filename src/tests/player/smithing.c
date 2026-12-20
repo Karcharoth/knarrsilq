@@ -41,6 +41,16 @@ static void msg_handler(game_event_type type, game_event_data *data,
 	}
 }
 
+static int count_msgs(const char *text)
+{
+	int i, n = 0;
+
+	for (i = 0; i < n_msgs; i++) {
+		if (strstr(msgs[i], text)) n++;
+	}
+	return n;
+}
+
 static bool always_yes(const char *prompt)
 {
 	return true;
@@ -663,17 +673,21 @@ static bool has_mattock(void)
 }
 
 /* Mithril is paid from the last pack slot backwards, before the new item
- * needs a slot (cmd4.c:2780-2810, 6246) */
+ * needs a slot (cmd4.c:2780-2810, 6246); the stacks are combined before the
+ * pack overflows (dungeon.c:1724-1756), so a slot freed by combining them
+ * also keeps the new item */
 static int test_pay_mithril(void *state) {
 	const struct {
 		int first, second, cost, left;
-		bool slot_emptied;
+		bool slot_emptied, room;
 	} cases[] = {
-		{ 99, 40, 50, 89, true },
-		{ 99, 50, 120, 29, true },
-		{ 60, 0, 50, 10, false },
-		{ 60, 0, 60, 0, true },
-		{ 40, 99, 50, 89, false },
+		{ 99, 40, 50, 89, true, true },
+		{ 99, 50, 120, 29, true, true },
+		{ 60, 0, 50, 10, false, false },
+		{ 60, 0, 60, 0, true, true },
+		{ 40, 99, 50, 89, false, true },
+		{ 30, 99, 40, 89, false, true },
+		{ 90, 99, 40, 149, false, false },
 	};
 	size_t i;
 	int full;
@@ -703,17 +717,29 @@ static int test_pay_mithril(void *state) {
 			require(n_msgs > 1);
 			require(strstr(msgs[1], "of Mithril"));
 			eq(count_mithril(&stacks), cases[i].left);
-			if (second && !cases[i].slot_emptied && !full) {
-				/* Dropping the item would combine the two stacks */
-				eq(stacks, 2);
-				eq(first->number, cases[i].first);
-				eq(second->number, cases[i].second - cases[i].cost);
-			} else {
-				eq(stacks, cases[i].left ? 1 : 0);
-			}
-			/* It has a slot if one was free or has been emptied */
-			eq(has_mattock(), !full || cases[i].slot_emptied);
+			/* Then the stacks were combined */
+			eq(stacks, (cases[i].left + 98) / 99);
+			/* It has a slot if one was free or has been made */
+			eq(has_mattock(), !full || cases[i].room);
+			eq(count_msgs("Your pack overflows!"), full && !cases[i].room);
 		}
+	}
+
+	/* Stacks kept apart by an inscription show which one paid */
+	{
+		struct object *first, *second;
+
+		empty_pack();
+		first = make_obj(TV_METAL, "Piece of Mithril");
+		first->number = 40;
+		first->note = quark_add("keep");
+		inven_carry(player, first, false, false);
+		second = make_obj(TV_METAL, "Piece of Mithril");
+		second->number = 99;
+		inven_carry(player, second, false, false);
+		finish_smithing(50);
+		eq(first->number, 40);
+		eq(second->number, 49);
 	}
 	empty_pack();
 	event_remove_handler(EVENT_MESSAGE, msg_handler, NULL);
