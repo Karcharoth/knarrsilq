@@ -539,7 +539,7 @@ bool melt_mithril_item(struct player *p, struct object *obj)
 	 * [max_stack + 1, 2 * max_stack] need one slot, ...
 	 */
 	int slots_needed = (obj->weight - 1) / mithril_kind->base->max_stack;
-	int empty_slots = z_info->pack_size - pack_slots_used(p);
+	int empty_slots = MAX(z_info->pack_size - pack_slots_used(p), 0);
 
 	/* Equipment needs an extra slot */
 	if (object_is_equipped(p->body, obj)) slots_needed++;
@@ -584,23 +584,18 @@ bool melt_mithril_item(struct player *p, struct object *obj)
 
 	if (get_check("Are you sure you wish to melt this item down? ")) {
 		struct object *new = object_new();
+		struct object *melted;
+		bool none_left = false;
 		/* Remember the total pieces of mithril generated. */
 		int16_t pieces_remaining = obj->weight;
 
 		/* Prepare the base object for the mithril */
 		object_prep(new, mithril_kind, p->depth, RANDOMISE);
 
-		/* Stop tracking item */
-		if (tracked_object_is(p->upkeep, obj))
-			track_object(p->upkeep, NULL);
+		/* Use up one item, describing what is left */
+		melted = gear_object_for_use(p, obj, 1, true, &none_left);
+		object_delete(cave, &melted);
 
-		/* Delete */
-		gear_excise_object(p, obj);
-		object_delete(cave, &obj);
-
-		/* Inventory has changed, so disable repeat command */
-		cmd_disable_repeat();
-				
 		/* Give the mithril to the player, breaking it up if there's too much */
 		while (pieces_remaining > new->kind->base->max_stack) {
 			struct object *new2 = object_new();
@@ -615,12 +610,12 @@ bool melt_mithril_item(struct player *p, struct object *obj)
 			new2->number = new->kind->base->max_stack;
 
 			/* Give it to the player */
-			inven_carry(p, new2, true, false);
+			inven_pickup(p, new2);
 		}
 
 		/* Now give the last stack of mithril to the player */
 		new->number = (uint8_t)pieces_remaining;
-		inven_carry(p, new, true, false);
+		inven_pickup(p, new);
 
 		return true;
 	}

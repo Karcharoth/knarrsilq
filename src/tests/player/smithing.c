@@ -5,11 +5,14 @@
 #include "test-utils.h"
 #include "cave.h"
 #include "cmd-core.h"
+#include "game-event.h"
+#include "game-input.h"
 #include "game-world.h"
 #include "generate.h"
 #include "init.h"
 #include "mon-make.h"
 #include "mon-util.h"
+#include "obj-gear.h"
 #include "obj-knowledge.h"
 #include "obj-make.h"
 #include "obj-pile.h"
@@ -24,6 +27,24 @@
 
 static struct artifact dummy_art;
 static struct ego_item dummy_ego;
+
+#define MAX_MSGS 16
+
+static char msgs[MAX_MSGS][256];
+static int n_msgs;
+
+static void msg_handler(game_event_type type, game_event_data *data,
+		void *user)
+{
+	if (data->message.msg && n_msgs < MAX_MSGS) {
+		my_strcpy(msgs[n_msgs++], data->message.msg, sizeof(msgs[0]));
+	}
+}
+
+static bool always_yes(const char *prompt)
+{
+	return true;
+}
 
 int setup_tests(void **state) {
 	set_file_paths();
@@ -338,7 +359,95 @@ static int test_applicable(void *state) {
 	ok;
 }
 
+static void empty_pack(void)
+{
+	struct object *obj = player->gear;
+
+	while (obj) {
+		struct object *next = obj->next;
+
+		if (!object_is_equipped(player->body, obj)) {
+			gear_excise_object(player, obj);
+			object_delete(cave, &obj);
+		}
+		obj = next;
+	}
+	player->upkeep->update |= (PU_INVEN | PU_BONUS);
+	update_stuff(player);
+}
+
+static int count_mithril(int *stacks)
+{
+	struct object *obj;
+	int n = 0;
+
+	*stacks = 0;
+	for (obj = player->gear; obj; obj = obj->next) {
+		if (obj->tval != TV_METAL) continue;
+		n += obj->number;
+		++*stacks;
+	}
+	return n;
+}
+
+/* Melting uses one item and makes as many pieces as it weighs, in stacks of
+ * at most 99 (cmd4.c:2627-2740) */
+static int test_melt(void *state) {
+	const struct {
+		int number, weight, carried, stacks;
+	} cases[] = {
+		{ 3, 40, 0, 1 },
+		{ 1, 40, 0, 1 },
+		{ 2, 40, 20, 1 },
+		{ 1, 40, 90, 2 },
+		{ 1, 99, 0, 1 },
+		{ 2, 150, 0, 2 },
+		{ 1, 250, 60, 4 },
+	};
+	bool (*old_hook)(const char *) = get_check_hook;
+	size_t i;
+
+	get_check_hook = always_yes;
+	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
+	for (i = 0; i < N_ELEMENTS(cases); i++) {
+		struct object *helm = make_obj(TV_HELM, "Mithril Helm");
+		int stacks, weight;
+
+		empty_pack();
+		require(helm);
+		helm->number = cases[i].number;
+		helm->weight = cases[i].weight;
+		if (cases[i].carried) {
+			struct object *metal = make_obj(TV_METAL, "Piece of Mithril");
+
+			metal->number = cases[i].carried;
+			inven_carry(player, metal, true, false);
+		}
+		inven_carry(player, helm, true, false);
+		update_stuff(player);
+		weight = player->upkeep->total_weight;
+		n_msgs = 0;
+		eq(melt_mithril_item(player, helm), true);
+		eq(count_mithril(&stacks), cases[i].carried + cases[i].weight);
+		eq(stacks, cases[i].stacks);
+		eq(player->upkeep->total_weight, weight);
+		require(prefix(msgs[0], cases[i].number == 1 ?
+			"You have no more Mithril Helms" : "You have "));
+		require(strstr(msgs[0], "Mithril Helm"));
+		require(strstr(msgs[n_msgs - 1], "of Mithril"));
+		if (cases[i].number > 1) {
+			require(object_is_carried(player, helm));
+			eq(helm->number, cases[i].number - 1);
+		}
+	}
+	empty_pack();
+	event_remove_handler(EVENT_MESSAGE, msg_handler, NULL);
+	get_check_hook = old_hook;
+	ok;
+}
+
 struct test tests[] = {
+	{ "melt", test_melt },
 	{ "base_items", test_base_items },
 	{ "special_keeps_numbers", test_special_keeps_numbers },
 	{ "applicable", test_applicable },
