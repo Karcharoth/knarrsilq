@@ -1289,7 +1289,8 @@ int square_pit_difficulty(struct chunk *c, struct loc grid) {
 
 /**
  * Return the name for the terrain in a grid.  Accounts for the fact that
- * some terrain mimics another terrain.
+ * some terrain mimics another terrain, and that the player knows the terrain
+ * of the player's own grid even when it is not marked.
  *
  * \param c Is the chunk to use.  Usually it is the player's version of the
  * chunk.
@@ -1300,7 +1301,8 @@ int square_pit_difficulty(struct chunk *c, struct loc grid) {
 void square_apparent_name(struct chunk *c, struct loc grid, char *name,
 						  int size)
 {
-	int actual = square_isknown(c, grid) ? square(c, grid)->feat : 0;
+	int actual = (square_isknown(c, grid) || square_isplayer(c, grid)) ?
+		square(c, grid)->feat : 0;
 	const struct feature *fp = f_info[actual].mimic ?
 		f_info[actual].mimic : &f_info[actual];
 	char forge_string[40];
@@ -1334,7 +1336,8 @@ void square_apparent_name(struct chunk *c, struct loc grid, char *name,
  * The prefix is usually an indefinite article.  It may be an empty string.
  */
 const char *square_apparent_look_prefix(struct chunk *c, struct loc grid) {
-	int actual = square_isknown(c, grid) ? square(c, grid)->feat : 0;
+	int actual = (square_isknown(c, grid) || square_isplayer(c, grid)) ?
+		square(c, grid)->feat : 0;
 	const struct feature *fp = f_info[actual].mimic ?
 		f_info[actual].mimic : &f_info[actual];
 	return (fp->look_prefix) ? fp->look_prefix :
@@ -1351,7 +1354,8 @@ const char *square_apparent_look_prefix(struct chunk *c, struct loc grid) {
  * \param grid Is the grid to use.
  */
 const char *square_apparent_look_in_preposition(struct chunk *c, struct loc grid) {
-	int actual = square_isknown(cave, grid) ? square(cave, grid)->feat : 0;
+	int actual = (square_isknown(cave, grid) ||
+		square_isplayer(cave, grid)) ? square(cave, grid)->feat : 0;
 	const struct feature *fp = f_info[actual].mimic ?
 		f_info[actual].mimic : &f_info[actual];
 	return (fp->look_in_preposition) ? fp->look_in_preposition : "on ";

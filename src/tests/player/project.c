@@ -366,6 +366,26 @@ static int test_morgoth_death(void *state) {
 	ok;
 }
 
+/* The player's own square is described even when it is not marked
+ * (xtra2.c:3798-3804, cmd1.c:5130-5144) */
+static int test_own_square_name(void *state) {
+	struct loc away = loc_sum(start, loc(3, 0));
+	char name[50];
+
+	square_set_feat(cave, start, FEAT_LESS);
+	square_unmark(cave, start);
+	square_apparent_name(cave, start, name, sizeof(name));
+	require(streq(name, "up staircase"));
+	require(streq(square_apparent_look_prefix(cave, start), "an "));
+	require(prefix(square_apparent_look_in_preposition(cave, start), "in"));
+	square_set_feat(cave, start, FEAT_FLOOR);
+
+	square_unmark(cave, away);
+	square_apparent_name(cave, away, name, sizeof(name));
+	require(streq(name, "unknown square"));
+	ok;
+}
+
 const char *suite_name = "player/project";
 struct test tests[] = {
 	{ "opposition", test_opposition },
@@ -380,5 +400,6 @@ struct test tests[] = {
 	{ "several_screams", test_several_screams },
 	{ "chasm_fall", test_chasm_fall },
 	{ "morgoth_death", test_morgoth_death },
+	{ "own_square_name", test_own_square_name },
 	{ NULL, NULL }
 };
