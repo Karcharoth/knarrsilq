@@ -921,6 +921,9 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 				/* deal with knock back ability if it triggered */
 				if (do_knock_back) {
                     knocked = knock_back(p->grid, grid);
+
+					/* It may have fallen into a chasm, and be gone */
+					if (!mon->race) break;
  				}
 
 				/* Morgoth drops his iron crown if he is hit for 10 or more
@@ -981,6 +984,9 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 				msg("%s ripostes!", r_name);
 				make_attack_normal(mon, p);
 				monster_riposte = true;
+
+				/* The player's own riposte may have removed it */
+				if (!mon->race) break;
 			}
 		}
 

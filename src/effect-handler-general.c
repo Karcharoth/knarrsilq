@@ -2265,14 +2265,21 @@ bool effect_handler_FORCE_BLAST(effect_handler_context_t *context)
 					monster_stat(mon, STAT_CON) * 2,
 					source_monster(mon->midx)) > 0) {
 				bool pushed = false;
+				bool seen = monster_is_visible(mon);
 
-				for (k = 3; k > j; --k) {
+				for (k = 3; k > j && mon->race; --k) {
 					if (knock_back(player->grid, mon->grid)) {
 						pushed = true;
 					}
 				}
 
-				if (monster_is_visible(mon)) {
+				/* Nothing more happens to one which fell into a chasm */
+				if (!mon->race) {
+					if (seen) context->ident = true;
+					continue;
+				}
+
+				if (seen) {
 					if (pushed) {
 						msg("%s is blown backwards by the force.", m_name);
 					} else {

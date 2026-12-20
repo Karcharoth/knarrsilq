@@ -731,6 +731,13 @@ void project_m(struct source origin, int r, struct loc grid, int dd, int ds,
 	if (monster_handler != NULL)
 		monster_handler(&context);
 
+	/* It may have been pushed into a chasm, and be gone */
+	if (!mon->race) {
+		*did_hit = true;
+		*was_obvious = context.obvious;
+		return;
+	}
+
 	/* Silent projections describe no effects */
 	if (flg & PROJECT_SILENT)
 		context.hurt_msg = MON_MSG_NONE;

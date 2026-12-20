@@ -13,12 +13,20 @@
 #include "mon-msg.h"
 #include "mon-predicate.h"
 #include "mon-util.h"
+#include "obj-gear.h"
+#include "obj-make.h"
+#include "obj-pile.h"
+#include "obj-tval.h"
+#include "obj-util.h"
+#include "player-abilities.h"
+#include "player-attack.h"
 #include "player-birth.h"
 #include "player-calcs.h"
 #include "player-timed.h"
 #include "player-util.h"
 #include "project.h"
 #include "source.h"
+#include "target.h"
 #include "trap.h"
 
 static struct loc start;
@@ -342,6 +350,84 @@ static int test_chasm_fall(void *state) {
 	ok;
 }
 
+/* Pushing a monster into a chasm is the end of it, whatever pushed it: a blow
+ * with Knock Back (cmd1.c:4412-4416), a horn of force (use-obj.c:692-760) or
+ * a projection of force */
+static int test_chasm_push(void *state) {
+	struct loc near = loc_sum(start, loc(1, 0));
+	struct object *weapon = object_new();
+	struct ability *knock = lookup_ability(SKILL_MELEE, "Knock Back");
+	int weapon_slot = slot_by_name(player, "weapon");
+	int how, hp, i;
+
+	object_prep(weapon, lookup_kind(TV_SWORD,
+		lookup_sval(TV_SWORD, "Longsword")), 0, MINIMISE);
+	weapon->number = 1;
+	weapon->weight = 500;
+	player->body.slots[weapon_slot].obj = weapon;
+	add_ability(&player->abilities, knock);
+	locate_ability(player->abilities, knock)->active = true;
+	for (i = 2; i <= 3; i++) {
+		int y;
+
+		for (y = -1; y <= 1; y++) {
+			square_set_feat(cave, loc_sum(start, loc(i, y)), FEAT_CHASM);
+		}
+	}
+	square_set_feat(cave, near, FEAT_FLOOR);
+
+	for (how = 0; how < 3; how++) {
+		for (hp = 1; hp <= 5000; hp += 4999) {
+			/* A fatal blow does not push */
+			if (how == 0 && hp == 1) continue;
+			for (i = 0; i < 200; i++) {
+				struct monster *mon = square_monster(cave, near);
+				bool ident = false;
+
+				if (!mon) mon = victim("Orc soldier", 1, 0, hp, true);
+				mon->hp = hp;
+				mon->maxhp = 100;
+				n_msgs = 0;
+				player->chp = player->mhp;
+				player->state.skill_use[SKILL_MELEE] = 60;
+				player->state.stat_use[STAT_STR] = 20;
+				if (how == 0) {
+					py_attack_real(player, near, ATT_MAIN);
+				} else if (how == 1) {
+					target_set_location(near);
+					effect_simple(EF_FORCE_BLAST, source_player(), "60", 0,
+						0, 0, &ident);
+				} else {
+					project(source_player(), 0, near, 0, 0, 60,
+						PROJ_FORCE, PROJECT_KILL | PROJECT_JUMP, 0, 0, NULL);
+				}
+				show_monster_messages();
+				if (!square_monster(cave, near)) break;
+			}
+			require(i < 200);
+			eq(count_msgs(" into the abyss!"), 1);
+			require(strstr(msgs[n_msgs - 1], " into the abyss!"));
+			require(loc_eq(player->grid, start));
+			eq(cave_monster_count(cave), 0);
+		}
+	}
+
+	for (i = 2; i <= 3; i++) {
+		int y;
+
+		for (y = -1; y <= 1; y++) {
+			square_set_feat(cave, loc_sum(start, loc(i, y)), FEAT_FLOOR);
+		}
+	}
+	remove_ability(&player->abilities, knock);
+	player->body.slots[weapon_slot].obj = NULL;
+	object_free(weapon);
+	target_set_location(loc(0, 0));
+	player->upkeep->update |= PU_BONUS;
+	update_stuff(player);
+	ok;
+}
+
 /* The death line of Morgoth comes before the lines about his defeat
  * (xtra2.c:2488-2542, 2290-2310) */
 static int test_morgoth_death(void *state) {
@@ -399,6 +485,7 @@ struct test tests[] = {
 	{ "monster_kill_message", test_monster_kill_message },
 	{ "several_screams", test_several_screams },
 	{ "chasm_fall", test_chasm_fall },
+	{ "chasm_push", test_chasm_push },
 	{ "morgoth_death", test_morgoth_death },
 	{ "own_square_name", test_own_square_name },
 	{ NULL, NULL }
