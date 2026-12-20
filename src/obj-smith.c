@@ -534,42 +534,32 @@ bool melt_mithril_item(struct player *p, struct object *obj)
 {
 	struct object_kind *mithril_kind = lookup_kind(TV_METAL,
 		lookup_sval(TV_METAL, "Piece of Mithril"));
-	/*
-	 * Weights in [1, max_stack] need zero slots, weights in
-	 * [max_stack + 1, 2 * max_stack] need one slot, ...
-	 */
-	int slots_needed = (obj->weight - 1) / mithril_kind->base->max_stack;
-	int empty_slots = MAX(z_info->pack_size - pack_slots_used(p), 0);
+	int max_stack = mithril_kind->base->max_stack;
+	int slots_used = pack_slots_used(p);
+	int empty_slots = MAX(z_info->pack_size - slots_used, 0);
+	bool worn = object_is_equipped(p->body, obj);
 
-	/* Equipment needs an extra slot */
-	if (object_is_equipped(p->body, obj)) slots_needed++;
+	/* Mithril needs a slot for each full stack, and equipment an extra slot */
+	int slots_needed = obj->weight / max_stack + (worn ? 1 : 0);
 
 	/*
-	 * The melted item generates zero or more stacks of max_stack pieces
-	 * and one stack with between one piece and max_stack pieces.  If
-	 * there is already mithril in the pack, that last stack may combine
-	 * with it.  Then, one less slot is needed.
+	 * Fewer slots will do if all the mithril fits in the pack: stacks of
+	 * mithril which are not full take some of it, and the last of a pack item
+	 * frees its slot.  Nothing can be added to a stack in the overflow slot.
 	 */
-	if (slots_needed > 0) {
-		int remainder = obj->weight % mithril_kind->base->max_stack;
+	if (slots_used <= z_info->pack_size) {
+		struct object *gear_obj;
+		int pieces = obj->weight;
+		int slots_filled;
 
-		if (remainder) {
-			struct object *gear_obj;
-
-			for (gear_obj = p->gear; gear_obj;
-					gear_obj = gear_obj->next) {
-				if (gear_obj->tval == mithril_kind->tval
-						&& gear_obj->sval
-						== mithril_kind->sval
-						&& gear_obj->number + remainder
-						<= mithril_kind->base->max_stack
-						&& !object_is_equipped(p->body,
-						gear_obj)) {
-					--slots_needed;
-					break;
-				}
+		for (gear_obj = p->gear; gear_obj; gear_obj = gear_obj->next) {
+			if (gear_obj->kind == mithril_kind) {
+				pieces -= max_stack - gear_obj->number;
 			}
 		}
+		slots_filled = (MAX(pieces, 0) + max_stack - 1) / max_stack;
+		if (!worn && obj->number == 1) slots_filled--;
+		slots_needed = MIN(slots_needed, slots_filled);
 	}
 
 	if (empty_slots < slots_needed) {

@@ -446,7 +446,168 @@ static int test_melt(void *state) {
 	ok;
 }
 
+/* Leave the given number of pack slots free, filling the others with swords
+ * which do not stack */
+static void fill_pack(int free_slots)
+{
+	int i = 0;
+
+	while (pack_slots_used(player) < z_info->pack_size - free_slots) {
+		struct object *obj = make_obj(TV_SWORD, "Dagger");
+
+		obj->att = 10 + i++;
+		inven_carry(player, obj, true, false);
+	}
+}
+
+/* Give the player mithril armour, worn or in the pack */
+static struct object *give_mithril_item(const char *name, int number,
+		int weight, bool worn)
+{
+	struct object *obj = make_obj(TV_HELM, name);
+
+	obj->number = number;
+	obj->weight = weight;
+	inven_carry(player, obj, true, false);
+	if (worn) inven_wield(obj, slot_by_name(player, "head"));
+	return obj;
+}
+
+static void give_mithril(int number)
+{
+	struct object *metal = make_obj(TV_METAL, "Piece of Mithril");
+
+	metal->number = number;
+	inven_carry(player, metal, true, false);
+}
+
+static void take_off_helm(void)
+{
+	struct object *obj = equipped_item_by_slot_name(player, "head");
+
+	if (!obj) return;
+	gear_excise_object(player, obj);
+	object_delete(cave, &obj);
+}
+
+/* When a melt is refused for lack of room (cmd4.c:2646-2676), except that it
+ * is not when all the mithril fits; missing is 0 if it goes on */
+static int test_melt_room(void *state) {
+	const struct {
+		int number, weight;
+		bool worn;
+		int free_slots, carried, missing;
+	} cases[] = {
+		/* One of several frees no slot, but may overfill the pack */
+		{ 3, 40, false, 0, 0, 0 },
+		{ 3, 40, false, 0, 20, 0 },
+		{ 2, 150, false, 0, 0, 1 },
+		{ 2, 150, false, 0, 40, 1 },
+		{ 2, 150, false, 1, 0, 0 },
+		/* The last one does */
+		{ 1, 40, false, 0, 0, 0 },
+		{ 1, 150, false, 0, 0, 1 },
+		{ 1, 150, false, 0, 40, 0 },
+		{ 1, 150, false, 1, 0, 0 },
+		/* A worn one needs room */
+		{ 1, 40, true, 0, 0, 1 },
+		{ 1, 40, true, 0, 20, 0 },
+		{ 1, 40, true, 0, 90, 1 },
+		{ 1, 150, true, 0, 0, 2 },
+		{ 1, 150, true, 1, 0, 1 },
+		{ 1, 150, true, 1, 48, 0 },
+		{ 1, 150, true, 1, 49, 1 },
+		{ 1, 150, true, 2, 0, 0 },
+	};
+	bool (*old_hook)(const char *) = get_check_hook;
+	size_t i;
+
+	get_check_hook = always_yes;
+	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
+	for (i = 0; i < N_ELEMENTS(cases); i++) {
+		struct object *helm;
+		int stacks, pieces;
+
+		empty_pack();
+		take_off_helm();
+		if (cases[i].carried) give_mithril(cases[i].carried);
+		helm = give_mithril_item("Mithril Helm", cases[i].number,
+			cases[i].weight, cases[i].worn);
+		fill_pack(cases[i].free_slots);
+		eq(pack_slots_used(player), z_info->pack_size - cases[i].free_slots);
+		n_msgs = 0;
+		eq(melt_mithril_item(player, helm), cases[i].missing == 0);
+		pieces = count_mithril(&stacks);
+		if (cases[i].missing) {
+			eq(pieces, cases[i].carried);
+			eq(helm->number, cases[i].number);
+			eq(object_is_equipped(player->body, helm), cases[i].worn);
+			eq(n_msgs, 2);
+			require(streq(msgs[0],
+				"You do not have enough room in your pack."));
+			require(streq(msgs[1], cases[i].missing == 1 ?
+				"You must free up another slot." :
+				"You must free up 2 more slots."));
+		} else {
+			eq(pieces, cases[i].carried + cases[i].weight);
+		}
+	}
+	empty_pack();
+	take_off_helm();
+	event_remove_handler(EVENT_MESSAGE, msg_handler, NULL);
+	get_check_hook = old_hook;
+	ok;
+}
+
+/* Melting again before the pack has overflowed (cmd4.c:2627-2740) */
+static int test_melt_overfull(void *state) {
+	bool (*old_hook)(const char *) = get_check_hook;
+	struct object *helm, *other;
+	int stacks;
+
+	get_check_hook = always_yes;
+	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
+
+	/* One of several: the first lot falls out, the second is carried */
+	empty_pack();
+	helm = give_mithril_item("Mithril Helm", 3, 35, false);
+	fill_pack(0);
+	eq(melt_mithril_item(player, helm), true);
+	eq(pack_slots_used(player), z_info->pack_size + 1);
+	eq(melt_mithril_item(player, helm), true);
+	eq(helm->number, 1);
+	eq(pack_slots_used(player), z_info->pack_size + 1);
+	eq(count_mithril(&stacks), 35);
+
+	/* The last one of a slot: both lots in the slot it frees */
+	eq(melt_mithril_item(player, helm), true);
+	eq(pack_slots_used(player), z_info->pack_size);
+	eq(count_mithril(&stacks), 70);
+	eq(stacks, 1);
+
+	/* A worn one is refused: the overflow slot gives no room */
+	empty_pack();
+	other = give_mithril_item("Mithril Helm", 1, 40, true);
+	helm = give_mithril_item("Mithril Helm", 3, 35, false);
+	fill_pack(0);
+	eq(melt_mithril_item(player, helm), true);
+	n_msgs = 0;
+	eq(melt_mithril_item(player, other), false);
+	require(object_is_equipped(player->body, other));
+	eq(count_mithril(&stacks), 35);
+	eq(n_msgs, 2);
+	require(streq(msgs[1], "You must free up another slot."));
+
+	empty_pack();
+	take_off_helm();
+	event_remove_handler(EVENT_MESSAGE, msg_handler, NULL);
+	get_check_hook = old_hook;
+	ok;
+}
+
 struct test tests[] = {
+	{ "melt_room", test_melt_room },
+	{ "melt_overfull", test_melt_overfull },
 	{ "melt", test_melt },
 	{ "base_items", test_base_items },
 	{ "special_keeps_numbers", test_special_keeps_numbers },
