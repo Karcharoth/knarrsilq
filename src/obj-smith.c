@@ -549,14 +549,19 @@ bool melt_mithril_item(struct player *p, struct object *obj)
 	 */
 	if (slots_used <= z_info->pack_size) {
 		struct object *gear_obj;
+		struct object *piece = object_new();
 		int pieces = obj->weight;
 		int slots_filled;
 
+		/* Only stacks the new mithril can join count, so not inscribed ones */
+		object_prep(piece, mithril_kind, 0, MINIMISE);
 		for (gear_obj = p->gear; gear_obj; gear_obj = gear_obj->next) {
-			if (gear_obj->kind == mithril_kind) {
+			if (object_is_equipped(p->body, gear_obj)) continue;
+			if (object_stackable(gear_obj, piece, OSTACK_PACK)) {
 				pieces -= max_stack - gear_obj->number;
 			}
 		}
+		object_delete(NULL, &piece);
 		slots_filled = (MAX(pieces, 0) + max_stack - 1) / max_stack;
 		if (!worn && obj->number == 1) slots_filled--;
 		slots_needed = MIN(slots_needed, slots_filled);

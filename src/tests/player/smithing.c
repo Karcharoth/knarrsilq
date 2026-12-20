@@ -552,6 +552,27 @@ static int test_melt_room(void *state) {
 			eq(pieces, cases[i].carried + cases[i].weight);
 		}
 	}
+	/* Inscribed mithril takes none of the new pieces, so gives no room */
+	{
+	struct object *helm;
+	int stacks;
+
+	empty_pack();
+	take_off_helm();
+	give_mithril(20);
+	for (helm = player->gear; helm; helm = helm->next) {
+		if (helm->tval == TV_METAL) helm->note = quark_add("keep");
+	}
+	helm = give_mithril_item("Mithril Helm", 1, 40, true);
+	fill_pack(0);
+	n_msgs = 0;
+	eq(melt_mithril_item(player, helm), false);
+	require(object_is_equipped(player->body, helm));
+	eq(count_mithril(&stacks), 20);
+	eq(n_msgs, 2);
+	require(streq(msgs[1], "You must free up another slot."));
+	}
+
 	empty_pack();
 	take_off_helm();
 	event_remove_handler(EVENT_MESSAGE, msg_handler, NULL);
