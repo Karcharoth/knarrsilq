@@ -1574,8 +1574,8 @@ static void create_smithing_item(struct object *obj, struct smithing_cost *cost)
 	object_know(created);
 
 	/* Create description */
-	object_desc(o_name, sizeof(o_name), created, ODESC_COMBAT | ODESC_EXTRA,
-				player);
+	object_desc(o_name, sizeof(o_name), created,
+		ODESC_PREFIX | ODESC_COMBAT | ODESC_EXTRA, player);
 	
 	/* Record the object creation */
 	history_add(player, format("Made %s  %d.%d lb", o_name,
