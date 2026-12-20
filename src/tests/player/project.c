@@ -303,6 +303,45 @@ static int test_several_screams(void *state) {
 	ok;
 }
 
+/* A fall into a chasm prints one line if seen, and none if not; a fatal one
+ * gives experience (monster2.c:1826-1878) */
+static int test_chasm_fall(void *state) {
+	struct loc from = loc_sum(start, loc(1, 0));
+	struct loc to = loc_sum(start, loc(2, 0));
+	int seen, hp, morale;
+
+	/* Light the squares, so that only blindness hides the monster */
+	square_set_feat(cave, to, FEAT_CHASM);
+	sqinfo_on(square(cave, from)->info, SQUARE_GLOW);
+	sqinfo_on(square(cave, to)->info, SQUARE_GLOW);
+	player->upkeep->update |= PU_UPDATE_VIEW;
+	update_stuff(player);
+	for (seen = 0; seen < 2; seen++) {
+		/* Moving updates the monster's visibility */
+		player->timed[TMD_BLIND] = seen ? 0 : 50;
+		for (hp = 1; hp <= 200; hp += 199) {
+			for (morale = -201; morale <= -200; morale++) {
+				struct monster *mon = victim("Orc soldier", 1, 0, hp, seen);
+				int32_t exp = player->kill_exp;
+
+				mon->morale = morale;
+				n_msgs = 0;
+				monster_swap(from, to);
+				show_monster_messages();
+				require(!square_monster(cave, to));
+				eq(player->kill_exp > exp, hp == 1);
+				eq(n_msgs, seen);
+				if (!seen) continue;
+				require(streq(msgs[0], morale < -200 ?
+					"The Orc soldier leaps into the abyss!" :
+					"The Orc soldier topples into the abyss!"));
+			}
+		}
+	}
+	square_set_feat(cave, to, FEAT_FLOOR);
+	ok;
+}
+
 const char *suite_name = "player/project";
 struct test tests[] = {
 	{ "opposition", test_opposition },
@@ -315,5 +354,6 @@ struct test tests[] = {
 	{ "player_kill_message", test_player_kill_message },
 	{ "monster_kill_message", test_monster_kill_message },
 	{ "several_screams", test_several_screams },
+	{ "chasm_fall", test_chasm_fall },
 	{ NULL, NULL }
 };

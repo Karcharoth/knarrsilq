@@ -204,10 +204,14 @@ static void monster_fall_in_chasm(struct loc grid)
 
     if (square_ischasm(cave, grid) && !rf_has(race->flags, RF_FLYING)) {
 		/* Get the monster name */
-        monster_desc(m_name, sizeof(m_name), mon, MDESC_DEFAULT);
+        monster_desc(m_name, sizeof(m_name), mon,
+			MDESC_DEFAULT | MDESC_CAPITAL);
 
         /* Message for visible monsters */
         if (monster_is_visible(mon)) {
+			/* Show anything the monster did before the fall */
+			show_monster_messages();
+
             /* Dump a message */
             if (mon->morale < -200) {
 				msg("%s leaps into the abyss!", m_name);
@@ -241,8 +245,9 @@ static void monster_fall_in_chasm(struct loc grid)
         
         /* Kill monsters which cannot survive the damage */
         if (mon->hp <= dam) {
-            /* Kill the monster, gain experience etc */
-            monster_death(mon, player, true, NULL, false);
+            /* Kill the monster, gain experience etc; the fall has been
+			 * described already */
+            monster_death(mon, player, true, "", false);
 
             /* Delete the monster */
             delete_monster(cave, grid);
