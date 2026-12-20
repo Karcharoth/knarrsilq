@@ -605,9 +605,104 @@ static int test_melt_overfull(void *state) {
 	ok;
 }
 
+static struct object *work;
+static int work_cost;
+
+static struct object *finished_work(struct smithing_cost *cost)
+{
+	memset(cost, 0, sizeof(*cost));
+	cost->mithril = work_cost;
+	return work;
+}
+
+/* Finish a mattock which costs some mithril */
+static void finish_smithing(int mithril)
+{
+	struct object *(*old_hook)(struct smithing_cost *) = smith_object_hook;
+
+	work = make_obj(TV_DIGGING, "Mattock");
+	work_cost = mithril;
+	smith_object_hook = finished_work;
+	player->upkeep->smithing = true;
+	cmd_set_repeat(1);
+	do_cmd_smith_aux(false);
+	cmd_cancel_repeat();
+	smith_object_hook = old_hook;
+	object_delete(cave, &work);
+}
+
+static bool has_mattock(void)
+{
+	struct object *obj;
+
+	for (obj = player->gear; obj; obj = obj->next) {
+		if (obj->tval == TV_DIGGING) return true;
+	}
+	return false;
+}
+
+/* Mithril is paid from the last pack slot backwards, before the new item
+ * needs a slot (cmd4.c:2780-2810, 6246) */
+static int test_pay_mithril(void *state) {
+	const struct {
+		int first, second, cost, left;
+		bool slot_emptied;
+	} cases[] = {
+		{ 99, 40, 50, 89, true },
+		{ 99, 50, 120, 29, true },
+		{ 60, 0, 50, 10, false },
+		{ 60, 0, 60, 0, true },
+		{ 40, 99, 50, 89, false },
+	};
+	size_t i;
+	int full;
+
+	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
+	for (full = 0; full < 2; full++) {
+		for (i = 0; i < N_ELEMENTS(cases); i++) {
+			struct object *first, *second = NULL;
+			int stacks, slots;
+
+			empty_pack();
+			/* The stacks are made apart, as they would combine */
+			first = make_obj(TV_METAL, "Piece of Mithril");
+			first->number = cases[i].first;
+			if (full) fill_pack(cases[i].second ? 2 : 1);
+			inven_carry(player, first, false, false);
+			if (cases[i].second) {
+				second = make_obj(TV_METAL, "Piece of Mithril");
+				second->number = cases[i].second;
+				inven_carry(player, second, false, false);
+			}
+			slots = pack_slots_used(player);
+			if (full) eq(slots, z_info->pack_size);
+
+			n_msgs = 0;
+			finish_smithing(cases[i].cost);
+			require(n_msgs > 1);
+			require(strstr(msgs[1], "of Mithril"));
+			eq(count_mithril(&stacks), cases[i].left);
+			if (second && !cases[i].slot_emptied && !full) {
+				/* Dropping the item would combine the two stacks */
+				eq(stacks, 2);
+				eq(first->number, cases[i].first);
+				eq(second->number, cases[i].second - cases[i].cost);
+			} else {
+				eq(stacks, cases[i].left ? 1 : 0);
+			}
+			/* It has a slot if one was free or has been emptied */
+			eq(has_mattock(), !full || cases[i].slot_emptied);
+		}
+	}
+	empty_pack();
+	event_remove_handler(EVENT_MESSAGE, msg_handler, NULL);
+	ok;
+}
+
 struct test tests[] = {
 	{ "melt_room", test_melt_room },
 	{ "melt_overfull", test_melt_overfull },
+	{ "pay_mithril", test_pay_mithril },
 	{ "melt", test_melt },
 	{ "base_items", test_base_items },
 	{ "special_keeps_numbers", test_special_keeps_numbers },

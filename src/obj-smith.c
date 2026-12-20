@@ -648,24 +648,23 @@ int mithril_carried(struct player *p)
 
 static void use_mithril(struct player *p, int cost)
 {
-	struct object *obj = p->gear;
 	struct object_kind *kind = lookup_kind(TV_METAL,
 		lookup_sval(TV_METAL, "Piece of Mithril"));
 	int to_go = cost;
-	
-	while (obj && to_go) {
-		if (obj->kind == kind) {
+	int i;
+
+	/* Start from the overflow slot; emptying a slot moves only later ones */
+	for (i = z_info->pack_size; i >= 0 && to_go; i--) {
+		struct object *obj = p->upkeep->inven[i];
+
+		if (obj && obj->kind == kind) {
 			int amount = MIN(to_go, obj->number);
 			bool none_left = false;
-			struct object *src = obj, *used;
+			struct object *used = gear_object_for_use(p, obj, amount,
+				true, &none_left);
 
-			obj = obj->next;
-			used = gear_object_for_use(p, src, amount, true,
-				&none_left);
 			object_delete(cave, &used);
 			to_go -= amount;
-		} else {
-			obj = obj->next;
 		}
 	}
 }
