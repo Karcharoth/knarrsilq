@@ -46,14 +46,14 @@ const int16_t ddd[9] =
  * Allow quick "cycling" through the legal directions
  */
 const uint8_t cycle[] =
-{ 1, 2, 3, 6, 9, 8, 7, 4, 1, 2, 3, 6, 9, 8, 7, 4, 1 };
+{ 1, 2, 3, 6, 9, 8, 7, 4, 1, 2, 3, 6, 9, 8, 7, 4, 1, 2, 3, 6, 9, 8, 7, 4 };
 
 
 /**
  * Map each direction into the "middle" of the "cycle[]" array
  */
 const uint8_t chome[] =
-{ 0, 8, 9, 10, 7, 0, 11, 6, 5, 4 };
+{ 0, 8, 9, 10, 15, 0, 11, 14, 13, 12 };
 
 
 /**

@@ -237,11 +237,33 @@ static int test_unbundled_find_0(void *state) {
 	ok;
 }
 
+/* A whole circle either way from any direction stays inside cycle[], as
+ * Whirlwind Attack needs (cmd1.c:4548-4568, 5368-5374) */
+static int test_cycle_whole_circle(void *state) {
+	static const int order[8] = { 1, 2, 3, 6, 9, 8, 7, 4 };
+	int dir, i;
+
+	for (dir = 1; dir <= 9; dir++) {
+		int home;
+
+		if (dir == 5) continue;
+		for (home = 0; order[home] != dir; home++) ;
+		for (i = -7; i <= 7; i++) {
+			int c = chome[dir] + i;
+
+			require(c >= 0 && c < (int) N_ELEMENTS(cycle));
+			eq(cycle[c], order[(home + i + 8) % 8]);
+		}
+	}
+	ok;
+}
+
 const char *suite_name = "cave/find";
 struct test tests[] = {
 	{ "cave_find 0", test_cave_find_0 },
 	{ "cave_find_in_range 0", test_cave_find_in_range_0 },
 	{ "find_nearby_grid 0", test_find_nearby_grid_0 },
 	{ "unbundled find 0", test_unbundled_find_0 },
+	{ "cycle whole circle", test_cycle_whole_circle },
 	{ NULL, NULL }
 };
