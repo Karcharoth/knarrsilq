@@ -1089,6 +1089,11 @@ static void artefact_menu(const char *name, int row)
 	smith_obj->artifact = smith_art;
 	smith_art->name = smith_art_name;
 
+	/* All self-made artefacts ignore the base elements */
+	for (i = ELEM_BASE_MIN; i < ELEM_HIGH_MIN; i++) {
+		smith_obj->el_info[i].flags |= EL_INFO_IGNORE;
+	}
+
 	/* There is only one of an artefact (needed for arrows) */
 	smith_obj->number = 1;
 
