@@ -2265,6 +2265,7 @@ bool effect_handler_FORCE_BLAST(effect_handler_context_t *context)
 					monster_stat(mon, STAT_CON) * 2,
 					source_monster(mon->midx)) > 0) {
 				bool pushed = false;
+				/* Needed only if it falls: its record is wiped then */
 				bool seen = monster_is_visible(mon);
 
 				for (k = 3; k > j && mon->race; --k) {
@@ -2279,7 +2280,8 @@ bool effect_handler_FORCE_BLAST(effect_handler_context_t *context)
 					continue;
 				}
 
-				if (seen) {
+				/* Survivors are judged where the pushes left them */
+				if (monster_is_visible(mon)) {
 					if (pushed) {
 						msg("%s is blown backwards by the force.", m_name);
 					} else {

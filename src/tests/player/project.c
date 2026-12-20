@@ -359,6 +359,7 @@ static int test_chasm_push(void *state) {
 	struct ability *knock = lookup_ability(SKILL_MELEE, "Knock Back");
 	int weapon_slot = slot_by_name(player, "weapon");
 	int how, hp, i;
+	bool ident = false;
 
 	object_prep(weapon, lookup_kind(TV_SWORD,
 		lookup_sval(TV_SWORD, "Longsword")), 0, MINIMISE);
@@ -382,7 +383,8 @@ static int test_chasm_push(void *state) {
 			if (how == 0 && hp == 1) continue;
 			for (i = 0; i < 200; i++) {
 				struct monster *mon = square_monster(cave, near);
-				bool ident = false;
+
+				ident = false;
 
 				if (!mon) mon = victim("Orc soldier", 1, 0, hp, true);
 				mon->hp = hp;
@@ -405,6 +407,8 @@ static int test_chasm_push(void *state) {
 				if (!square_monster(cave, near)) break;
 			}
 			require(i < 200);
+			/* A visible monster's fall identifies the horn (D-102) */
+			if (how == 1) require(ident);
 			eq(count_msgs(" into the abyss!"), 1);
 			require(strstr(msgs[n_msgs - 1], " into the abyss!"));
 			require(loc_eq(player->grid, start));
@@ -425,6 +429,47 @@ static int test_chasm_push(void *state) {
 	target_set_location(loc(0, 0));
 	player->upkeep->update |= PU_BONUS;
 	update_stuff(player);
+	ok;
+}
+
+/* The horn of force judges a monster that stays on its feet by whether it is
+ * seen after the pushes (use-obj.c:733-760): one seen before but not after
+ * gives no line and does not identify, and the reverse does both */
+static int test_horn_sight_after_push(void *state) {
+	struct loc near = loc_sum(start, loc(1, 0));
+	int before;
+
+	for (before = 0; before < 2; before++) {
+		int i;
+
+		/* Seen before, blind after; or unseen before, seen after */
+		player->timed[TMD_BLIND] = before ? 50 : 0;
+		sqinfo_on(square(cave, loc_sum(start, loc(2, 0)))->info, SQUARE_GLOW);
+		sqinfo_on(square(cave, loc_sum(start, loc(3, 0)))->info, SQUARE_GLOW);
+		player->upkeep->update |= PU_UPDATE_VIEW;
+		update_stuff(player);
+		for (i = 0; i < 200; i++) {
+			struct monster *mon = victim("Orc soldier", 1, 0, 5000, before);
+			bool ident = false;
+
+			n_msgs = 0;
+			target_set_location(near);
+			effect_simple(EF_FORCE_BLAST, source_player(), "60", 0, 0, 0,
+				&ident);
+			show_monster_messages();
+			if (!loc_eq(mon->grid, near)) {
+				eq(monster_is_visible(mon), !before);
+				eq(count_msgs(" is blown backwards by the force."), !before);
+				eq(ident, !before);
+				delete_monster(cave, mon->grid);
+				break;
+			}
+			delete_monster(cave, mon->grid);
+		}
+		require(i < 200);
+	}
+	player->timed[TMD_BLIND] = 0;
+	target_set_location(loc(0, 0));
 	ok;
 }
 
@@ -486,6 +531,7 @@ struct test tests[] = {
 	{ "several_screams", test_several_screams },
 	{ "chasm_fall", test_chasm_fall },
 	{ "chasm_push", test_chasm_push },
+	{ "horn_sight_after_push", test_horn_sight_after_push },
 	{ "morgoth_death", test_morgoth_death },
 	{ "own_square_name", test_own_square_name },
 	{ NULL, NULL }
