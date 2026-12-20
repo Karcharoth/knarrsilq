@@ -129,6 +129,7 @@ graphics:+:U
 priority:17
 flags:DOOR_ANY | DOOR_CLOSED | INTERESTING | NO_SCENT
 confused-msg:bangs into a door
+look-in-preposition:in
 desc:Doors may be locked; getting through them may not be easy.  Your
 desc: disarming skill makes all the difference to your ability to handle locks,
 desc: but you can also take a pickaxe to them, or blast them open
@@ -142,7 +143,6 @@ name:open door
 graphics:':U
 priority:15
 flags:LOS | PROJECT | PASSABLE | DOOR_ANY | INTERESTING | CLOSABLE | EASY
-look-in-preposition:in
 desc:A door that is already open.  Player, monster, spell and missile can pass
 desc: through as long as it stays open.
 
@@ -153,7 +153,6 @@ name:broken door
 graphics:.:U
 priority:15
 flags:LOS | PROJECT | PASSABLE | DOOR_ANY | INTERESTING | EASY
-look-in-preposition:in
 desc:A door so broken that it cannot be shut.
 
 # 0x50 --> up stairs (perm)
@@ -164,6 +163,7 @@ graphics:<:W
 priority:25
 flags:LOS | PROJECT | PASSABLE | PERMANENT | INTERESTING | STAIR | UPSTAIR
 flags:EASY | TORCH
+look-in-preposition:in
 desc:A staircase up to a shallower part of the dungeon.
 
 # 0x51 --> down stairs (perm)
@@ -174,6 +174,7 @@ graphics:>:W
 priority:25
 flags:LOS | PROJECT | PASSABLE | PERMANENT | INTERESTING | STAIR | DOWNSTAIR
 flags:EASY | TORCH
+look-in-preposition:in
 desc:A staircase down to a deeper part of the dungeon.
 
 # 0x52 --> up shaft (perm)
@@ -184,6 +185,7 @@ graphics:<:D
 priority:25
 flags:LOS | PROJECT | PASSABLE | PERMANENT | INTERESTING | SHAFT | UPSTAIR
 flags:EASY | TORCH
+look-in-preposition:in
 desc:A shaft up to a shallower part of the dungeon.
 
 # 0x53 --> down shaft (perm)
@@ -194,6 +196,7 @@ graphics:>:D
 priority:25
 flags:LOS | PROJECT | PASSABLE | PERMANENT | INTERESTING | SHAFT | DOWNSTAIR
 flags:EASY | TORCH
+look-in-preposition:in
 desc:A shaft down to a deeper part of the dungeon.
 
 # 0x02 --> unused
@@ -237,6 +240,7 @@ confused-msg:bumps into some rocks
 dig-msg:You clear the rubble.
 fail-msg:You are unable to shift the rubble with your {name}.
 str-msg:You are not strong enough to shift the rubble.
+look-in-preposition:in
 desc:Ends LOS, stops missiles, bolts, and beams.  May dissolve or be tunnelled
 desc: to normal floor.
 
@@ -252,6 +256,7 @@ confused-msg:bashes into a wall
 dig-msg:You shatter the quartz.
 fail-msg:You are unable to break the quartz with your {name}.
 str-msg:You are not strong enough to break the quartz.
+look-in-preposition:in
 desc:A seam of hardish rock.  It can be removed by digging or magic, and passed
 desc: through by immaterial monsters.  It stops any spells, missiles or line of
 desc: sight.
@@ -268,6 +273,7 @@ confused-msg:bashes into a wall
 dig-msg:You break through the granite.
 fail-msg:You are unable to break the granite with your {name}.
 str-msg:You are not strong enough to break the granite.
+look-in-preposition:in
 desc:A seam of hard rock.  It can be removed by digging or magic, and passed
 desc: through by immaterial monsters.  It stops any spells, missiles or line of
 desc: sight.
