@@ -243,6 +243,14 @@ static bool stack_message(struct monster *mon, int msg_code, int flags)
 		mon->race;
 
 	for (i = 0; i < size_mon_msg; i++) {
+		/* Unseen deaths stack whatever the race, as the message names none */
+		if (msg_code == MON_MSG_MORIA_DEATH &&
+			mon_msg[i].msg_code == msg_code) {
+			mon_msg[i].count++;
+			store_monster(mon, msg_code);
+			return true;
+		}
+
 		/* We found the race and the message code */
 		if (mon_msg[i].race == race &&
 			mon_msg[i].real_race == mon->race &&

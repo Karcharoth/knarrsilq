@@ -469,8 +469,8 @@ static bool project_m_monster_attack(project_monster_handler_context_t *context,
 		/* Death message */
 		add_monster_message(mon, die_msg, false);
 
-		/* Generate treasure, etc */
-		monster_death(mon, player, false, NULL, false);
+		/* Generate treasure, etc; no further death message */
+		monster_death(mon, player, false, "", false);
 
 		mon_died = true;
 	} else {
@@ -521,7 +521,7 @@ static bool project_m_player_attack(project_monster_handler_context_t *context)
 	 * Note that mon_take_hit() below is passed a zero-length string, which
 	 * ensures it doesn't print any death message and allows correct ordering
 	 * of messages. */
-	if (dam > mon->hp) {
+	if (dam >= mon->hp) {
 		if (!seen) die_msg = MON_MSG_MORIA_DEATH;
 		add_monster_message(mon, die_msg, false);
 	}

@@ -5,10 +5,13 @@
 #include "test-utils.h"
 #include "cave.h"
 #include "effects.h"
+#include "game-event.h"
 #include "game-world.h"
 #include "generate.h"
 #include "init.h"
 #include "mon-make.h"
+#include "mon-msg.h"
+#include "mon-predicate.h"
 #include "mon-util.h"
 #include "player-birth.h"
 #include "player-calcs.h"
@@ -19,6 +22,19 @@
 #include "trap.h"
 
 static struct loc start;
+
+#define MAX_MSGS 16
+
+static char msgs[MAX_MSGS][256];
+static int n_msgs;
+
+static void msg_handler(game_event_type type, game_event_data *data,
+		void *user)
+{
+	if (data->message.msg && n_msgs < MAX_MSGS) {
+		my_strcpy(msgs[n_msgs++], data->message.msg, sizeof(msgs[0]));
+	}
+}
 
 int setup_tests(void **state) {
 	int i, x, y;
@@ -52,10 +68,12 @@ int setup_tests(void **state) {
 	monster_swap(player->grid, start);
 	player->upkeep->update |= PU_BONUS;
 	update_stuff(player);
+	event_add_handler(EVENT_MESSAGE, msg_handler, NULL);
 	return 0;
 }
 
 int teardown_tests(void *state) {
+	event_remove_handler(EVENT_MESSAGE, msg_handler, NULL);
 	wipe_mon_list(cave, player);
 	cleanup_angband();
 	return 0;
@@ -178,6 +196,113 @@ static int test_lock_door(void *state) {
 	ok;
 }
 
+/* Put a monster with the given hit points near the player */
+static struct monster *victim(const char *name, int dx, int dy, int hp,
+		bool visible)
+{
+	struct monster *mon = t_add_monster(cave, loc_sum(start, loc(dx, dy)),
+		name);
+
+	/* Show what is left from before */
+	show_monster_messages();
+
+	mon->hp = hp;
+	if (visible) {
+		mflag_on(mon->mflag, MFLAG_VISIBLE);
+	} else {
+		mflag_off(mon->mflag, MFLAG_VISIBLE);
+	}
+	return mon;
+}
+
+/* Project five points of damage at a square, from the player or a monster */
+static void hit_with_five(struct source origin, int dx, int dy)
+{
+	bool hit, obvious;
+
+	project_m(origin, 0, loc_sum(start, loc(dx, dy)), 5, 1, 0, PROJ_ARROW,
+		0, &hit, &obvious);
+}
+
+static int count_msgs(const char *text)
+{
+	int i, n = 0;
+
+	for (i = 0; i < n_msgs; i++) {
+		if (strstr(msgs[i], text)) n++;
+	}
+	return n;
+}
+
+/* A monster dies at no hit points left, and each death by a projection of
+ * the player prints one line (spells1.c:3049-3062, xtra2.c:2484-2506) */
+static int test_player_kill_message(void *state) {
+	int hp, seen;
+
+	for (seen = 0; seen < 2; seen++) {
+		for (hp = 4; hp <= 6; hp++) {
+			const char *line = seen ? " dies." :
+				"You hear a scream of agony!";
+
+			victim("Orc soldier", 2, 0, hp, seen);
+			n_msgs = 0;
+			hit_with_five(source_player(), 2, 0);
+			show_monster_messages();
+			eq(count_msgs(line), hp <= 5 ? 1 : 0);
+			eq(count_msgs("slain"), 0);
+			if (hp <= 5) eq(n_msgs, 1);
+			eq(square_monster(cave, loc_sum(start, loc(2, 0))) == NULL,
+				hp <= 5);
+			delete_monster(cave, loc_sum(start, loc(2, 0)));
+		}
+	}
+	ok;
+}
+
+/* So does each death by a projection of another monster
+ * (spells1.c:2988-3021) */
+static int test_monster_kill_message(void *state) {
+	struct monster *archer = victim("Orc archer", -2, 0, 20, true);
+	int hp, seen;
+
+	for (seen = 0; seen < 2; seen++) {
+		for (hp = 4; hp <= 5; hp++) {
+			victim("Orc soldier", 2, 0, hp, seen);
+			n_msgs = 0;
+			hit_with_five(source_monster(archer->midx), 2, 0);
+			show_monster_messages();
+			eq(n_msgs, 1);
+			eq(count_msgs(seen ? " dies." :
+				"You hear a scream of agony!"), 1);
+		}
+	}
+	delete_monster(cave, loc_sum(start, loc(-2, 0)));
+	ok;
+}
+
+/* Unseen deaths are counted together whatever the races
+ * (spells1.c:4384-4401); seen ones are not */
+static int test_several_screams(void *state) {
+	victim("Orc soldier", 2, 0, 1, false);
+	victim("Wolf", 2, 1, 1, false);
+	n_msgs = 0;
+	hit_with_five(source_player(), 2, 0);
+	hit_with_five(source_player(), 2, 1);
+	show_monster_messages();
+	eq(n_msgs, 1);
+	require(streq(msgs[0], "You hear several screams of agony!"));
+
+	victim("Orc soldier", 2, 0, 1, true);
+	victim("Wolf", 2, 1, 1, true);
+	n_msgs = 0;
+	hit_with_five(source_player(), 2, 0);
+	hit_with_five(source_player(), 2, 1);
+	show_monster_messages();
+	eq(n_msgs, 2);
+	eq(count_msgs(" dies."), 2);
+	ok;
+}
+
 const char *suite_name = "player/project";
 struct test tests[] = {
 	{ "opposition", test_opposition },
@@ -187,5 +312,8 @@ struct test tests[] = {
 	{ "monster_confusion", test_monster_confusion },
 	{ "blast_door", test_blast_door },
 	{ "lock_door", test_lock_door },
+	{ "player_kill_message", test_player_kill_message },
+	{ "monster_kill_message", test_monster_kill_message },
+	{ "several_screams", test_several_screams },
 	{ NULL, NULL }
 };
