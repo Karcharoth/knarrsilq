@@ -695,71 +695,6 @@ static void become_viewable(struct chunk *c, struct loc grid, struct player *p,
 }
 
 /**
- * Decide whether to include a square in the current view
- */
-static void update_view_one(struct chunk *c, struct loc grid, struct player *p)
-{
-	int x = grid.x;
-	int y = grid.y;
-	int xc = x, yc = y;
-
-	int d = distance(grid, p->grid);
-	bool close = d <= p->upkeep->cur_light;
-
-	/* Too far away */
-	if (d > z_info->max_sight) return;
-
-	/* Special case for wall lighting. If we are a wall and the square in
-	 * the direction of the player is in LOS, we are in LOS. This avoids
-	 * situations like:
-	 * #1#############
-	 * #............@#
-	 * ###############
-	 * where the wall cell marked '1' would not be lit because the LOS
-	 * algorithm runs into the adjacent wall cell.
-	 */
-	if (!square_allowslos(c, grid)) {
-		int dx = x - p->grid.x;
-		int dy = y - p->grid.y;
-		int ax = ABS(dx);
-		int ay = ABS(dy);
-		int sx = dx > 0 ? 1 : -1;
-		int sy = dy > 0 ? 1 : -1;
-
-		xc = (x < p->grid.x) ? (x + 1) : (x > p->grid.x) ? (x - 1) : x;
-		yc = (y < p->grid.y) ? (y + 1) : (y > p->grid.y) ? (y - 1) : y;
-
-		/* Check that the cell we're trying to steal LOS from isn't a
-		 * wall. If we don't do this, double-thickness walls will have
-		 * both sides visible.
-		 */
-		if (!square_allowslos(c, loc(xc, yc))) {
-			xc = x;
-			yc = y;
-		}
-
-		/* Check if we got here via the 'knight's move' rule and, if so,
-		 * don't steal LOS. */
-		if (ax == 2 && ay == 1) {
-			if (square_allowslos(c, loc(x - sx, y))
-				&& !square_allowslos(c, loc(x - sx, y - sy))) {
-				xc = x;
-				yc = y;
-			}
-		} else if (ax == 1 && ay == 2) {
-			if (square_allowslos(c, loc(x, y - sy))
-				&& !square_allowslos(c, loc(x - sx, y - sy))) {
-				xc = x;
-				yc = y;
-			}
-		}
-	}
-
-	if (los(c, p->grid, loc(xc, yc)))
-		become_viewable(c, grid, p, close);
-}
-
-/**
  * Update view for a single square
  */
 static void update_one(struct chunk *c, struct loc grid, struct player *p)
@@ -812,11 +747,7 @@ void update_view(struct chunk *c, struct player *p)
 	/*
 	 * A square we have LOS to gets marked as in the view, and perhaps seen
 	 */
-	for (grid.y = 0; grid.y < c->height; grid.y++) {
-		for (grid.x = 0; grid.x < c->width; grid.x++) {
-			update_view_one(c, grid, p);
-		}
-	}
+	update_view_scan(c, p, become_viewable);
 
 	/* Restrict the view of players in pits */
 	if (square_ispit(c, p->grid) && !p->upkeep->leaping) {

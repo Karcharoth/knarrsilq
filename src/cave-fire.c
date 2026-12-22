@@ -959,6 +959,82 @@ void update_fire(struct chunk *c, struct player *p)
 }
 
 /**
+ * Mark the grids in the player's view, by the same octant scan as
+ * update_fire(): a grid is in view if any unobstructed line from the centre
+ * of the player's grid passes through any part of it.  Walls (grids that do
+ * not allow line of sight) are marked but block the lines through them.
+ * Each newly viewable grid is passed to mark(), with close set if it is
+ * within the player's light radius.
+ *
+ * The vinfo table covers distance 20, which is the max-sight constant; the
+ * scan does not follow max-sight if that changes.
+ */
+void update_view_scan(struct chunk *c, struct player *p,
+		void (*mark)(struct chunk *c, struct loc grid, struct player *p,
+					 bool close))
+{
+	int o2;
+
+	/* Scan each octant */
+	for (o2 = 0; o2 < 8; o2++) {
+		struct vinfo_type *point;
+		struct vinfo_type *last = &vinfo[0];
+		int queue_head = 0;
+		int queue_tail = 0;
+		struct vinfo_type *queue[VINFO_MAX_GRIDS*2];
+		uint32_t bits0 = VINFO_BITS_0;
+		uint32_t bits1 = VINFO_BITS_1;
+		uint32_t bits2 = VINFO_BITS_2;
+		uint32_t bits3 = VINFO_BITS_3;
+
+		/* Initial grids */
+		queue[queue_tail++] = &vinfo[1];
+		queue[queue_tail++] = &vinfo[2];
+
+		/* Process queue */
+		while (queue_head < queue_tail) {
+			struct loc grid;
+
+			/* Dequeue next grid */
+			point = queue[queue_head++];
+
+			/* Check bits */
+			if (!((bits0 & (point->bits_0)) ||
+				  (bits1 & (point->bits_1)) ||
+				  (bits2 & (point->bits_2)) ||
+				  (bits3 & (point->bits_3)))) continue;
+
+			grid = grid_to_loc(loc_to_grid(p->grid) + point->grid[o2]);
+
+			/* Check bounds */
+			if (!square_in_bounds(c, grid)) continue;
+
+			/* Already viewable grids (the player's own) are left alone */
+			if (!square_isview(c, grid)) {
+				mark(c, grid, p, point->d <= p->upkeep->cur_light);
+			}
+
+			/* Handle wall or non-wall */
+			if (!square_allowslos(c, grid)) {
+				/* Clear bits */
+				bits0 &= ~(point->bits_0);
+				bits1 &= ~(point->bits_1);
+				bits2 &= ~(point->bits_2);
+				bits3 &= ~(point->bits_3);
+			} else {
+				/* Enqueue children */
+				if (last != point->next_0) {
+					queue[queue_tail++] = last = point->next_0;
+				}
+				if (last != point->next_1) {
+					queue[queue_tail++] = last = point->next_1;
+				}
+			}
+		}
+	}
+}
+
+/**
  * Determine the path taken by a projection.  -BEN-, -LM-
  *
  * The projection will always start one grid from the grid (y1,x1), and will

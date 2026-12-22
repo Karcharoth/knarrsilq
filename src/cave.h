@@ -237,6 +237,9 @@ extern uint16_t chunk_list_max;
 errr vinfo_init(void);
 void forget_fire(struct chunk *c);
 void update_fire(struct chunk *c, struct player *p);
+void update_view_scan(struct chunk *c, struct player *p,
+	void (*mark)(struct chunk *c, struct loc grid, struct player *p,
+		bool close));
 int project_path(struct chunk *c, struct loc *gp, int range, struct loc grid1,
 	struct loc *grid2, int flg);
 

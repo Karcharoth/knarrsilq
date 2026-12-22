@@ -331,6 +331,121 @@ static int test_object_floor(void *state) {
 	ok;
 }
 
+/*
+ * The view by the octant scan (Sil-Q cave.c update_view, step 2).  The map
+ * is a glowing room with two pillars, doors and corridors; the expected
+ * view for each player position is Sil-Q's, dumped from the running game
+ * (S = in view and seen, . = not in view).
+ */
+static const char *scan_map[] = {
+	"#####################",
+	"#...................#",
+	"#...................#",
+	"#.....#......#......+",
+	"#...................#",
+	"#...................#",
+	"#######+#####.#######",
+	"      #.#   #.#      ",
+	"      #.#   #.....+. ",
+	"      #.#   ###.###  ",
+	"      ###     #.#    ",
+	"              ###    ",
+	NULL
+};
+
+struct scan_case {
+	struct loc at;
+	const char *view[12];
+};
+
+static const struct scan_case scan_cases[] = {
+	{ { 1, 1 }, {
+	"SSSSSSSSSSSSSSSSSSSSS",
+	"SSSSSSSSSSSSSSSSSSSSS",
+	"SSSSSSSSSSSSSSSSSSSSS",
+	"SSSSSSSSSSSSSSSSSSSSS",
+	"SSSSSSSS..SSSSSSSS...",
+	"SSSSSSSSSS....SSSSSS.",
+	"SSSSSSSSSS........SS.",
+	".....................",
+	".....................",
+	".....................",
+	".....................",
+	"....................." } },
+	{ { 13, 4 }, {
+	"SSSSSSSSSS.......SSSS",
+	"SSSSSSSSSSS.....SSSSS",
+	"..SSSSSSSSSS...SSSSSS",
+	"SSSSSSSSSSSSSSSSSSSSS",
+	"SSSSSSSSSSSSSSSSSSSSS",
+	"SSSSSSSSSSSSSSSSSSSSS",
+	"SSSSSSSSSSSSSSSSSSSSS",
+	"............SSS......",
+	"............SSS......",
+	"............SSS......",
+	".....................",
+	"....................." } },
+	{ { 15, 8 }, {
+	".....................",
+	".....................",
+	".....................",
+	".....................",
+	".....................",
+	".....................",
+	".....................",
+	"............SSSSSSS..",
+	"............SSSSSSS..",
+	"............SSSSSSS..",
+	"..............SSS....",
+	"..............SSS...." } },
+};
+
+static int test_view_scan(void *state) {
+	struct loc origin = loc(5, 5);
+	struct loc grid;
+	size_t i;
+	int x, y;
+
+	/* Granite everywhere near, then the map, all glowing */
+	for (grid.y = 1; grid.y < 40 && grid.y < cave->height - 1; grid.y++) {
+		for (grid.x = 1; grid.x < 50 && grid.x < cave->width - 1; grid.x++) {
+			if (square_monster(cave, grid)) delete_monster(cave, grid);
+			square_set_feat(cave, grid, FEAT_GRANITE);
+			sqinfo_on(square(cave, grid)->info, SQUARE_GLOW);
+		}
+	}
+	for (y = 0; scan_map[y]; y++) {
+		for (x = 0; scan_map[y][x]; x++) {
+			int feat = scan_map[y][x] == '.' ? FEAT_FLOOR :
+				scan_map[y][x] == '+' ? FEAT_CLOSED : FEAT_GRANITE;
+			square_set_feat(cave, loc_sum(origin, loc(x, y)), feat);
+		}
+	}
+	player->upkeep->leaping = false;
+	player->upkeep->cur_light = 1;
+
+	for (i = 0; i < N_ELEMENTS(scan_cases); i++) {
+		square_set_mon(cave, player->grid, 0);
+		player_place(cave, player, loc_sum(origin, scan_cases[i].at));
+		update_view(cave, player);
+		for (y = 0; y < 12; y++) {
+			for (x = 0; x < 21; x++) {
+				bool want = scan_cases[i].view[y][x] == 'S';
+
+				grid = loc_sum(origin, loc(x, y));
+				if (square_isview(cave, grid) != want
+						|| square_isseen(cave, grid) != want) {
+					printf("case %d: map (%d,%d) view %d seen %d, want %d\n",
+						(int)i, x, y, square_isview(cave, grid),
+						square_isseen(cave, grid), want);
+					return 1;
+				}
+			}
+		}
+	}
+	ok;
+}
+
 struct test tests[] = {
 	{ "shadows", test_shadows },
 	{ "forget glow", test_forget_glow },
@@ -341,5 +456,6 @@ struct test tests[] = {
 	{ "song chasms", test_song_chasms },
 	{ "unlight trap", test_unlight_trap },
 	{ "object floor", test_object_floor },
+	{ "view scan", test_view_scan },
 	{ NULL, NULL }
 };
