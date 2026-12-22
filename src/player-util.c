@@ -277,18 +277,12 @@ void take_hit(struct player *p, int dam, const char *kb_str)
 }
 
 /**
- * Win or not, know inventory upon death, enter score, then end rage and
- * hallucination
+ * Win or not, enter score upon death, then end rage and hallucination;
+ * the inventory stays as the player knew it
  */
 void death_knowledge(struct player *p)
 {
-	struct object *obj;
 	time_t death_time = (time_t)0;
-
-	for (obj = p->gear; obj; obj = obj->next) {
-		object_know(obj);
-		object_flavor_aware(p, obj);
-	}
 
 	/* Recalculate bonuses */
 	p->upkeep->update |= (PU_BONUS);
@@ -564,7 +558,7 @@ void player_falling_damage(struct player *p, bool stun)
 	take_hit(p, dam, message);
 
 	if (stun) { 
-		(void)player_inc_timed(p, TMD_STUN, dam * 5, true, true, true);
+		(void)player_inc_timed_nocaster(p, TMD_STUN, dam * 5, true, true);
 	}
 
 	/* Reset staircasiness */
@@ -925,7 +919,8 @@ void player_blast_ceiling(struct player *p)
 								   100, PROJ_HURT, false);
 
 		take_hit(p, net_dam, "a collapsing ceiling");
-		(void)player_inc_timed(p, TMD_STUN, net_dam * 4, true, true, true);
+		(void)player_inc_timed_nocaster(p, TMD_STUN, net_dam * 4, true,
+			true);
 	} else {
 		msg("The blast hits the ceiling, but you did not blow hard enough to bring it down.");
 	}
