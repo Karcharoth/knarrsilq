@@ -220,7 +220,8 @@ static void possible_follow_through(struct player *p, struct loc grid,
 /**
  * Cruel blow ability
  */
-static void cruel_blow(int crit_bonus_dice, struct monster *mon)
+static void cruel_blow(int crit_bonus_dice, struct monster *mon,
+		const char *mon_name)
 {
 	char m_name[80];
 
@@ -231,7 +232,9 @@ static void cruel_blow(int crit_bonus_dice, struct monster *mon)
 		/* Monster must not resist */
 		if (rf_has(mon->race->flags, RF_RES_CRIT)) return;
 
-		monster_desc(m_name, sizeof(m_name), mon, MDESC_CAPITAL);
+		/* The name the monster had when the attack began */
+		my_strcpy(m_name, mon_name, sizeof(m_name));
+		my_strcap(m_name);
 		if (skill_check(source_player(), 30 - (60 / (crit_bonus_dice + 2)),
 						monster_skill(mon, SKILL_WILL),
 						source_monster(mon->midx)) > 0) {
@@ -942,7 +945,7 @@ void py_attack_real(struct player *p, struct loc grid, int attack_type)
 				}
 
 				if (net_dam) {
-					cruel_blow(crit_bonus_dice, mon);
+					cruel_blow(crit_bonus_dice, mon, m_name);
 				}
 			}
 		} else {
