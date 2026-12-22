@@ -113,3 +113,8 @@ Name         Sil-Q           This game
 ============ =============== ===============
 of Fingolfin Blue (shaded 1) Deep Light Blue
 ============ =============== ===============
+
+Multi-hued monsters
+-------------------
+
+Multi-hued serpents shimmer between two shades of their colour, as in Sil-Q. Amethyst serpents shimmer between Violet and, where Sil-Q uses Violet (shaded 1), Purple. White (adamant) serpents take any of the first fifteen colours; the tenth of these is Light Purple here and Violet in Sil-Q.
