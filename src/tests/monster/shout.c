@@ -66,7 +66,8 @@ struct shout {
 static bool check_shout(const struct shout *s, int number)
 {
 	bool visible = (s->code == MON_MSG_WARN_VIS) ||
-		(s->code == MON_MSG_WARN_VIS_SIL) || (s->code == MON_MSG_PURSUE_VIS);
+		(s->code == MON_MSG_WARN_VIS_SIL) || (s->code == MON_MSG_PURSUE_VIS) ||
+		!prefix(s->one, "You hear");
 	const char *text = (number == 1) ? s->one : s->several;
 	const char *shown;
 	size_t len = strlen(text);
@@ -194,9 +195,49 @@ static int test_pursuit(void *state) {
 	ok;
 }
 
+/* Other grouped messages read correctly for one monster and for several;
+ * the texts for one are Sil-Q's (melee2.c, use-obj.c) */
+static int test_grouped(void *state) {
+	const struct shout msgs[] = {
+		{ "Orc soldier", MON_MSG_PANIC, "panics.", "panic." },
+		{ "Orc soldier", MON_MSG_STAGGER_DOOR, "staggers into a door.",
+			"stagger into a door." },
+		{ "Orc soldier", MON_MSG_STAGGER_RUBBLE, "staggers into some rubble.",
+			"stagger into some rubble." },
+		{ "Orc soldier", MON_MSG_STAGGER_WALL, "bashes into a wall.",
+			"bash into a wall." },
+		{ "Orc soldier", MON_MSG_NOT_PUSHED,
+			"holds firm against the force of the blast.",
+			"hold firm against the force of the blast." },
+		{ "Orc soldier", MON_MSG_COMMAND, "falls under your spell!",
+			"fall under your spell!" },
+		{ "Orc soldier", MON_MSG_NOT_COMMAND,
+			"is no longer under your control.",
+			"are no longer under your control." },
+		{ "Orc soldier", MON_MSG_SHAPE_FAIL, "shimmers for a moment.",
+			"shimmer for a moment." },
+		{ "Orc soldier", MON_MSG_EXCHANGE, "exchanges places with you.",
+			"exchange places with you." },
+		{ "Orc soldier", MON_MSG_FLANK, "attacks you as it moves by.",
+			"attack you as they move by." },
+		{ "Orc soldier", MON_MSG_PASS_DOOR, "passes under the door.",
+			"pass under the door." },
+		{ "Orc soldier", MON_MSG_END_SONG, "ends his song.",
+			"end their songs." },
+	};
+	size_t i;
+
+	for (i = 0; i < N_ELEMENTS(msgs); i++) {
+		require(check_shout(&msgs[i], 1));
+		require(check_shout(&msgs[i], 3));
+	}
+	ok;
+}
+
 const char *suite_name = "monster/shout";
 struct test tests[] = {
 	{ "warnings", test_warnings },
 	{ "pursuit", test_pursuit },
+	{ "grouped", test_grouped },
 	{ NULL, NULL }
 };
