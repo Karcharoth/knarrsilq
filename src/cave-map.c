@@ -162,9 +162,13 @@ void map_info(struct loc grid, struct grid_data *g)
 		}
 	}
 
-	/* Objects */
+	/* Objects, shown only on open floor without a visible trap */
 	for (obj = square_object(cave, grid); obj; obj = obj->next) {
-		if (obj->marked && !g->first_kind &&
+		if (((int) g->f_idx != FEAT_FLOOR && (int) g->f_idx != FEAT_SUNLIGHT)
+				|| g->trap) {
+			/* Objects stay hidden */
+			break;
+		} else if (obj->marked && !g->first_kind &&
 				ignore_known_item_ok(player, obj)) {
 			/* Shown only if all the items are ignored */
 			g->ignored_only = true;
