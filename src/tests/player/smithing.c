@@ -788,9 +788,58 @@ static int test_art_colour(void *state) {
 	ok;
 }
 
+/* Smith one artefact and give it to the player */
+static struct object *smith_artefact(const char *name)
+{
+	struct object *(*old_hook)(struct smithing_cost *) = smith_object_hook;
+	static struct artifact art;
+	struct object *obj;
+
+	work = make_obj(TV_SWORD, "Dagger");
+	memset(&art, 0, sizeof(art));
+	add_artefact_details(&art, work);
+	art.name = (char *) name;
+	work->artifact = &art;
+	work_cost = 0;
+	smith_object_hook = finished_work;
+	player->upkeep->smithing = true;
+	cmd_set_repeat(1);
+	do_cmd_smith_aux(false);
+	cmd_cancel_repeat();
+	smith_object_hook = old_hook;
+	work->artifact = NULL;
+	object_delete(cave, &work);
+	for (obj = player->gear; obj; obj = obj->next) {
+		if (obj->artifact && streq(obj->artifact->name, name)) return obj;
+	}
+	return NULL;
+}
+
+/* Earlier self-made artefacts stay valid when another is made, though the
+ * artefact array moves */
+static int test_three_artefacts(void *state) {
+	const char *names[] = { "of Testing", "of Probing", "of Checking" };
+	struct object *made[3];
+	size_t i, j;
+
+	fresh();
+	empty_pack();
+	for (i = 0; i < N_ELEMENTS(names); i++) {
+		made[i] = smith_artefact(names[i]);
+		require(made[i]);
+		for (j = 0; j <= i; j++) {
+			ptreq(made[j]->artifact, &a_info[made[j]->artifact->aidx]);
+			require(streq(made[j]->artifact->name, names[j]));
+		}
+	}
+	empty_pack();
+	ok;
+}
+
 struct test tests[] = {
 	{ "melt_room", test_melt_room },
 	{ "art_colour", test_art_colour },
+	{ "three_artefacts", test_three_artefacts },
 	{ "melt_overfull", test_melt_overfull },
 	{ "pay_mithril", test_pay_mithril },
 	{ "melt", test_melt },
