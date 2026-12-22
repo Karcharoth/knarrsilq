@@ -1530,6 +1530,21 @@ void player_place(struct chunk *c, struct player *p, struct loc grid)
 	square_set_mon(c, grid, -1);
 }
 
+/**
+ * Set the smithing light at the start of a player turn from whether the
+ * player is smithing then (Sil-Q dungeon.c:1557 calc_torch, xtra1.c:1878);
+ * it keeps that value for the rest of the turn.
+ */
+void player_smith_light_update(struct player *p)
+{
+	bool lit = (p->upkeep->smithing != 0);
+
+	if (p->upkeep->smith_light != lit) {
+		p->upkeep->smith_light = lit;
+		p->upkeep->update |= (PU_TORCH);
+	}
+}
+
 /*
  * Something has happened to disturb the player.
  *

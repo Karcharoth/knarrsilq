@@ -226,6 +226,39 @@ static int test_smith_light(void *state) {
 	ok;
 }
 
+/* The smithing light follows the smithing state at the start of each player
+ * turn (Sil-Q dungeon.c:1557): an interruption between turns drops it at the
+ * next turn, one during the turn leaves it until then */
+static int test_smith_light_turns(void *state) {
+	int smithing = player->upkeep->smithing;
+	bool smith_light = player->upkeep->smith_light;
+
+	player->upkeep->smith_light = false;
+	player->upkeep->smithing = true;
+	player->upkeep->update = 0;
+	player_smith_light_update(player);
+	eq(player->upkeep->smith_light, true);
+	require(player->upkeep->update & PU_TORCH);
+	/* Interrupted during the turn: light kept until the next turn starts */
+	player->upkeep->smithing = false;
+	eq(player->upkeep->smith_light, true);
+	/* Resumed before the next turn: the light never dropped */
+	player->upkeep->smithing = true;
+	player->upkeep->update = 0;
+	player_smith_light_update(player);
+	eq(player->upkeep->smith_light, true);
+	eq(player->upkeep->update & PU_TORCH, 0);
+	/* Interrupted between turns: the next turn starts dark */
+	player->upkeep->smithing = false;
+	player_smith_light_update(player);
+	eq(player->upkeep->smith_light, false);
+	require(player->upkeep->update & PU_TORCH);
+	player->upkeep->smithing = smithing;
+	player->upkeep->smith_light = smith_light;
+	player->upkeep->update = 0;
+	ok;
+}
+
 /* A stat ability held and also granted by an item counts once per skill */
 static int test_stat_ability_stacking(void *state) {
 	struct player_state st;
@@ -447,6 +480,7 @@ struct test tests[] = {
 	{ "polearm bonus", test_polearm_bonus },
 	{ "light flags", test_light_flags },
 	{ "smith light", test_smith_light },
+	{ "smith light turns", test_smith_light_turns },
 	{ "stat ability stacking", test_stat_ability_stacking },
 	{ "frac reset", test_frac_reset },
 	{ "p_max", test_p_max },

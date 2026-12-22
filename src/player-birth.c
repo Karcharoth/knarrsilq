@@ -883,6 +883,10 @@ void do_cmd_choose_race(struct command *cmd)
 
 	/* Sil-Q birth.c:1213-1218 keeps history, age, height and weight
 	 * when the race is unchanged */
+	if (race != player->race) {
+		/* Sil-Q birth.c:1219-1222 also clears the bought stats */
+		reset_stats(stats, points_spent, points_inc, &points_left, true);
+	}
 	player_generate(player, race, NULL, race == player->race);
 
 	init_skills(true, true);
@@ -898,6 +902,10 @@ void do_cmd_choose_house(struct command *cmd)
 
 	/* Sil-Q birth.c:1357-1362 keeps history, age, height and weight
 	 * when the house is unchanged */
+	if (house != player->house) {
+		/* Sil-Q birth.c:1363-1366 also clears the bought stats */
+		reset_stats(stats, points_spent, points_inc, &points_left, true);
+	}
 	player_generate(player, NULL, house, house == player->house);
 
 	init_skills(true, true);

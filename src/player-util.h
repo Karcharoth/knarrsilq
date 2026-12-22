@@ -128,6 +128,7 @@ void player_resting_step_turn(struct player *p, bool first);
 void player_resting_complete_special(struct player *p);
 bool player_resists(const struct player *p, int element);
 void player_place(struct chunk *c, struct player *p, struct loc grid);
+void player_smith_light_update(struct player *p);
 void disturb(struct player *p, bool stop_stealth);
 void search(struct player *p);
 void perceive(struct player *p);

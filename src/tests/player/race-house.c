@@ -15,6 +15,7 @@
 #include "player.h"
 #include "player-abilities.h"
 #include "player-birth.h"
+#include "cmd-core.h"
 #include "z-rand.h"
 
 int setup_tests(void **state) {
@@ -272,6 +273,32 @@ static int test_fixed_exp_reset(void *state) {
 	ok;
 }
 
+/* Choosing a different race or house clears the bought stats; the same
+ * one keeps them (Sil-Q birth.c:1213-1222, 1357-1366) */
+static int test_choice_clears_stats(void *state) {
+	struct command cmd;
+	int i;
+
+	require(player_make_simple("Edain", "House of Beor", "Tester"));
+	for (i = 0; i < STAT_MAX; i++) player->stat_base[i] = 2;
+	memset(&cmd, 0, sizeof(cmd));
+	cmd_set_arg_choice(&cmd, "choice", player->race->ridx);
+	do_cmd_choose_race(&cmd);
+	eq(player->stat_base[0], 2);
+	memset(&cmd, 0, sizeof(cmd));
+	cmd_set_arg_choice(&cmd, "choice",
+		player_id2race(0) == player->race ? 1 : 0);
+	do_cmd_choose_race(&cmd);
+	for (i = 0; i < STAT_MAX; i++) eq(player->stat_base[i], 0);
+	for (i = 0; i < STAT_MAX; i++) player->stat_base[i] = 2;
+	memset(&cmd, 0, sizeof(cmd));
+	cmd_set_arg_choice(&cmd, "choice",
+		player_house_from_count(0) == player->house ? 1 : 0);
+	do_cmd_choose_house(&cmd);
+	for (i = 0; i < STAT_MAX; i++) eq(player->stat_base[i], 0);
+	ok;
+}
+
 const char *suite_name = "player/race-house";
 struct test tests[] = {
 	{ "race-data", test_race_data },
@@ -281,5 +308,6 @@ struct test tests[] = {
 	{ "random-name", test_random_name },
 	{ "fixed-exp", test_fixed_exp },
 	{ "fixed-exp-reset", test_fixed_exp_reset },
+	{ "choice-clears-stats", test_choice_clears_stats },
 	{ NULL, NULL }
 };
