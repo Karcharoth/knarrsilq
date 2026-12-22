@@ -309,12 +309,33 @@ static int test_prise(void *state) {
 	require(streq(msgs[0], "Looking into the hallowed light of the final Silmaril, you are filled with a strange dread."));
 	require(streq(msgs[1], "You free the final Silmaril. You have a very bad feeling about this."));
 	require(prefix(msgs[2], "You have "));
-	require(streq(msgs[3], "You hear a cry of vengeance echo through the iron hells."));
+	require(streq(msgs[3], "You hear a cry of vengeance echo through the Iron Hells."));
 	require(streq(msgs[4], "You feel your doom awaiting you."));
 	eq(player->morgoth_state, 2);
 	eq(silmarils_possessed(player), 3);
 	eq(note_count(note), 3);
 	eq(note_count("Found The Massive Iron Crown of Morgoth"), notes);
+	ok;
+}
+
+/* With Morgoth dead the last Silmaril brings no cry of vengeance (DEVIATIONS);
+ * waking and anger_morgoth(2) still happen, as cmd3.c:1185-1191 */
+static int test_prise_morgoth_dead(void *state) {
+	struct object *crown;
+
+	empty_room();
+	crown = drop_crown(1);
+	notnull(crown);
+	player->truce = false;
+	player->morgoth_slain = true;
+	player->morgoth_state = 1;
+	set_strength(true);
+	prise_silmaril(player);
+	player->morgoth_slain = false;
+	eq(crown->pval, 0);
+	eq(n_msg, 3);
+	require(prefix(msgs[2], "You have "));
+	eq(player->morgoth_state, 2);
 	ok;
 }
 
@@ -373,6 +394,7 @@ struct test tests[] = {
 	{ "light", test_light },
 	{ "silmarils possessed", test_possessed },
 	{ "prise", test_prise },
+	{ "prise morgoth dead", test_prise_morgoth_dead },
 	{ "shatter", test_shatter },
 	{ "cry", test_cry },
 	{ NULL, NULL }

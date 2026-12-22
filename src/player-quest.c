@@ -517,8 +517,11 @@ void prise_silmaril(struct player *p)
 
 	/* Check for taking of final Silmaril */
 	if (freed && !obj->pval) {
-		msg("You hear a cry of vengeance echo through the iron hells.");
-		msg("You feel your doom awaiting you.");
+		/* No cry of vengeance once Morgoth is dead (DEVIATIONS) */
+		if (!p->morgoth_slain) {
+			msg("You hear a cry of vengeance echo through the Iron Hells.");
+			msg("You feel your doom awaiting you.");
+		}
 		wake_all_monsters(p);
 		anger_morgoth(p, 2);
 	}
