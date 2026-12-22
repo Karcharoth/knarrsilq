@@ -34,6 +34,8 @@
 #include "obj-knowledge.h"
 #include "obj-make.h"
 #include "obj-pile.h"
+#include "cmd-core.h"
+#include "obj-smith.h"
 #include "obj-slays.h"
 #include "obj-tval.h"
 #include "obj-util.h"
@@ -1472,9 +1474,87 @@ static int rd_gear_aux(struct object **gear)
 }
 
 /**
+ * Read the item being smithed
+ */
+static int rd_smithing_work(void)
+{
+	uint8_t tmp8u;
+	int16_t tmp16s;
+	char buf[50];
+	struct object *obj;
+
+	wipe_smithing_work();
+	rd_byte(&tmp8u);
+	if (!tmp8u) {
+		player->smithing_leftover = 0;
+		return 0;
+	}
+
+	obj = rd_item();
+	if (!obj) {
+		note("Error reading smithing item");
+		return -1;
+	}
+	object_copy(&smith_work.obj, obj);
+	object_delete(NULL, &obj);
+
+	/* An artefact gets its other details from the item when the smithing
+	 * menu next sees it, as the level is not yet loaded */
+	rd_string(buf, sizeof(buf));
+	if (buf[0]) {
+		my_strcpy(smith_work.art_name, buf, sizeof(smith_work.art_name));
+		smith_work.art.name = smith_work.art_name;
+		smith_work.obj.artifact = &smith_work.art;
+	}
+
+	rd_byte(&tmp8u);
+	if (tmp8u) {
+		obj = rd_item();
+		if (!obj) {
+			note("Error reading smithing item");
+			return -1;
+		}
+		object_copy(&smith_work.plain, obj);
+		object_delete(NULL, &obj);
+	}
+	rd_s16b(&tmp16s);
+	smith_work.pval_plain = tmp16s;
+	rd_byte(&tmp8u);
+	smith_work.numbers_changed = tmp8u ? true : false;
+	smith_work.loaded = true;
+	return 0;
+}
+
+/**
  * Read the player gear - wrapper functions
  */
 int rd_gear(void)
+{
+	struct object *obj;
+
+	/* Get gear */
+	if (rd_gear_aux(&player->gear))
+		return -1;
+
+	/* Get the item being smithed */
+	if (rd_smithing_work())
+		return -1;
+
+	/* Add weight */
+	for (obj = player->gear; obj; obj = obj->next) {
+		player->upkeep->total_weight += (obj->number * obj->weight);
+	}
+
+	calc_inventory(player);
+
+	return 0;
+}
+
+/**
+ * Read the player gear from a savefile with no smithing item, so no
+ * smithing can be resumed
+ */
+int rd_gear_1(void)
 {
 	struct object *obj;
 
@@ -1488,6 +1568,9 @@ int rd_gear(void)
 	}
 
 	calc_inventory(player);
+
+	wipe_smithing_work();
+	player->smithing_leftover = 0;
 
 	return 0;
 }

@@ -27,6 +27,7 @@
 #include "player-history.h"
 #include "player-birth.h"
 #include "player-calcs.h"
+#include "player-util.h"
 
 static struct artifact dummy_art;
 static struct ego_item dummy_ego;
@@ -934,6 +935,157 @@ static int test_artefacts_reload(void *state) {
 	ok;
 }
 
+static struct object *resumed_work(struct smithing_cost *cost)
+{
+	memset(cost, 0, sizeof(*cost));
+	return &smith_work.obj;
+}
+
+/* Save, clear the game and load again */
+static bool reload(void)
+{
+	if (!savefile_save("TestSmithing")) return false;
+	play_again = true;
+	wipe_mon_list(cave, player);
+	cleanup_angband();
+	init_angband();
+	play_again = false;
+	if (!savefile_load("TestSmithing", false)) return false;
+	file_delete("TestSmithing");
+	return true;
+}
+
+/* An interrupted artefact is saved and loaded with its name, properties
+ * and remaining turns (Sil-Q save.c:1313-1314, load.c:1150-1159), and can
+ * then be finished */
+static int test_work_reload(void *state) {
+	struct object *(*old_hook)(struct smithing_cost *) = smith_object_hook;
+	struct object *obj = make_obj(TV_SWORD, "Dagger");
+	struct object *made = NULL;
+	uint16_t aidx;
+
+	require(obj);
+	wipe_smithing_work();
+	object_copy(&smith_work.obj, obj);
+	object_copy(&smith_work.plain, obj);
+	object_delete(cave, &obj);
+	smith_work.obj.att = 3;
+	my_strcpy(smith_work.art_name, "of Resuming",
+		sizeof(smith_work.art_name));
+	smith_work.art.name = smith_work.art_name;
+	smith_work.obj.artifact = &smith_work.art;
+	add_artefact_details(&smith_work.art, &smith_work.obj);
+	player->smithing_leftover = 7;
+
+	require(reload());
+	eq(player->smithing_leftover, 7);
+	require(smith_work.loaded);
+	require(smith_work.obj.kind);
+	ptreq(smith_work.obj.kind,
+		lookup_kind(TV_SWORD, lookup_sval(TV_SWORD, "Dagger")));
+	eq(smith_work.obj.att, 3);
+	ptreq(smith_work.obj.artifact, &smith_work.art);
+	require(streq(smith_work.art.name, "of Resuming"));
+
+	/* The smithing menu completes the artefact from the item */
+	add_artefact_details(&smith_work.art, &smith_work.obj);
+	eq(smith_work.art.att, 3);
+	require(smith_work.plain.kind);
+	eq(smith_work.plain.att, smith_work.plain.kind->att);
+
+	/* Resuming takes the turns left and makes the artefact */
+	aidx = z_info->a_max;
+	eq(smith_work.art.aidx, aidx);
+	smith_object_hook = resumed_work;
+	player->upkeep->smithing = false;
+	do_cmd_smith_aux(false);
+	eq(cmd_get_nrepeats(), 7);
+	cmd_set_repeat(1);
+	do_cmd_smith_aux(false);
+	cmd_cancel_repeat();
+	smith_object_hook = old_hook;
+	for (obj = player->gear; obj; obj = obj->next) {
+		if (obj->artifact && streq(obj->artifact->name, "of Resuming")) {
+			made = obj;
+		}
+	}
+	require(made);
+	eq(made->att, 3);
+	eq(z_info->a_max, aidx + 1);
+	eq(player->smithing_leftover, 0);
+	ok;
+}
+
+/* A ring keeps its special bonus through a reload */
+static int test_work_reload_pval(void *state) {
+	struct object *obj = make_obj(TV_RING, "Strength");
+
+	require(obj);
+	wipe_smithing_work();
+	obj->pval = 2;
+	obj->modifiers[OBJ_MOD_STR] = 2;
+	object_copy(&smith_work.obj, obj);
+	object_delete(cave, &obj);
+	player->smithing_leftover = 4;
+	require(reload());
+	eq(player->smithing_leftover, 4);
+	eq(smith_work.obj.pval, 2);
+	eq(smith_work.obj.modifiers[OBJ_MOD_STR], 2);
+	null(smith_work.obj.artifact);
+	ok;
+}
+
+/* Finished or abandoned work is not saved */
+static int test_work_none(void *state) {
+	struct object *obj = make_obj(TV_SWORD, "Dagger");
+
+	require(obj);
+	wipe_smithing_work();
+	object_copy(&smith_work.obj, obj);
+	object_delete(cave, &obj);
+	player->smithing_leftover = 0;
+	require(reload());
+	eq(player->smithing_leftover, 0);
+	null(smith_work.obj.kind);
+	require(!smith_work.loaded);
+	ok;
+}
+
+/* Interrupted with one turn left, the work is resumed and the item made */
+static int test_interrupt_last_turn(void *state) {
+	struct object *(*old_hook)(struct smithing_cost *) = smith_object_hook;
+	bool made = false;
+	struct object *obj;
+
+	fresh();
+	empty_pack();
+	work = make_obj(TV_DIGGING, "Mattock");
+	work_cost = 0;
+	smith_object_hook = finished_work;
+	player->upkeep->smithing = true;
+	player->smithing_leftover = 1;
+	cmd_set_repeat(1);
+	disturb(player, false);
+	require(!player->upkeep->smithing);
+	eq(player->smithing_leftover, 1);
+	require(!has_mattock());
+
+	/* Resume: one more turn makes it */
+	do_cmd_smith_aux(false);
+	require(player->upkeep->smithing);
+	eq(cmd_get_nrepeats(), 1);
+	do_cmd_smith_aux(false);
+	cmd_cancel_repeat();
+	smith_object_hook = old_hook;
+	object_delete(cave, &work);
+	for (obj = player->gear; obj; obj = obj->next) {
+		if (obj->tval == TV_DIGGING) made = true;
+	}
+	require(made);
+	eq(player->smithing_leftover, 0);
+	ok;
+}
+
 struct test tests[] = {
 	{ "melt_room", test_melt_room },
 	{ "art_colour", test_art_colour },
@@ -951,5 +1103,9 @@ struct test tests[] = {
 	{ "difficulty", test_difficulty },
 	{ "expertise", test_expertise },
 	{ "artefacts_reload", test_artefacts_reload },
+	{ "interrupt_last_turn", test_interrupt_last_turn },
+	{ "work_reload", test_work_reload },
+	{ "work_reload_pval", test_work_reload_pval },
+	{ "work_none", test_work_none },
 	{ NULL, NULL }
 };

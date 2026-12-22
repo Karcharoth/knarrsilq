@@ -48,8 +48,7 @@
 /**
  * The smithed object
  */
-static struct object smith_obj_body;
-static struct object *smith_obj = &smith_obj_body;
+static struct object *smith_obj = &smith_work.obj;
 
 /**
  * Backup of the smithed object.
@@ -65,16 +64,12 @@ static struct object *smith_obj_backup = &smith_obj_body_backup;
  * The smithed object as it was before any special enchantment, kept so that
  * an enchantment starts from the base item with its changed numbers.
  */
-static struct object smith_obj_body_plain;
-static struct object *smith_obj_plain = &smith_obj_body_plain;
-static int pval_plain = 0;
+static struct object *smith_obj_plain = &smith_work.plain;
 
 /**
  * The smithed artifact
  */
-static struct artifact smith_art_body;
-static struct artifact *smith_art = &smith_art_body;
-static char smith_art_name[50];
+static struct artifact *smith_art = &smith_work.art;
 
 /**
  * Current smithing cost
@@ -93,7 +88,6 @@ static struct menu *smithing_menu;
 static bool no_forge;
 static bool exhausted;
 static bool create_smithed_item;
-static bool numbers_changed;
 
 /**
  * Locations of the menus, etc. on the screen
@@ -149,7 +143,7 @@ static void save_plain_object(void)
 {
 	object_wipe(smith_obj_plain);
 	object_copy(smith_obj_plain, smith_obj);
-	pval_plain = pval;
+	smith_work.pval_plain = pval;
 }
 
 /**
@@ -167,13 +161,8 @@ static void clear_kind_prop_chosen(void)
 static void wipe_smithing_objects(void)
 {
 	clear_kind_prop_chosen();
-	object_wipe(smith_obj);
 	object_wipe(smith_obj_backup);
-	object_wipe(smith_obj_plain);
-	mem_free(smith_art->slays);
-	mem_free(smith_art->brands);
-	release_ability_list(smith_art->abilities);
-	memset(smith_art, 0, sizeof(*smith_art));
+	wipe_smithing_work();
 }
 
 static void reset_smithing_objects(struct object_kind *kind)
@@ -199,7 +188,7 @@ static void make_special(struct object *obj, struct ego_item *ego)
 {
 	object_wipe(obj);
 	object_copy(obj, smith_obj_plain);
-	obj->pval = pval_plain;
+	obj->pval = smith_work.pval_plain;
 	create_special(obj, ego);
 }
 
@@ -544,6 +533,10 @@ static bool tval_action(struct menu *m, const ui_event *event, int oid)
 		smith_obj->kind = smithing_svals[menu.cursor];
 		pval = pval_valid(smith_obj) ? pval_default(smith_obj) : 0;
 		selected = true;
+	} else {
+		/* Leave no item from the browsing */
+		wipe_smithing_objects();
+		pval = 0;
 	}
 	menu_refresh(smithing_menu, false);
 
@@ -577,7 +570,7 @@ static void tval_menu(const char *name, int row)
 	menu.browse_hook = smith_obj_browser;
 	menu_setpriv(&menu, MAX_SMITHING_TVALS, (void *)smithing_tvals);
 	region_erase(&big);
-	numbers_changed = false;
+	smith_work.numbers_changed = false;
 	menu_layout(&menu, &area);
 
 	/* Select an entry */
@@ -670,12 +663,23 @@ static void special_menu(const char *name, int row)
 	int count;
 	region area = { COL_SMT2, ROW_SMT1, COL_SMT4 - COL_SMT2, MAX_SMITHING_TVALS };
 	ui_event evt;
+	struct object old_obj;
+	int old_pval = pval;
 
 	/* This is not a resumption of smithing an item */
 	player->smithing_leftover = 0;
 
-	/* Remove any artefact info */
-	if (smith_obj->artifact) reset_smithing_objects(kind);
+	/* Keep the item as it is, to restore it if nothing is chosen */
+	object_copy(&old_obj, smith_obj);
+
+	/* An artefact is enchanted from its plain base item */
+	if (smith_obj->artifact) {
+		object_wipe(smith_obj_plain);
+		create_base_object(kind, smith_obj_plain);
+		object_know(smith_obj_plain);
+		smith_work.pval_plain = pval_valid(smith_obj_plain) ?
+			pval_default(smith_obj_plain) : 0;
+	}
 
 	/* Set up the menu */
 	menu_init(&menu, MN_SKIN_SCROLL, &menu_f);
@@ -685,6 +689,7 @@ static void special_menu(const char *name, int row)
 	if (!count) {
 		mem_free(affordable_specials);
 		mem_free(smithing_specials);
+		object_wipe(&old_obj);
 		return;
 	}
 	menu.selections = lower_case;
@@ -698,12 +703,22 @@ static void special_menu(const char *name, int row)
 	/* Set the new value appropriately */
 	if (evt.type == EVT_SELECT) {
 		smith_obj->ego = smithing_specials[menu.cursor];
+
+		/* The item is no longer an artefact */
+		if (old_obj.artifact) {
+			clear_kind_prop_chosen();
+			mem_free(smith_art->slays);
+			mem_free(smith_art->brands);
+			release_ability_list(smith_art->abilities);
+			memset(smith_art, 0, sizeof(*smith_art));
+		}
 	} else {
-		/* Go back to the base item */
+		/* Go back to the item as it was */
 		object_wipe(smith_obj);
-		object_copy(smith_obj, smith_obj_plain);
-		pval = pval_plain;
+		object_copy(smith_obj, &old_obj);
+		pval = old_pval;
 	}
+	object_wipe(&old_obj);
 
 	menu_refresh(&menu, false);
 	mem_free(affordable_specials);
@@ -780,7 +795,7 @@ static int get_smith_art_abilities(int skill)
 static void rename_artefact(void)
 {
 	char tmp[20];
-	char old_name[sizeof(smith_art_name)];
+	char old_name[sizeof(smith_work.art_name)];
 	char o_desc[30];
 	bool name_selected = false;
 
@@ -789,8 +804,8 @@ static void rename_artefact(void)
 
 	/* Use old name as a default, and keep it in case of cancellation */
 	my_strcpy(tmp, smith_art->name, sizeof(tmp));
-	my_strcpy(old_name, smith_art_name, sizeof(old_name));
-	my_strcpy(smith_art_name, "", sizeof(smith_art_name));
+	my_strcpy(old_name, smith_work.art_name, sizeof(old_name));
+	my_strcpy(smith_work.art_name, "", sizeof(smith_work.art_name));
 
 	/* Determine object name */
 	object_desc(o_desc, sizeof(o_desc), smith_obj, ODESC_BASE, player);
@@ -806,14 +821,16 @@ static void rename_artefact(void)
 			my_strcpy(smith_art->name, tmp, MAX_LEN_ART_NAME);
 			player->upkeep->redraw |= (PR_MISC);
 		} else {
-			my_strcpy(smith_art_name, old_name, sizeof(smith_art_name));
+			my_strcpy(smith_work.art_name, old_name,
+				sizeof(smith_work.art_name));
 			return;
 		}
 
 		if (tmp[0] != '\0')	{
 			name_selected = true;
 		} else {
-			my_strcpy(smith_art_name, old_name, sizeof(smith_art_name));
+			my_strcpy(smith_work.art_name, old_name,
+				sizeof(smith_work.art_name));
 		}
 	}
 }
@@ -1083,11 +1100,11 @@ static void artefact_menu(const char *name, int row)
 
 	/* A new artefact is named after its maker */
 	if (!smith_obj->artifact) {
-		strnfmt(smith_art_name, sizeof(smith_art_name), "of %s",
+		strnfmt(smith_work.art_name, sizeof(smith_work.art_name), "of %s",
 			player->full_name);
 	}
 	smith_obj->artifact = smith_art;
-	smith_art->name = smith_art_name;
+	smith_art->name = smith_work.art_name;
 
 	/* All self-made artefacts ignore the base elements */
 	for (i = ELEM_BASE_MIN; i < ELEM_HIGH_MIN; i++) {
@@ -1353,7 +1370,7 @@ static void numbers_menu(const char *name, int row)
 	player->smithing_leftover = 0;
 
 	/* Enchantment is fixed once the numbers of a special item are seen */
-	if (smith_obj->ego) numbers_changed = true;
+	if (smith_obj->ego) smith_work.numbers_changed = true;
 
 	/* Set validity status */
 	numbers_set_validity();
@@ -1471,7 +1488,7 @@ static void smithing_menu_browser(int oid, void *data, const region *loc)
 	}
 
 	/* Notes */
-	if ((oid == 1) && numbers_changed) {
+	if ((oid == 1) && smith_work.numbers_changed) {
 		Term_gotoxy(COL_SMT2, ROW_SMT1 + 3);
 		text_out_c(COLOUR_L_DARK, "%s", extra[0]);
 		Term_gotoxy(COL_SMT2, ROW_SMT1 + 4);
@@ -1507,7 +1524,8 @@ static void check_smithing_menu_row_colors(void)
 			}
 		}
 		if (i == 1) {
-			if (!smith_obj->kind || smith_obj->artifact || numbers_changed ||
+			if (!smith_obj->kind || smith_obj->artifact ||
+				smith_work.numbers_changed ||
 				tval_is_jewelry(smith_obj) || tval_is_horn(smith_obj) ||
 				strstr(smith_obj->kind->name, "Shovel") ||
 				(tval_is_ammo(smith_obj) && (smith_obj->att > 0))) {
@@ -1575,7 +1593,15 @@ struct object *textui_smith_object(struct smithing_cost *cost)
 
 	/* Keep an interrupted item so it can be resumed; otherwise wipe the
 	 * smithing item and artefact */
-	if (player->smithing_leftover > 0) {
+	if ((player->smithing_leftover > 0) && smith_work.loaded) {
+		/* The item read from a savefile has its special bonus included */
+		pval = pval_valid(smith_obj) ? smith_obj->pval : 0;
+		object_wipe(smith_obj_backup);
+		object_copy(smith_obj_backup, smith_obj);
+		pval_included = false;
+		if (smith_obj->artifact) add_artefact_details(smith_art, smith_obj);
+		smith_work.loaded = false;
+	} else if (player->smithing_leftover > 0) {
 		exclude_pval(smith_obj);
 	} else {
 		wipe_smithing_objects();

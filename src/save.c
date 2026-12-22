@@ -28,6 +28,8 @@
 #include "obj-desc.h"
 #include "obj-knowledge.h"
 #include "obj-pile.h"
+#include "cmd-core.h"
+#include "obj-smith.h"
 #include "obj-gear.h"
 #include "obj-ignore.h"
 #include "obj-tval.h"
@@ -782,9 +784,40 @@ static void wr_gear_aux(struct object *gear)
 }
 
 
+/**
+ * Write the item being smithed, so that interrupted work can be resumed
+ */
+static void wr_smithing_work(void)
+{
+	struct object obj;
+
+	if ((player->smithing_leftover <= 0) || !smith_work.obj.kind) {
+		wr_byte(0);
+		return;
+	}
+	wr_byte(1);
+
+	/* The artefact is not yet in the artifact list, so is saved by name */
+	obj = smith_work.obj;
+	obj.artifact = NULL;
+	wr_item(&obj);
+	wr_string(smith_work.obj.artifact ? smith_work.art_name : "");
+
+	/* What the menus need to change the item */
+	if (smith_work.plain.kind) {
+		wr_byte(1);
+		wr_item(&smith_work.plain);
+	} else {
+		wr_byte(0);
+	}
+	wr_s16b(smith_work.pval_plain);
+	wr_byte(smith_work.numbers_changed ? 1 : 0);
+}
+
 void wr_gear(void)
 {
 	wr_gear_aux(player->gear);
+	wr_smithing_work();
 }
 
 

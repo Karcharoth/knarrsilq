@@ -114,7 +114,7 @@ static const struct {
 	{ "misc", wr_misc, 2 },
 	{ "smithed arts", wr_randarts, 1 },
 	{ "artifacts", wr_artifacts, 1 },
-	{ "gear", wr_gear, 1 },
+	{ "gear", wr_gear, 2 },
 	{ "dungeon", wr_dungeon, 1 },
 	{ "objects", wr_objects, 1 },
 	{ "monsters", wr_monsters, 2 },
@@ -148,7 +148,8 @@ static const struct blockinfo loaders[] = {
 	{ "misc", rd_misc_1, 1 },
 	{ "smithed arts", rd_randarts, 1 },
 	{ "artifacts", rd_artifacts, 1 },
-	{ "gear", rd_gear, 1 },	
+	{ "gear", rd_gear, 2 },
+	{ "gear", rd_gear_1, 1 },	/* no smithing item */
 	{ "dungeon", rd_dungeon, 1 },
 	{ "objects", rd_objects, 1 },	
 	{ "monsters", rd_monsters, 2 },

@@ -105,6 +105,23 @@ struct smithing_tval_desc {
  */
 extern const struct smithing_tval_desc smithing_tvals[MAX_SMITHING_TVALS];
 
+/**
+ * The item being smithed, kept with the game so that interrupted work can
+ * be saved and resumed
+ */
+struct smithing_work {
+	struct object obj;		/* The item, its special bonus included */
+	struct object plain;	/* The base item before any special enchantment */
+	int pval_plain;			/* The special bonus of the base item */
+	struct artifact art;	/* The artefact being made, if any */
+	char art_name[50];		/* The artefact's name */
+	bool numbers_changed;	/* The numbers of a special item were changed */
+	bool loaded;			/* Read from a savefile, not yet seen by the menus */
+};
+
+extern struct smithing_work smith_work;
+
+
 int att_valid(struct object *obj);
 int att_max(struct object *obj);
 int att_min(struct object *obj);
@@ -142,6 +159,7 @@ bool object_has_property(struct obj_property *prop, struct object *obj,
 void add_object_property(struct obj_property *prop, struct object *obj,
 						   bool negative);
 void remove_object_property(struct obj_property *prop, struct object *obj);
+void wipe_smithing_work(void);
 void do_cmd_smith_aux(bool flush);
 void do_cmd_smith(struct command *cmd);
 

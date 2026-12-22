@@ -48,6 +48,25 @@ const struct smithing_tval_desc smithing_tvals[MAX_SMITHING_TVALS] =
 	#undef SMITH_TYPE
 };
 
+struct smithing_work smith_work;
+
+/**
+ * Clear the item being smithed and its artefact
+ */
+void wipe_smithing_work(void)
+{
+	object_wipe(&smith_work.obj);
+	object_wipe(&smith_work.plain);
+	mem_free(smith_work.art.slays);
+	mem_free(smith_work.art.brands);
+	release_ability_list(smith_work.art.abilities);
+	memset(&smith_work.art, 0, sizeof(smith_work.art));
+	smith_work.pval_plain = 0;
+	smith_work.art_name[0] = '\0';
+	smith_work.numbers_changed = false;
+	smith_work.loaded = false;
+}
+
 /**
  * ------------------------------------------------------------------------
  * Helper functions used mainly in the numbers menu
