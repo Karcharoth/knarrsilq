@@ -310,6 +310,51 @@ static int test_stair_destination(void *state) {
 	ok;
 }
 
+/* Count the messages since the given number that contain the text */
+static int count_msgs(uint16_t since, const char *text) {
+	int n = 0;
+	uint16_t age;
+
+	for (age = 0; age + since < messages_num(); age++) {
+		if (strstr(message_str(age), text)) n++;
+	}
+	return n;
+}
+
+/* Zone of Control strikes only when the player moves to a square beside the
+ * monster: monster2.c:2071-2076 */
+static int test_zone_of_control(void *state) {
+	struct monster *mon;
+	bool had_zone, had_opp;
+	uint16_t before;
+
+	start();
+	mon = add(loc(4, 5), "Orc soldier");
+	require(mon);
+	had_zone = rf_has(mon->race->flags, RF_ZONE);
+	had_opp = rf_has(mon->race->flags, RF_OPPORTUNIST);
+	rf_on(mon->race->flags, RF_ZONE);
+	rf_off(mon->race->flags, RF_OPPORTUNIST);
+	mon->alertness = ALERTNESS_ALERT;
+
+	/* Stepping away */
+	before = messages_num();
+	monster_opportunist_or_zone(player, loc(2, 5));
+	eq(count_msgs(before, "zone of control"), 0);
+
+	/* Stepping to a square still beside it */
+	player->chp = player->mhp;
+	before = messages_num();
+	monster_opportunist_or_zone(player, loc(3, 4));
+	eq(count_msgs(before, "zone of control"), 1);
+
+	player->chp = player->mhp;
+	if (!had_zone) rf_off(mon->race->flags, RF_ZONE);
+	if (had_opp) rf_on(mon->race->flags, RF_OPPORTUNIST);
+	finish();
+	ok;
+}
+
 const char *suite_name = "monster/move";
 struct test tests[] = {
 	{ "player grid", test_player_grid },
@@ -321,5 +366,6 @@ struct test tests[] = {
 	{ "challenge", test_challenge },
 	{ "warning", test_warning },
 	{ "stair destination", test_stair_destination },
+	{ "zone of control", test_zone_of_control },
 	{ NULL, NULL }
 };

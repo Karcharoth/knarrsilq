@@ -295,7 +295,7 @@ void monster_opportunist_or_zone(struct player *p, struct loc grid_to)
 				}
 
 				/* Zone of control */
-				if (zone && (distance(grid_to, p->grid) == 1)) {
+				if (zone && (distance(grid_to, grid) == 1)) {
 					monster_desc(m_name, sizeof(m_name), mon, MDESC_POSS);
 					msg("You move through %s zone of control.", m_name);
 					make_attack_normal(mon, p);
