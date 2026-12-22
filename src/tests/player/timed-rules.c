@@ -22,6 +22,7 @@
 #include "effect-handler.h"
 #include "obj-gear.h"
 #include "source.h"
+#include "trap.h"
 #include "z-rand.h"
 #include "z-virt.h"
 
@@ -553,7 +554,54 @@ static int test_cut_grades(void *state) {
 }
 
 const char *suite_name = "player/timed-rules";
+/* Saves with no caster are against difficulty 10 even while a monster acts:
+ * Sil-Q xtra2.c:18-26 saving_throw(NULL), used by traps (cmd1.c), falls
+ * (xtra2.c:1655), darkness (spells1.c:1309) and earthquakes (spells2.c:3167) */
+static int test_nocaster_save(void *state) {
+	struct monster *mon = NULL;
+	struct trap trap;
+	bool ident = false;
+	int i, caster = 0, none = 0, trapped = 0, stunned = 0;
+	int old_current = cave->mon_current;
+	struct loc grid;
+
+	clear_all_timed();
+	for (i = 1; i < 9 && !mon; i++) {
+		grid = loc_sum(player->grid, ddgrid_ddd[i % 8]);
+		if (square_isempty(cave, grid)) {
+			mon = t_add_monster(cave, grid, "Morgoth, Lord of Darkness");
+		}
+	}
+	require(mon);
+	memset(&trap, 0, sizeof(trap));
+	trap.kind = lookup_trap("confusion gas trap");
+	require(trap.kind);
+	cave->mon_current = mon->midx;
+	player->state.skill_use[SKILL_WILL] = 25;
+	for (i = 0; i < 200; i++) {
+		if (player_inc_check(player, TMD_CONFUSED, false)) caster++;
+		if (player_inc_check_nocaster(player, TMD_CONFUSED)) none++;
+		effect_simple(EF_TIMED_INC_CHECK, source_trap(&trap), "0",
+			TMD_SLOW, 0, 0, &ident);
+		if (ident) trapped++;
+		player->timed[TMD_STUN] = 0;
+		(void) player_inc_timed_nocaster(player, TMD_STUN, 10, false,
+			false);
+		if (player->timed[TMD_STUN]) stunned++;
+	}
+	cave->mon_current = old_current;
+	delete_monster(cave, mon->grid);
+	clear_all_timed();
+	recalc();
+	require(caster > 0);
+	eq(none, 0);
+	eq(trapped, 0);
+	eq(stunned, 0);
+	ok;
+}
+
 struct test tests[] = {
+	{ "nocaster_save", test_nocaster_save },
 	{ "food_bands", test_food_bands },
 	{ "cut_grades", test_cut_grades },
 	{ "digest", test_digest },

@@ -388,6 +388,51 @@ static int test_cry(void *state) {
 	ok;
 }
 
+/* The knocked-off crown goes through drop_near, one object to a square,
+ * and is not lost (Sil-Q cmd1.c:328-355, xtra2.c:1964, object2.c:3904) */
+static int test_crown_drop(void *state) {
+	const struct artifact *art = lookup_artifact_name("of Morgoth");
+	struct monster *morgoth;
+	struct object *crown = NULL;
+	struct loc grid;
+	int i, piles = 0;
+
+	empty_room();
+	mark_artifact_created(art, false);
+	morgoth = place("Morgoth, Lord of Darkness", 1, 0, 0);
+	require(morgoth);
+
+	/* Something on every square around him, the player's included */
+	for (i = 0; i < 8; i++) {
+		struct object *obj = object_new();
+		bool note;
+
+		grid = loc_sum(morgoth->grid, ddgrid_ddd[i]);
+		object_prep(obj, lookup_kind(TV_SWORD, lookup_sval(TV_SWORD,
+			"Dagger")), 0, MINIMISE);
+		obj->number = 1;
+		require(floor_carry(cave, grid, obj, &note));
+	}
+	grid = player->grid;
+	require(square_object(cave, grid));
+
+	drop_iron_crown(morgoth, "His crown falls.");
+	for (grid.y = 1; grid.y < cave->height - 1; grid.y++) {
+		for (grid.x = 1; grid.x < cave->width - 1; grid.x++) {
+			struct object *obj = square_object(cave, grid);
+			if (obj && obj->next) piles++;
+			for (; obj; obj = obj->next) {
+				if (obj->artifact == art) crown = obj;
+			}
+		}
+	}
+	notnull(crown);
+	eq(piles, 0);
+	require(is_artifact_created(art));
+	delete_monster(cave, morgoth->grid);
+	ok;
+}
+
 const char *suite_name = "player/crown";
 struct test tests[] = {
 	{ "texts", test_texts },
@@ -397,5 +442,6 @@ struct test tests[] = {
 	{ "prise morgoth dead", test_prise_morgoth_dead },
 	{ "shatter", test_shatter },
 	{ "cry", test_cry },
+	{ "crown drop", test_crown_drop },
 	{ NULL, NULL }
 };

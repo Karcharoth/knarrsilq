@@ -867,9 +867,57 @@ static int test_combine_inscribed(void *state) {
 	ok;
 }
 
+static struct object *loose_object(int tval, const char *name)
+{
+	struct object *obj = object_new();
+
+	object_prep(obj, lookup_kind(tval, lookup_sval(tval, name)), 0,
+		MINIMISE);
+	obj->number = 1;
+	return obj;
+}
+
+/* Skeletons never stack; rings, amulets and lights stack only when both
+ * are known (Sil-Q object2.c:1240-1247, 1271-1282) */
+static int test_stacking_rules(void *state) {
+	struct object *a = loose_object(TV_USELESS, "Human Skeleton");
+	struct object *b = loose_object(TV_USELESS, "Human Skeleton");
+	int tvals[] = { TV_RING, TV_AMULET };
+	const char *names[] = { "Free Action", "Constitution" };
+	size_t i;
+
+	object_know(a);
+	object_know(b);
+	require(!object_stackable(a, b, OSTACK_PACK));
+	require(!object_stackable(a, b, OSTACK_FLOOR));
+	object_delete(NULL, &a);
+	object_delete(NULL, &b);
+
+	for (i = 0; i < N_ELEMENTS(tvals); i++) {
+		bool aware;
+
+		a = loose_object(tvals[i], names[i]);
+		b = loose_object(tvals[i], names[i]);
+		aware = a->kind->aware;
+		a->kind->aware = false;
+		require(!object_is_known(a));
+		require(!object_stackable(a, b, OSTACK_PACK));
+		require(!object_stackable(a, b, OSTACK_FLOOR));
+		a->kind->aware = true;
+		object_know(a);
+		object_know(b);
+		require(object_stackable(a, b, OSTACK_PACK));
+		a->kind->aware = aware;
+		object_delete(NULL, &a);
+		object_delete(NULL, &b);
+	}
+	ok;
+}
+
 const char *suite_name = "player/pickup";
 struct test tests[] = {
 	{ "pickup all", test_pickup_all },
+	{ "stacking rules", test_stacking_rules },
 	{ "pickup nothing", test_pickup_nothing },
 	{ "autopickup", test_autopickup },
 	{ "rest first turn", test_rest_first_turn },
