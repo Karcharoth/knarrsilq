@@ -1252,8 +1252,12 @@ int rd_randarts(void)
 		note(format("Too many (%u) artifacts!", (unsigned)new_max));
 		return -1;
 	}
-	a_info = mem_realloc(a_info, new_max * sizeof(*a_info));
-	aup_info = mem_realloc(aup_info, new_max * sizeof(*aup_info));
+	/* The artifact array already has room for self-made artefacts */
+	if (new_max > z_info->a_file_max + z_info->self_arts_max) {
+		note(format("Too many (%u) self-made artifacts!",
+			(unsigned) count));
+		return -1;
+	}
 	if (!old_max) {
 		memset(&a_info[0], 0, sizeof(a_info[0]));
 		memset(&aup_info[0], 0, sizeof(aup_info[0]));

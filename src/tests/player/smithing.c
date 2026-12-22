@@ -12,6 +12,7 @@
 #include "init.h"
 #include "mon-make.h"
 #include "mon-util.h"
+#include "monster.h"
 #include "obj-gear.h"
 #include "obj-knowledge.h"
 #include "obj-make.h"
@@ -820,10 +821,44 @@ static struct object *smith_artefact(const char *name)
 static int test_three_artefacts(void *state) {
 	const char *names[] = { "of Testing", "of Probing", "of Checking" };
 	struct object *made[3];
+	const struct artifact *old_info = a_info;
+	const struct artifact *drop_art = NULL;
+	struct object *floor_obj, *held_obj;
+	struct monster *mon = NULL;
+	bool dummy;
+	int r, k;
 	size_t i, j;
 
 	fresh();
 	empty_pack();
+
+	/* A monster drop that names an artefact */
+	for (r = 0; r < z_info->r_max && !drop_art; r++) {
+		struct monster_drop *d;
+		for (d = r_info[r].drops; d; d = d->next) {
+			if (d->art) {
+				drop_art = d->art;
+				break;
+			}
+		}
+	}
+	require(drop_art);
+	require(drop_art == &a_info[drop_art->aidx]);
+
+	/* An artefact on the floor and one held by a monster */
+	floor_obj = make_obj(TV_SWORD, "Dagger");
+	floor_obj->artifact = lookup_artifact_name("of Fingolfin");
+	require(floor_obj->artifact);
+	require(floor_carry(cave, loc_sum(player->grid, loc(1, 0)), floor_obj,
+		&dummy));
+	for (k = 1; k < cave_monster_max(cave) && !mon; k++) {
+		if (cave_monster(cave, k)->race) mon = cave_monster(cave, k);
+	}
+	held_obj = make_obj(TV_SWORD, "Dagger");
+	held_obj->artifact = lookup_artifact_name("of Barahir");
+	require(held_obj->artifact);
+	if (mon && !monster_carry(cave, mon, held_obj)) mon = NULL;
+
 	for (i = 0; i < N_ELEMENTS(names); i++) {
 		made[i] = smith_artefact(names[i]);
 		require(made[i]);
@@ -832,6 +867,16 @@ static int test_three_artefacts(void *state) {
 			require(streq(made[j]->artifact->name, names[j]));
 		}
 	}
+
+	/* The array has not moved, so every reference into it is valid */
+	ptreq(a_info, old_info);
+	ptreq(drop_art, &a_info[drop_art->aidx]);
+	ptreq(floor_obj->artifact, lookup_artifact_name("of Fingolfin"));
+	ptreq(held_obj->artifact, lookup_artifact_name("of Barahir"));
+
+	square_excise_object(cave, floor_obj->grid, floor_obj);
+	object_delete(cave, &floor_obj);
+	if (!mon) object_delete(cave, &held_obj);
 	empty_pack();
 	ok;
 }

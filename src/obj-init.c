@@ -2661,8 +2661,11 @@ static errr finish_parse_artifact(struct parser *p) {
 	}
 
 	/* Allocate the direct access list and copy the data to it */
-	a_info = mem_zalloc((z_info->a_max + 1) * sizeof(*a));
-	aup_info = mem_zalloc((z_info->a_max + 1) * sizeof(*aup_info));
+	/* Leave room for every self-made artefact, so the array never moves */
+	a_info = mem_zalloc((z_info->a_max + 1 + z_info->self_arts_max) *
+		sizeof(*a));
+	aup_info = mem_zalloc((z_info->a_max + 1 + z_info->self_arts_max) *
+		sizeof(*aup_info));
 	aidx = z_info->a_max;
 	for (a = parser_priv(p); a; a = n, aidx--) {
 		assert(aidx > 0);
@@ -2774,9 +2777,12 @@ static errr finish_parse_randart(struct parser *p) {
 		return PARSE_ERROR_TOO_MANY_ENTRIES;
 	}
 
-	/* Re-allocate the direct access list and copy the data to it */
-	a_info = mem_realloc(a_info, new_max * sizeof(*a));
-	aup_info = mem_realloc(aup_info, new_max * sizeof(*aup_info));
+	/* The direct access list already has room for self-made artefacts */
+	if (new_max > z_info->a_file_max + z_info->self_arts_max) {
+		plog_fmt("Too many artifacts (%d) after reading the "
+			"randart file!", new_max);
+		return PARSE_ERROR_TOO_MANY_ENTRIES;
+	}
 	if (!old_max && new_max) {
 		memset(&a_info[0], 0, sizeof(a_info[0]));
 		memset(&aup_info[0], 0, sizeof(aup_info[0]));

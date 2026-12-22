@@ -1523,51 +1523,6 @@ void remove_object_property(struct obj_property *prop, struct object *obj)
 
 
 /**
- * Point an object at the moved artifact array
- */
-static void relink_object_artifact(struct object *obj, uintptr_t old_base,
-		uint16_t old_max)
-{
-	uintptr_t a = (uintptr_t) obj->artifact;
-
-	if (obj->artifact && a >= old_base &&
-			a < old_base + old_max * sizeof(struct artifact)) {
-		obj->artifact = &a_info[(a - old_base) / sizeof(struct artifact)];
-	}
-}
-
-/**
- * After the artifact array has been reallocated, point everything that
- * refers into it at the new array
- */
-static void relink_artifacts(uintptr_t old_base, uint16_t old_max)
-{
-	struct object *obj;
-	uint16_t i;
-
-	if (old_base == (uintptr_t) a_info) return;
-
-	for (i = 0; i < z_info->a_max; i++) {
-		uintptr_t a = (uintptr_t) a_info[i].next;
-		if (a_info[i].next && a >= old_base &&
-				a < old_base + old_max * sizeof(struct artifact)) {
-			a_info[i].next = &a_info[(a - old_base) /
-				sizeof(struct artifact)];
-		}
-	}
-	if (cave) {
-		for (i = 0; i < cave->obj_max; i++) {
-			if (cave->objects[i]) {
-				relink_object_artifact(cave->objects[i], old_base, old_max);
-			}
-		}
-	}
-	for (obj = player->gear; obj; obj = obj->next) {
-		relink_object_artifact(obj, old_base, old_max);
-	}
-}
-
-/**
  * Actually create the item.
  */
 static void create_smithing_item(struct object *obj, struct smithing_cost *cost)
@@ -1585,18 +1540,12 @@ static void create_smithing_item(struct object *obj, struct smithing_cost *cost)
 	 * the a_info array (noting aidx has already been set) */
 	if (obj->artifact) {
 		uint16_t aidx = (z_info->a_max) ? z_info->a_max : 1;
-		uint16_t old_max = z_info->a_max;
-		struct artifact *old_info = a_info;
-		uintptr_t old_base = (uintptr_t) a_info;
 		assert(aidx == obj->artifact->aidx);
-		z_info->a_max = aidx + 1;
 
-		/* Always move the array, so that every reference is relinked */
-		a_info = mem_alloc(z_info->a_max * sizeof(struct artifact));
-		if (old_max) memcpy(a_info, old_info, old_max * sizeof(struct artifact));
-		mem_free(old_info);
-		aup_info = mem_realloc(aup_info, z_info->a_max * sizeof(*aup_info));
-		relink_artifacts(old_base, old_max);
+		/* The artifact array has room for every self-made artefact, so
+		 * it never moves and pointers into it stay valid */
+		assert(aidx < z_info->a_file_max + z_info->self_arts_max);
+		z_info->a_max = aidx + 1;
 		if (aidx == 1) {
 			memset(&a_info[0], 0, sizeof(a_info[0]));
 			memset(&aup_info[0], 0, sizeof(aup_info[0]));
