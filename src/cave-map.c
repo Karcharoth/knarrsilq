@@ -278,7 +278,7 @@ static void cave_unlight(struct point_set *ps)
 		sqinfo_off(square(cave, ps->pts[i])->info, SQUARE_GLOW);
 
 		/* Forget "boring" grids */
-		if (square_isfloor(cave, grid))
+		if (square_isfloor(cave, grid) && !square_isvisibletrap(cave, grid))
 			square_unmark(cave, grid);
 	}
 

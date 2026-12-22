@@ -21,12 +21,14 @@
 #include "cmds.h"
 #include "init.h"
 #include "game-world.h"
+#include "mon-calcs.h"
 #include "monster.h"
 #include "obj-util.h"
 #include "obj-tval.h"
 #include "player-abilities.h"
 #include "player-calcs.h"
 #include "player-timed.h"
+#include "player-util.h"
 #include "trap.h"
 
 /**
@@ -458,172 +460,68 @@ static void mark_wasseen(struct chunk *c)
 }
 
 /**
- * Help glow_can_light_wall(), add_light() and calc_lighting():  check for
- * whether a wall can appear to be lit, as viewed by the player, by a light
- * source regardless of line-of-sight details.
+ * Help add_light():  check whether a wall lit by a monster or object is on
+ * the same side as the player (Sil-Q cave.c same_side_of_wall_as_player()).
  * \param c Is the chunk in which to do the evaluation.
  * \param p Is the player to test.
+ * \param wgrid Is the location of the wall.
  * \param sgrid Is the location of the light source.
- * \param wgrid Is the location of the wall.
- * \return Return true if the wall will appear to be lit for the player.
- * Otherwise, return false.
  */
-static bool source_can_light_wall(struct chunk *c, struct player *p,
-		struct loc sgrid, struct loc wgrid)
+static bool same_side_of_wall_as_player(struct chunk *c, struct player *p,
+		struct loc wgrid, struct loc sgrid)
 {
-	struct loc sn = next_grid(wgrid, motion_dir(wgrid, sgrid)), pn, cn;
+	int py = p->grid.y, px = p->grid.x;
+	int y = wgrid.y, x = wgrid.x;
+	int fy = sgrid.y, fx = sgrid.x;
+	bool same = true;
 
-	/*
-	 * If the light source is coincident with the wall, all faces will be
-	 * lit, and the player can potentially see it if it's within range and
-	 * the line of sight isn't broken.
-	 */
-	if (loc_eq(sn, wgrid)) return true;
-
-	/*
-	 * If the player is coincident with the wall, all faces of the wall are
-	 * visible to the player and the player can see whichever of those is
-	 * lit by the light source.
-	 */
-	pn = next_grid(wgrid, motion_dir(wgrid, p->grid));
-	if (loc_eq(pn, wgrid)) return true;
-
-	/*
-	 * For the lit face of the wall to be visible to the player, the
-	 * view directions from the wall to the player and the wall to the
-	 * light source must share at least one component.
-	 */
-	if (sn.x == pn.x) {
-		/*
-		 * If the view directions share both components, the lit face
-		 * will be visible to the player if in range and the line of
-		 * sight isn't broken.
-		 */
-		if (sn.y == pn.y) return true;
-		cn.x = sn.x;
-		cn.y = 0;
-	} else if (sn.y == pn.y) {
-		cn.x = 0;
-		cn.y = sn.y;
-	} else {
-		/*
-		 * If the view directions don't share a component, the lit face
-		 * is not visible to the player.
-		 */
-		return false;
-	}
-
-	/*
-	 * When only one component of the view directions is shared, take the
-	 * common component and test whether there's a wall there that would
-	 * block the player's view of the lit face.  That prevents instances
-	 * like this:
-	 *  p
-	 * ###1#
-	 *  @
-	 * where both the light-emitting monster, 'p', and the player, '@',
-	 * have line of sight to the wall, '1', but the face of '1' that would
-	 * be lit is blocked by the wall immediately to the left of '1'.
-	 */
-	return square_allowslos(c, cn);
-}
-
-/**
- * Help calc_lighting():  check for whether a wall marked with SQUARE_GLOW
- * can appear to be lit, as viewed by the player regardless of line-of-sight
- * details.
- * \param c Is the chunk in which to do the evaluation.
- * \param p Is the player to test.
- * \param wgrid Is the location of the wall.
- * \return Return true if the wall will appear to be lit for the player.
- * Otherwise, return false.
- */
-static bool glow_can_light_wall(struct chunk *c, struct player *p,
-		struct loc wgrid)
-{
-	struct loc pn = next_grid(wgrid, motion_dir(wgrid, p->grid)), chk;
-
-	/*
-	 * If the player is in the wall grid, the player will see the lit face.
-	 */
-	if (loc_eq(pn, wgrid)) return true;
-
-	/*
-	 * If the grid in the direction of the player is not a wall and is
-	 * glowing, it'll illuminate the wall.
-	 */
-	if (square_allowslos(c, pn) && square_isglow(c, pn)) return true;
-
-	/*
-	 * Try the two neighboring squares adjacent to the one in the direction
-	 * of the player to see if one or more will illuminate the wall by
-	 * glowing.  Those could be out of bounds if the direction isn't
-	 * diagonal.
-	 */
-	if (pn.x != wgrid.x) {
-		if (pn.y != wgrid.y) {
-			chk.x = pn.x;
-			chk.y = wgrid.y;
-			if (square_allowslos(c, chk) &&
-					square_isglow(c, chk) &&
-					source_can_light_wall(c, p, chk, wgrid))
-				return true;
-			chk.x = wgrid.x;
-			chk.y = pn.y;
-			if (square_allowslos(c, chk) &&
-					square_isglow(c, chk) &&
-					source_can_light_wall(c, p, chk, wgrid))
-				return true;
+	/* If one above and one below */
+	if (((py <= y) && (fy >= y)) || ((py >= y) && (fy <= y))) {
+		if ((px < x) && (fx < x)) {
+			if (!square_allowslos(c, loc(x - 1, y))) {
+				same = false;
+			}
+		} else if ((px > x) && (fx > x)) {
+			if (!square_allowslos(c, loc(x + 1, y))) {
+				same = false;
+			}
 		} else {
-			chk.x = pn.x;
-			chk.y = wgrid.y - 1;
-			if (square_in_bounds(c, chk) &&
-					square_allowslos(c, chk) &&
-					square_isglow(c, chk) &&
-					source_can_light_wall(c, p, chk, wgrid))
-				return true;
-			chk.y = wgrid.y + 1;
-			if (square_in_bounds(c, chk) &&
-					square_allowslos(c, chk) &&
-					square_isglow(c, chk) &&
-					source_can_light_wall(c, p, chk, wgrid))
-				return true;
+			same = false;
 		}
-	} else {
-		chk.y = pn.y;
-		chk.x = wgrid.x - 1;
-		if (square_in_bounds(c, chk) && square_allowslos(c, chk) &&
-				square_isglow(c, chk) &&
-				source_can_light_wall(c, p, chk, wgrid))
-			return true;
-		chk.x = wgrid.x + 1;
-		if (square_in_bounds(c, chk) && square_allowslos(c, chk) &&
-				square_isglow(c, chk) &&
-				source_can_light_wall(c, p, chk, wgrid))
-			return true;
 	}
 
-	/*
-	 * The adjacent squares towards the player won't light the wall by
-	 * by glowing.
-	 */
-	return false;
+	/* If one left and one right */
+	if (((px <= x) && (fx >= x)) || ((px >= x) && (fx <= x))) {
+		if ((py < y) && (fy < y)) {
+			if (!square_allowslos(c, loc(x, y - 1))) {
+				same = false;
+			}
+		} else if ((py > y) && (fy > y)) {
+			if (!square_allowslos(c, loc(x, y + 1))) {
+				same = false;
+			}
+		} else {
+			same = false;
+		}
+	}
+
+	return same;
 }
 
 /**
- * Help calc_lighting():  add in the effect of a light source.
+ * Help calc_lighting():  add in the effect of a monster or object light
+ * source.  Only grids in view and within max_sight of the player are
+ * affected, and walls only if lit on the player's side; brightened grids
+ * (and the own grid of a glowing monster) become seen.
  * \param c Is the chunk to use.
  * \param p Is the player to use.
  * \param sgrid Is the location of the light source.
  * \param radius Is the radius, in grids, of the light source.
  * \param inten Is the intensity of the light source.
- * \param bonus_light Is added to the change in light of every grid affected.
- * This is a brute force approach.  Some computation probably could be saved by
- * propagating the light out from the source and terminating paths when they
- * reach a wall.
+ * \param glow Is true for a glowing monster, which lights its own grid by 1.
  */
 static void add_light(struct chunk *c, struct player *p, struct loc sgrid,
-		int radius, int inten, int bonus_light)
+		int radius, int inten, bool glow)
 {
 	int y;
 
@@ -637,21 +535,23 @@ static void add_light(struct chunk *c, struct player *p, struct loc sgrid,
 			if (dist > radius) continue;
 			/* Don't propagate the light through walls. */
 			if (!los(c, sgrid, grid)) continue;
-			/*
-			 * Only light a wall if the face lit is possibly visible
-			 * to the player.
-			 */
-			if (!square_allowslos(c, grid) && !source_can_light_wall(c,
-					p, sgrid, grid)) continue;
-			/* Adjust the light level */
-			if (inten > 0) {
+			/* Only set it if the player can see it */
+			if (distance(p->grid, grid) > z_info->max_sight) continue;
+			if (!square_isview(c, grid)) continue;
+			if (!square_allowslos(c, grid) &&
+					!same_side_of_wall_as_player(c, p, grid, sgrid))
+				continue;
+			if (glow && loc_eq(grid, sgrid)) {
+				/* Glowing monsters lighten their own square */
+				c->squares[grid.y][grid.x].light += 1;
+				sqinfo_on(square(c, grid)->info, SQUARE_SEEN);
+			} else if (inten > 0) {
 				/* Light getting less further away */
-				c->squares[grid.y][grid.x].light +=
-					radius + 1 - dist + bonus_light;
+				c->squares[grid.y][grid.x].light += radius + 1 - dist;
+				sqinfo_on(square(c, grid)->info, SQUARE_SEEN);
 			} else {
 				/* Light getting greater further away */
-				c->squares[grid.y][grid.x].light -=
-					radius + 1 - dist + bonus_light;
+				c->squares[grid.y][grid.x].light -= radius + 1 - dist;
 			}
 		}
 	}
@@ -670,9 +570,7 @@ static void calc_lighting(struct chunk *c, struct player *p)
 	/* Starting values based on permanent light */
 	for (grid.y = 0; grid.y < c->height; grid.y++) {
 		for (grid.x = 0; grid.x < c->width; grid.x++) {
-			if (square_isglow(c, grid) &&
-					(square_allowslos(c, grid) ||
-					glow_can_light_wall(c, p, grid))) {
+			if (square_isglow(c, grid)) {
 				c->squares[grid.y][grid.x].light = 1;
 			} else {
 				c->squares[grid.y][grid.x].light = 0;
@@ -682,7 +580,7 @@ static void calc_lighting(struct chunk *c, struct player *p)
 
 	/* Light around the player, brighter with Inner Light or in sunlight */
 	if (light) {
-		int bonus_light = 0;
+		int bonus_light = 0, y, x;
 
 		if (player_active_ability(p, "Inner Light")) {
 			bonus_light = 2;
@@ -690,7 +588,22 @@ static void calc_lighting(struct chunk *c, struct player *p)
 		if (square(c, p->grid)->feat == FEAT_SUNLIGHT) {
 			bonus_light += 3;
 		}
-		add_light(c, p, p->grid, radius, light, bonus_light);
+		for (y = -radius; y <= radius; y++) {
+			for (x = -radius; x <= radius; x++) {
+				struct loc lgrid = loc_sum(p->grid, loc(x, y));
+				int dist = distance(p->grid, lgrid);
+				if (!square_in_bounds(c, lgrid)) continue;
+				if (dist > radius) continue;
+				if (!square_isview(c, lgrid)) continue;
+				if (light > 0) {
+					c->squares[lgrid.y][lgrid.x].light +=
+						radius + 1 - dist + bonus_light;
+				} else {
+					c->squares[lgrid.y][lgrid.x].light -=
+						radius + 1 - dist + bonus_light;
+				}
+			}
+		}
 	}
 
 	/* Scan monster list and add monster light or darkness */
@@ -708,16 +621,12 @@ static void calc_lighting(struct chunk *c, struct player *p)
 		/* Skip monsters not affecting light */
 		if (!light) continue;
 
-		/* Skip if the player can't see it. */
+		/* Skip if no affected grid can be within sight */
 		if (distance(p->grid, mon->grid) - radius > z_info->max_sight)
 			continue;
 
-		add_light(c, p, mon->grid, radius, light, 0);
-
-		/* Glowing monsters lighten their own square */
-		if (rf_has(mon->race->flags, RF_GLOW)) {
-			c->squares[mon->grid.y][mon->grid.x].light += 1;
-		}
+		add_light(c, p, mon->grid, radius, light,
+			rf_has(mon->race->flags, RF_GLOW));
 	}
 
 	/* Scan object list and add object light or darkness */
@@ -740,7 +649,7 @@ static void calc_lighting(struct chunk *c, struct player *p)
 
 		/* Do darkness or light for this object */
 		radius = ABS(light);
-		if (radius > 0) add_light(c, p, obj->grid, radius, light, 0);
+		if (radius > 0) add_light(c, p, obj->grid, radius, light, false);
 	}
 
 	/* Update light level indicator */
@@ -763,19 +672,20 @@ static void become_viewable(struct chunk *c, struct loc grid, struct player *p,
 	if (close) {
 		sqinfo_on(square(c, grid)->info, SQUARE_SEEN);
 		sqinfo_on(square(c, grid)->info, SQUARE_CLOSE_PLAYER);
-	}
-
-	/* Mark lit grids, and walls near to them, as seen */
-	if (square_islit(c, grid)) {
+	} else if (square_isglow(c, grid)) {
 		if (!square_allowslos(c, grid)) {
-			/* For walls, check for a lit grid closer to the player */
+			/* For walls, check for glowing non-walls closer to the player */
 			struct loc gc;
 
 			gc.x = (grid.x < p->grid.x) ? (grid.x + 1)
 				: (grid.x > p->grid.x) ? (grid.x - 1) : grid.x;
 			gc.y = (grid.y < p->grid.y) ? (grid.y + 1)
 				: (grid.y > p->grid.y) ? (grid.y - 1) : grid.y;
-			if (square_islit(c, gc)) {
+			if ((square_allowslos(c, gc) && square_isglow(c, gc))
+				|| (square_allowslos(c, loc(gc.x, grid.y))
+					&& square_isglow(c, loc(gc.x, grid.y)))
+				|| (square_allowslos(c, loc(grid.x, gc.y))
+					&& square_isglow(c, loc(grid.x, gc.y)))) {
 				sqinfo_on(square(c, grid)->info, SQUARE_SEEN);
 			}
 		} else {
@@ -794,7 +704,7 @@ static void update_view_one(struct chunk *c, struct loc grid, struct player *p)
 	int xc = x, yc = y;
 
 	int d = distance(grid, p->grid);
-	bool close = d < p->upkeep->cur_light;
+	bool close = d <= p->upkeep->cur_light;
 
 	/* Too far away */
 	if (d > z_info->max_sight) return;
@@ -886,30 +796,152 @@ static void update_one(struct chunk *c, struct loc grid, struct player *p)
 void update_view(struct chunk *c, struct player *p)
 {
 	struct loc grid;
+	int k;
+	int player_rad = ABS(p->upkeep->cur_light);
 
 	/* Record the current view */
 	mark_wasseen(c);
 
-	/* Calculate light levels */
-	calc_lighting(c, p);
-
 	/* Assume we can view the player grid */
 	sqinfo_on(square(c, p->grid)->info, SQUARE_VIEW);
-	if (p->upkeep->cur_light > 0 || square_islit(c, p->grid)) {
-		sqinfo_on(square(c, p->grid)->info, SQUARE_SEEN);
+	sqinfo_on(square(c, p->grid)->info, SQUARE_SEEN);
+	if (p->upkeep->cur_light > 0) {
 		sqinfo_on(square(c, p->grid)->info, SQUARE_CLOSE_PLAYER);
 	}
 
+	/*
+	 * A square we have LOS to gets marked as in the view, and perhaps seen
+	 */
 	for (grid.y = 0; grid.y < c->height; grid.y++) {
 		for (grid.x = 0; grid.x < c->width; grid.x++) {
-			/*
-			 * A square we have LOS to gets marked as in the view,
-			 * and perhaps seen
-			 */
 			update_view_one(c, grid, p);
+		}
+	}
 
-			/* Update the grid */
+	/* Restrict the view of players in pits */
+	if (square_ispit(c, p->grid) && !p->upkeep->leaping) {
+		for (grid.y = 0; grid.y < c->height; grid.y++) {
+			for (grid.x = 0; grid.x < c->width; grid.x++) {
+				if (!square_isview(c, grid)) continue;
+				if ((ABS(grid.y - p->grid.y) > 1) ||
+						(ABS(grid.x - p->grid.x) > 1)) {
+					sqinfo_off(square(c, grid)->info, SQUARE_SEEN);
+					sqinfo_off(square(c, grid)->info, SQUARE_VIEW);
+					sqinfo_off(square(c, grid)->info,
+						SQUARE_CLOSE_PLAYER);
+				}
+			}
+		}
+	}
+
+	/* Calculate light levels */
+	calc_lighting(c, p);
+
+	/*
+	 * Remove the seen flag from squares in view that have zero or less
+	 * light, and forget "boring" glowing grids
+	 */
+	for (grid.y = 0; grid.y < c->height; grid.y++) {
+		for (grid.x = 0; grid.x < c->width; grid.x++) {
+			if (!square_isview(c, grid)) continue;
+			if (square_light(c, grid) > 0) continue;
+			sqinfo_off(square(c, grid)->info, SQUARE_SEEN);
+			sqinfo_off(square(c, grid)->info, SQUARE_CLOSE_PLAYER);
+			if (square_isfloor(c, grid) && !square_isvisibletrap(c, grid)
+					&& square_isglow(c, grid)) {
+				square_unmark(c, grid);
+			}
+		}
+	}
+
+	/* Note and redraw squares that changed */
+	for (grid.y = 0; grid.y < c->height; grid.y++) {
+		for (grid.x = 0; grid.x < c->width; grid.x++) {
 			update_one(c, grid, p);
+		}
+	}
+
+	/* Update the visibility of every monster */
+	for (k = 1; k < cave_monster_max(c); k++) {
+		struct monster *mon = cave_monster(c, k);
+		if (!mon->race) continue;
+		update_mon(mon, c, false);
+	}
+
+	/* Redraw glowing grids in view that are not seen */
+	for (grid.y = 0; grid.y < c->height; grid.y++) {
+		for (grid.x = 0; grid.x < c->width; grid.x++) {
+			if (square_isglow(c, grid) && square_isview(c, grid) &&
+					!square_isseen(c, grid)) {
+				square_light_spot(c, grid);
+			}
+		}
+	}
+
+	/* Disturb the player when the lighting changes unexpectedly */
+	for (grid.y = p->grid.y - z_info->max_sight;
+			grid.y <= p->grid.y + z_info->max_sight; grid.y++) {
+		for (grid.x = p->grid.x - z_info->max_sight;
+				grid.x <= p->grid.x + z_info->max_sight; grid.x++) {
+			int dist;
+
+			if (!square_in_bounds_fully(c, grid)) continue;
+			if (loc_eq(grid, p->grid)) continue;
+			if (!sqinfo_has(square(c, grid)->info, SQUARE_OLD_VIEW)) continue;
+			if (!square_isview(c, grid)) continue;
+			dist = distance(p->grid, grid);
+
+			/* Check recently darkened squares */
+			if (sqinfo_has(square(c, grid)->info, SQUARE_OLD_LIT) &&
+					(square_light(c, grid) <= 0)) {
+				/* If they didn't just fall out of torch radius */
+				if (!(sqinfo_has(square(c, grid)->info, SQUARE_OLD_TORCH)
+						&& (dist > player_rad))) {
+					/* Ignore in some negative light situations */
+					if ((p->upkeep->old_light >= 0) ||
+							(dist > player_rad + 1)) {
+						disturb(p, false);
+					}
+				}
+			}
+
+			/* Check recently lit squares */
+			if (!sqinfo_has(square(c, grid)->info, SQUARE_OLD_LIT) &&
+					(square_light(c, grid) > 0)) {
+				/* If they didn't just enter torch radius */
+				if (!(!sqinfo_has(square(c, grid)->info, SQUARE_OLD_TORCH)
+						&& (dist <= player_rad))) {
+					/* Ignore in some negative light situations */
+					if ((p->upkeep->old_light >= 0) ||
+							(dist > player_rad + 1)) {
+						disturb(p, false);
+					}
+				}
+			}
+		}
+	}
+
+	/* Record view and lighting for the next call */
+	p->upkeep->old_light = p->upkeep->cur_light;
+	for (grid.y = 0; grid.y < c->height; grid.y++) {
+		for (grid.x = 0; grid.x < c->width; grid.x++) {
+			struct square *sq = &c->squares[grid.y][grid.x];
+
+			if (sqinfo_has(sq->info, SQUARE_VIEW)) {
+				sqinfo_on(sq->info, SQUARE_OLD_VIEW);
+			} else {
+				sqinfo_off(sq->info, SQUARE_OLD_VIEW);
+			}
+			if (sq->light > 0) {
+				sqinfo_on(sq->info, SQUARE_OLD_LIT);
+			} else {
+				sqinfo_off(sq->info, SQUARE_OLD_LIT);
+			}
+			if (distance(p->grid, grid) <= p->upkeep->old_light) {
+				sqinfo_on(sq->info, SQUARE_OLD_TORCH);
+			} else {
+				sqinfo_off(sq->info, SQUARE_OLD_TORCH);
+			}
 		}
 	}
 
@@ -923,5 +955,5 @@ void update_view(struct chunk *c, struct player *p)
  */
 bool no_light(const struct player *p)
 {
-	return (!square_isseen(cave, p->grid));
+	return square_light(cave, p->grid) <= 0;
 }
