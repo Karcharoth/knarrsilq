@@ -107,6 +107,9 @@ bool player_saving_throw(struct player *p, struct monster *mon, int resistance);
 bool player_inc_check(struct player *p, int idx, bool lore);
 bool player_inc_timed(struct player *p, int idx, int v, bool notify,
 	bool can_disturb, bool check);
+bool player_inc_check_nocaster(struct player *p, int idx);
+bool player_inc_timed_nocaster(struct player *p, int idx, int v, bool notify,
+	bool can_disturb);
 bool player_dec_timed(struct player *p, int idx, int v, bool notify,
 	bool can_disturb);
 bool player_clear_timed(struct player *p, int idx, bool notify,

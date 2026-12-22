@@ -145,8 +145,8 @@ static void project_player_handler_DARK(project_player_handler_context_t *contex
 {
 	int resistance = MAX(1, square_light(cave, player->grid));
 	if (one_in_(resistance)) {
-		(void)player_inc_timed(player, TMD_BLIND, damroll(2, 4),
-			true, true, true);
+		(void)player_inc_timed_nocaster(player, TMD_BLIND,
+			damroll(2, 4), true, true);
 	}
 }
 

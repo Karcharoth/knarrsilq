@@ -900,11 +900,10 @@ bool player_saving_throw(struct player *p, struct monster *mon, int resistance)
  * in details of monster recall.
  * \return whether the player can be affected by the effect.
  */
-bool player_inc_check(struct player *p, int idx, bool lore)
+static bool player_inc_check_aux(struct player *p, int idx, bool lore,
+		struct monster *mon)
 {
 	struct timed_effect_data *effect = &timed_effects[idx];
-	struct monster *mon = cave->mon_current > 0 ?
-		cave_monster(cave, cave->mon_current) : NULL;
 	int resistance;
 
 	/* Special case for rage */
@@ -929,6 +928,23 @@ bool player_inc_check(struct player *p, int idx, bool lore)
 	}
 
 	return true;
+}
+
+bool player_inc_check(struct player *p, int idx, bool lore)
+{
+	struct monster *mon = cave->mon_current > 0 ?
+		cave_monster(cave, cave->mon_current) : NULL;
+
+	return player_inc_check_aux(p, idx, lore, mon);
+}
+
+/**
+ * Check whether a timed effect with no caster will affect the player: any
+ * save is against difficulty 10, even during a monster's turn.
+ */
+bool player_inc_check_nocaster(struct player *p, int idx)
+{
+	return player_inc_check_aux(p, idx, false, NULL);
 }
 
 /**
@@ -967,6 +983,20 @@ bool player_inc_timed(struct player *p, int idx, int v, bool notify,
 	}
 
 	return false;
+}
+
+/**
+ * Increase the timed effect `idx` by `v`, as player_inc_timed() with check
+ * true, but with any save made as if no monster caused it.
+ */
+bool player_inc_timed_nocaster(struct player *p, int idx, int v, bool notify,
+		bool can_disturb)
+{
+	assert(idx >= 0);
+	assert(idx < TMD_MAX);
+
+	if (!player_inc_check_nocaster(p, idx)) return false;
+	return player_inc_timed(p, idx, v, notify, can_disturb, false);
 }
 
 /**

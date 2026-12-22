@@ -264,12 +264,17 @@ bool effect_handler_TIMED_INC(effect_handler_context_t *context)
 	} else if (context->origin.what == SRC_TRAP &&
 			context->origin.which.trap->kind->msg_resist) {
 		/* Traps may say when they are resisted */
-		if (player_inc_check(player, context->subtype, false)) {
+		if (player_inc_check_nocaster(player, context->subtype)) {
 			player_inc_timed(player, context->subtype, MAX(amount, 0),
 				true, true, false);
 		} else {
 			msg("%s", context->origin.which.trap->kind->msg_resist);
 		}
+		context->ident = true;
+	} else if (context->origin.what == SRC_TRAP) {
+		/* Traps save against no caster */
+		player_inc_timed_nocaster(player, context->subtype,
+			MAX(amount, 0), true, true);
 		context->ident = true;
 	} else {
 		player_inc_timed(player, context->subtype, MAX(amount, 0), true,
@@ -286,7 +291,9 @@ bool effect_handler_TIMED_INC(effect_handler_context_t *context)
  */
 bool effect_handler_TIMED_INC_CHECK(effect_handler_context_t *context)
 {
-	context->ident = player_inc_check(player, context->subtype, false);
+	context->ident = (context->origin.what == SRC_TRAP) ?
+		player_inc_check_nocaster(player, context->subtype) :
+		player_inc_check(player, context->subtype, false);
 	return true;
 }
 

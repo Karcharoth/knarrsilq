@@ -410,7 +410,7 @@ bool effect_handler_DEADFALL(effect_handler_context_t *context)
 		event_signal_combat_damage(EVENT_COMBAT_DAMAGE, 6, 8, dam, -1, -1, prt,
 								   100, PROJ_HURT, false);
 
-		(void)player_inc_timed(player, TMD_STUN, dam * 4, true, true,
+		(void)player_inc_timed_nocaster(player, TMD_STUN, dam * 4, true,
 			true);
 	} else {
 		/* Destroy the grid, and push the player to safety */
@@ -425,7 +425,7 @@ bool effect_handler_DEADFALL(effect_handler_context_t *context)
 									   prt, 100, PROJ_HURT, false);
 			net_dam = (dam - prt > 0) ? (dam - prt) : 0;
 
-			(void)player_inc_timed(player, TMD_STUN, dam * 4, true,
+			(void)player_inc_timed_nocaster(player, TMD_STUN, dam * 4,
 				true, true);
 		} else {
 			msg("You nimbly dodge the falling rock!");
@@ -755,8 +755,8 @@ bool effect_handler_EARTHQUAKE(effect_handler_context_t *context)
 		}
 
 		if (!player->is_dead && (net_dam > 0)) {
-			player_inc_timed(player, TMD_STUN, net_dam * 4,
-				true, true, true);
+			player_inc_timed_nocaster(player, TMD_STUN, net_dam * 4,
+				true, true);
 		}
 
 		/* Update combat rolls */
