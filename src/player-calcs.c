@@ -812,11 +812,9 @@ void calc_light(struct player *p)
 		new_light += song_bonus(p, p->state.skill_use[SKILL_SONG], trees);
 	}
 
-	/* Update the light radius and visuals if necessary */
-	if (p->upkeep->cur_light != new_light) {
-		p->upkeep->cur_light = new_light;
-		p->upkeep->update |= (PU_UPDATE_VIEW | PU_MONSTERS);
-	}
+	/* Update the light radius and visuals */
+	p->upkeep->cur_light = new_light;
+	p->upkeep->update |= (PU_UPDATE_VIEW | PU_MONSTERS);
 
 	return;
 }

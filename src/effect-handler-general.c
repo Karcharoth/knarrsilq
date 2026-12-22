@@ -115,7 +115,7 @@ static bool close_chasm(struct loc grid, int power)
     if (adj_chasms < 8) {
         if (skill_check(source_player(), power, 20 + adj_chasms,
 						source_none()) > 0) {
-            square_mark(cave, grid);
+            sqinfo_on(square(cave, grid)->info, SQUARE_TEMP);
             effect = true;
         }
     }
@@ -134,13 +134,11 @@ static void close_marked_chasms(void)
 	for (grid.y = 0; grid.y < cave->height; grid.y++) {
 		for (grid.x = 0; grid.x < cave->width; grid.x++) {
 			/* Find all the marked chasms */
-			if (square_ischasm(cave, grid) && square_ismark(cave, grid)) {
+			if (square_ischasm(cave, grid) &&
+					sqinfo_has(square(cave, grid)->info, SQUARE_TEMP)) {
 				/* Unmark and add floor */
-				square_unmark(cave, grid);
+				sqinfo_off(square(cave, grid)->info, SQUARE_TEMP);
 				square_set_feat(cave, grid, FEAT_FLOOR);
-
-				/* Memorize */
-				square_mark(cave, grid);
 				square_light_spot(cave, grid);
 			}
 		}

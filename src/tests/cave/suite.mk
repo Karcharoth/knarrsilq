@@ -5,4 +5,5 @@ TESTPROGS += \
 	cave/leap \
 	cave/trap \
 	cave/placement \
-	cave/path
+	cave/path \
+	cave/light

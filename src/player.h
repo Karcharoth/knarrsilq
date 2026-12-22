@@ -414,6 +414,7 @@ struct player_upkeep {
 	int energy_use;			/* Energy use this turn */
 
 	int cur_light;		/**< Radius of light (if any) */
+	int old_light;		/**< cur_light at the last view update */
 
 	struct monster *health_who;			/* Health bar trackee */
 	struct monster_race *monster_race;	/* Monster race trackee */
