@@ -655,7 +655,7 @@ int context_menu_object(struct object *obj)
 	if (obj_can_refuel(obj))
 		ADD_LABEL("Refuel", CMD_REFUEL, MN_ROW_VALID);
 
-	if (object_is_equipped(player->body, obj) && obj_can_takeoff(obj)) {
+	if (object_is_equipped(player->body, obj)) {
 		ADD_LABEL("Take off", CMD_TAKEOFF, MN_ROW_VALID);
 	} else if (!object_is_equipped(player->body, obj) && obj_can_wear(obj)) {
 		ADD_LABEL("Equip", CMD_WIELD, MN_ROW_VALID);
