@@ -1159,6 +1159,32 @@ static bool animations_allowed = true;
 static uint8_t flicker = 0;
 
 /**
+ * Multi-hued monsters shimmer between two shades of their own colour;
+ * white ones take any of the first fifteen colours
+ */
+static uint8_t multi_hued_attr(const struct monster_race *race)
+{
+	const uint8_t pairs[][2] = {
+		{ COLOUR_RED, COLOUR_L_RED },
+		{ COLOUR_BLUE, COLOUR_L_BLUE },
+		{ COLOUR_WHITE, COLOUR_L_WHITE },
+		{ COLOUR_GREEN, COLOUR_L_GREEN },
+		{ COLOUR_UMBER, COLOUR_L_UMBER },
+		{ COLOUR_ORANGE, COLOUR_YELLOW },
+		{ COLOUR_L_DARK, COLOUR_SLATE },
+		{ COLOUR_VIOLET, COLOUR_PURPLE },
+	};
+	size_t i;
+
+	for (i = 0; race->d_attr != COLOUR_WHITE && i < N_ELEMENTS(pairs); i++) {
+		if (race->d_attr == pairs[i][0] || race->d_attr == pairs[i][1]) {
+			return pairs[i][one_in_(2) ? 0 : 1];
+		}
+	}
+	return randint1(COLOUR_L_UMBER);
+}
+
+/**
  * This animates monsters and/or items as necessary.
  */
 static void do_animation(void)
@@ -1172,8 +1198,7 @@ static void do_animation(void)
 		if (!mon || !mon->race || !monster_is_visible(mon))
 			continue;
 		else if (rf_has(mon->race->flags, RF_ATTR_MULTI))
-			/* Any colour but dark and the shaded background */
-			attr = randint1(COLOUR_SHADE - 1);
+			attr = multi_hued_attr(mon->race);
 		else if (rf_has(mon->race->flags, RF_ATTR_FLICKER)) {
 			uint8_t base_attr = monster_x_attr[mon->race->ridx];
 
