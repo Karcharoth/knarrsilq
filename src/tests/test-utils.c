@@ -16,6 +16,8 @@
 #include "unit-test.h"
 #include "z-util.h"
 #ifdef PRIVATE_USER_PATH
+#include <dirent.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -49,20 +51,37 @@ errr init_sound_win(struct sound_hooks *hooks, int argc, char **argv)
 static char test_user_dir[512] = "";
 
 /*
- * Remove the scratch directory at exit if the tests left nothing in it;
- * anything a test wrote there is kept for inspection.
+ * Remove a directory and everything in it
+ */
+static void remove_tree(const char *path)
+{
+	DIR *dir = opendir(path);
+	struct dirent *entry;
+	char buf[1024];
+	struct stat st;
+
+	if (dir) {
+		while ((entry = readdir(dir)) != NULL) {
+			if (streq(entry->d_name, ".") || streq(entry->d_name, ".."))
+				continue;
+			path_build(buf, sizeof(buf), path, entry->d_name);
+			if (lstat(buf, &st) == 0 && S_ISDIR(st.st_mode)) {
+				remove_tree(buf);
+			} else {
+				(void) unlink(buf);
+			}
+		}
+		closedir(dir);
+	}
+	(void) rmdir(path);
+}
+
+/*
+ * Remove the scratch directory at exit
  */
 static void remove_test_user_dir(void)
 {
-	const char *subdirs[] = { "archive", "scores", "save", "panic" };
-	char buf[1024];
-	size_t i;
-
-	for (i = 0; i < N_ELEMENTS(subdirs); i++) {
-		path_build(buf, sizeof(buf), test_user_dir, subdirs[i]);
-		(void) rmdir(buf);
-	}
-	(void) rmdir(test_user_dir);
+	remove_tree(test_user_dir);
 }
 #endif /* PRIVATE_USER_PATH */
 
