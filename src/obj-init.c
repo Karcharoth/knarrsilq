@@ -2779,8 +2779,9 @@ static errr finish_parse_randart(struct parser *p) {
 
 	/* The direct access list already has room for self-made artefacts */
 	if (new_max > z_info->a_file_max + z_info->self_arts_max) {
-		plog_fmt("Too many artifacts (%d) after reading the "
-			"randart file!", new_max);
+		plog_fmt("Too many self-made artifacts (%d, at most %d) in the "
+			"randart file!", new_max - z_info->a_file_max,
+			z_info->self_arts_max);
 		return PARSE_ERROR_TOO_MANY_ENTRIES;
 	}
 	if (!old_max && new_max) {

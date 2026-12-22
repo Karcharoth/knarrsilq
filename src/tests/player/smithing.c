@@ -2,6 +2,8 @@
 /* Limits, difficulty and costs of smithing. */
 
 #include "unit-test.h"
+#include "z-file.h"
+#include "savefile.h"
 #include "test-utils.h"
 #include "cave.h"
 #include "cmd-core.h"
@@ -824,7 +826,8 @@ static int test_three_artefacts(void *state) {
 	const struct artifact *old_info = a_info;
 	const struct artifact *drop_art = NULL;
 	struct object *floor_obj, *held_obj;
-	struct monster *mon = NULL;
+	struct monster *mon;
+	struct loc floor_grid, mon_grid;
 	bool dummy;
 	int r, k;
 	size_t i, j;
@@ -846,18 +849,29 @@ static int test_three_artefacts(void *state) {
 	require(drop_art == &a_info[drop_art->aidx]);
 
 	/* An artefact on the floor and one held by a monster */
+	floor_grid = loc(0, 0);
+	mon_grid = loc(0, 0);
+	for (k = 0; k < 9 * 9; k++) {
+		struct loc grid = loc_sum(player->grid, loc(k % 9 - 4, k / 9 - 4));
+		if (!square_in_bounds_fully(cave, grid) ||
+				loc_eq(grid, player->grid)) continue;
+		if (!floor_grid.x && square_canputitem(cave, grid)) {
+			floor_grid = grid;
+		} else if (!mon_grid.x && square_isempty(cave, grid)) {
+			mon_grid = grid;
+		}
+	}
+	require(floor_grid.x && mon_grid.x);
 	floor_obj = make_obj(TV_SWORD, "Dagger");
 	floor_obj->artifact = lookup_artifact_name("of Fingolfin");
 	require(floor_obj->artifact);
-	require(floor_carry(cave, loc_sum(player->grid, loc(1, 0)), floor_obj,
-		&dummy));
-	for (k = 1; k < cave_monster_max(cave) && !mon; k++) {
-		if (cave_monster(cave, k)->race) mon = cave_monster(cave, k);
-	}
+	require(floor_carry(cave, floor_grid, floor_obj, &dummy));
+	mon = t_add_monster(cave, mon_grid, "Orc soldier");
+	require(mon);
 	held_obj = make_obj(TV_SWORD, "Dagger");
 	held_obj->artifact = lookup_artifact_name("of Barahir");
 	require(held_obj->artifact);
-	if (mon && !monster_carry(cave, mon, held_obj)) mon = NULL;
+	require(monster_carry(cave, mon, held_obj));
 
 	for (i = 0; i < N_ELEMENTS(names); i++) {
 		made[i] = smith_artefact(names[i]);
@@ -876,8 +890,47 @@ static int test_three_artefacts(void *state) {
 
 	square_excise_object(cave, floor_obj->grid, floor_obj);
 	object_delete(cave, &floor_obj);
-	if (!mon) object_delete(cave, &held_obj);
+	delete_monster(cave, mon_grid);
 	empty_pack();
+	ok;
+}
+
+/* Self-made artefacts survive a save and reload, and loading them does not
+ * move the artefact array (load.c rd_randarts) */
+static int test_artefacts_reload(void *state) {
+	const struct artifact *info;
+	const struct artifact *drop_art = NULL;
+	struct object *obj;
+	int r, found = 0;
+	struct monster_drop *d;
+
+	require(smith_artefact("of Saving"));
+	require(savefile_save("TestSmithing"));
+
+	play_again = true;
+	wipe_mon_list(cave, player);
+	cleanup_angband();
+	init_angband();
+	play_again = false;
+	info = a_info;
+	require(savefile_load("TestSmithing", false));
+	file_delete("TestSmithing");
+	ptreq(a_info, info);
+
+	for (obj = player->gear; obj; obj = obj->next) {
+		if (obj->artifact && obj->artifact->aidx >= z_info->a_file_max) {
+			ptreq(obj->artifact, &a_info[obj->artifact->aidx]);
+			if (streq(obj->artifact->name, "of Saving")) found++;
+		}
+	}
+	eq(found, 1);
+	for (r = 0; r < z_info->r_max && !drop_art; r++) {
+		for (d = r_info[r].drops; d; d = d->next) {
+			if (d->art) drop_art = d->art;
+		}
+	}
+	require(drop_art);
+	ptreq(drop_art, &a_info[drop_art->aidx]);
 	ok;
 }
 
@@ -897,5 +950,6 @@ struct test tests[] = {
 	{ "weight_limits", test_weight_limits },
 	{ "difficulty", test_difficulty },
 	{ "expertise", test_expertise },
+	{ "artefacts_reload", test_artefacts_reload },
 	{ NULL, NULL }
 };
