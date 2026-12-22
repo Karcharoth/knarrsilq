@@ -129,6 +129,7 @@ static birther prev;
  * birth process.
  */
 static birther quickstart_prev;
+static bool quickstart_prev_ok;
 
 
 
@@ -557,6 +558,26 @@ static const int birth_stat_costs[11] = { -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6};
 
 #define MAX_COST 13 
 
+/**
+ * Check that a vector of bought stats (before race and house adjustments)
+ * is one the point buy could have produced: each stat from 0 to 6 and the
+ * total cost within MAX_COST.
+ */
+bool player_birth_stats_ok(const int16_t *bought)
+{
+	int i, total_stat_cost = 0;
+
+	for (i = 0; i < STAT_MAX; i++) {
+		int k;
+
+		if (bought[i] < 0 || bought[i] > 6) return false;
+		for (k = 0; k < bought[i]; k++) {
+			total_stat_cost += birth_stat_costs[4 + 1 + k];
+		}
+	}
+	return total_stat_cost <= MAX_COST;
+}
+
 static void recalculate_stats(int *stats_local_local)
 {
 	int i;
@@ -785,8 +806,7 @@ void do_cmd_birth_init(struct command *cmd)
 	 * If not, default to whatever the first of the choices is.
 	 */
 	if (player->ht_birth) {
-		int i, total_stat_cost = 0;
-		bool stats_ok = true;
+		int i;
 
 		/* Handle incrementing name suffix */
 		buf = find_roman_suffix_start(player->full_name);
@@ -802,35 +822,25 @@ void do_cmd_birth_init(struct command *cmd)
 			}
 		}
 
-		/* Sanity check stats */
-		for (i = 0; i < STAT_MAX; i++) {
-			int stat = player->stat_base[i];
-
-			/* This stat is too expensive, must be debug altered */
-			if (stat > 6) {
-				stats_ok = false;
-				break;
+		/*
+		 * Keep the previous character's race, house, name, history,
+		 * age, height and weight as the defaults whatever its stats.
+		 * Its bought stats are kept only if a new character could
+		 * have bought them; otherwise the stat buy starts at zero.
+		 */
+		save_birth_data(&quickstart_prev);
+		quickstart_prev_ok = true;
+		quickstart_allowed = player_birth_stats_ok(quickstart_prev.stat);
+		if (!quickstart_allowed) {
+			for (i = 0; i < STAT_MAX; i++) {
+				quickstart_prev.stat[i] = 0;
 			}
-
-			/* Check if the total cost is too much */
-			while (stat) {
-				total_stat_cost += birth_stat_costs[4 + 1 + stat];
-				if (total_stat_cost > MAX_COST) {
-					stats_ok = false;
-					break;
-				}
-			}
-			if (!stats_ok) break;
-		}
-
-		if (stats_ok) {
-			save_birth_data(&quickstart_prev);
-			quickstart_allowed = true;
 		}
 	} else {
 		player_generate(player, player_id2race(0), player_house_from_count(0),
 						false);
 		quickstart_allowed = false;
+		quickstart_prev_ok = false;
 	}
 
 	/* We're ready to start the birth process */
@@ -842,7 +852,22 @@ void do_cmd_birth_reset(struct command *cmd)
 	player_init(player);
 	reset_stats(stats, points_spent, points_inc, &points_left, false);
 	init_skills(true, false);
-	do_birth_reset(quickstart_allowed, &quickstart_prev);
+	do_birth_reset(quickstart_prev_ok, &quickstart_prev);
+
+	/* The stat buy starts from the previous character's bought stats */
+	if (quickstart_prev_ok) {
+		int i;
+
+		for (i = 0; i < STAT_MAX; i++) {
+			while (stats[i] < quickstart_prev.stat[i]) {
+				if (!buy_stat(i, stats, points_spent, points_inc,
+						&points_left, false)) {
+					break;
+				}
+			}
+		}
+		recalculate_stats(stats);
+	}
 }
 
 void do_cmd_choose_race(struct command *cmd)

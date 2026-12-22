@@ -44,6 +44,7 @@ void do_cmd_choose_name(struct command *cmd);
 void do_cmd_choose_history(struct command *cmd);
 void do_cmd_accept_character(struct command *cmd);
 
+bool player_birth_stats_ok(const int16_t *bought);
 char *find_roman_suffix_start(const char *buf);
 
 #endif /* !PLAYER_BIRTH_H */

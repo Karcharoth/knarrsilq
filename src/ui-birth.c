@@ -132,13 +132,11 @@ static enum birth_stage textui_birth_quickstart(void)
 		struct keypress ke = inkey();
 		
 		if (ke.code == 'N' || ke.code == 'n') {
-			cmdq_push(CMD_BIRTH_RESET);
 			/*
-			 * If the player rejects the quickstart, also reset
-			 * the stat buy that was used for the previous
-			 * character.
+			 * The reset starts the stat buy from the previous
+			 * character's stats, as Sil-Q does.
 			 */
-			cmdq_push(CMD_RESET_STATS);
+			cmdq_push(CMD_BIRTH_RESET);
 			next = BIRTH_RACE_CHOICE;
 		} else if (ke.code == KTRL('X')) {
 			quit(NULL);

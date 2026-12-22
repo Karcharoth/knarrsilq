@@ -54,9 +54,31 @@ static int test_ego_unaware(void *state) {
 	ok;
 }
 
+/* Quickstart check of a previous character's bought stats (Sil-Q
+ * birth.c:1516-1517 cumulative costs, MAX_COST 13); must terminate */
+static int test_stats_ok(void *state) {
+	int16_t zero[STAT_MAX] = { 0, 0, 0, 0 };
+	int16_t ten[STAT_MAX] = { 3, 2, 1, 0 };
+	int16_t thirteen[STAT_MAX] = { 4, 1, 1, 0 };
+	int16_t sixteen[STAT_MAX] = { 4, 3, 0, 0 };
+	int16_t neg[STAT_MAX] = { -1, 0, 0, 0 };
+	int16_t neglast[STAT_MAX] = { 0, 0, 0, -1 };
+	int16_t seven[STAT_MAX] = { 7, 0, 0, 0 };
+
+	require(player_birth_stats_ok(zero));
+	require(player_birth_stats_ok(ten));
+	require(player_birth_stats_ok(thirteen));
+	require(!player_birth_stats_ok(sixteen));
+	require(!player_birth_stats_ok(neg));
+	require(!player_birth_stats_ok(neglast));
+	require(!player_birth_stats_ok(seven));
+	ok;
+}
+
 const char *suite_name = "player/birth";
 struct test tests[] = {
 	{ "generate0", test_generate0 },
 	{ "ego-unaware", test_ego_unaware },
+	{ "stats-ok", test_stats_ok },
 	{ NULL, NULL }
 };
