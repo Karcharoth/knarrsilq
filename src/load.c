@@ -1353,6 +1353,12 @@ int rd_randarts(void)
 		}
 
 		rd_byte(&art->d_attr);
+
+		/* Savefiles made before self-made artefacts had a colour */
+		if (art->d_attr == COLOUR_DARK) {
+			struct object_kind *kind = lookup_kind(art->tval, art->sval);
+			if (kind) art->d_attr = kind->d_attr;
+		}
 		rd_byte(&tmp8u);
 		art->category = tmp8u;
 	}

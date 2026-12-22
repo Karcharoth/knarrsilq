@@ -774,8 +774,23 @@ static int test_pay_mithril(void *state) {
 	ok;
 }
 
+/* A self-made artefact is drawn in its kind's colour */
+static int test_art_colour(void *state) {
+	struct object *obj = make_obj(TV_SWORD, "Dagger");
+	struct artifact art;
+
+	require(obj);
+	memset(&art, 0, sizeof(art));
+	add_artefact_details(&art, obj);
+	eq(art.d_attr, obj->kind->d_attr);
+	require(art.d_attr != COLOUR_DARK);
+	object_delete(NULL, &obj);
+	ok;
+}
+
 struct test tests[] = {
 	{ "melt_room", test_melt_room },
+	{ "art_colour", test_art_colour },
 	{ "melt_overfull", test_melt_overfull },
 	{ "pay_mithril", test_pay_mithril },
 	{ "melt", test_melt },

@@ -1263,6 +1263,7 @@ void add_artefact_details(struct artifact *art, struct object *obj)
 	art->aidx = (z_info->a_max) ? z_info->a_max : 1;
 	art->tval = obj->tval;
 	art->sval = obj->sval;
+	art->d_attr = obj->kind->d_attr;
 	art->pval = obj->pval;
 	art->att = obj->att;
 	art->evn = obj->evn;
