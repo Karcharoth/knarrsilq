@@ -26,6 +26,7 @@
 #include "mon-lore.h"
 #include "mon-make.h"
 #include "mon-move.h"
+#include "mon-msg.h"
 #include "mon-spell.h"
 #include "mon-util.h"
 #include "obj-desc.h"
@@ -326,6 +327,9 @@ bool effect_handler_PROJECT_LOS(effect_handler_context_t *context)
 			context->ident = true;
 		}
 	}
+
+	/* Show the monsters' reactions before anything that follows */
+	show_monster_messages();
 
 	/* Result */
 	return true;
