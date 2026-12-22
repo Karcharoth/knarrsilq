@@ -683,7 +683,7 @@ static void pre_process_player(void)
 		player->upkeep->update |= (PU_BONUS);
 
 		/* Redraw the state */
-		player->upkeep->redraw |= (PR_STATE);
+		player->upkeep->redraw |= (PR_STATE | PR_SPEED);
 	}
 
 	/* Morgoth will announce a challenge if adjacent */

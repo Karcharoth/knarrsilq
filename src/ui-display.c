@@ -83,7 +83,8 @@ static game_event_type player_events[] =
 	EVENT_MONSTERHEALTH,
 	EVENT_DUNGEONLEVEL,
 	EVENT_STATUS,
-	EVENT_SONG
+	EVENT_SONG,
+	EVENT_PLAYERSPEED
 };
 
 static game_event_type statusline_events[] =
@@ -755,7 +756,7 @@ static const struct side_handler_t
 	{ prt_poisoned,16, EVENT_STATUS },
 	{ prt_song,    12, EVENT_SONG },/* May overlap downwards */
 	{ NULL,        18, 0 },
-	{ prt_speed,   19, EVENT_STATUS },
+	{ prt_speed,   19, EVENT_PLAYERSPEED },
 };
 
 
