@@ -343,6 +343,10 @@ void player_init(struct player *p)
 		kind->aware = false;
 	}
 
+	for (i = 0; z_info && e_info && i < z_info->e_max; i++) {
+		e_info[i].aware = false;
+	}
+
 	for (i = 1; z_info && i < z_info->r_max; i++) {
 		struct monster_race *race = &r_info[i];
 		struct monster_lore *lore = get_lore(race);
