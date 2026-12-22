@@ -401,8 +401,9 @@ bool object_similar(const struct object *obj1, const struct object *obj2,
 	if (obj1->artifact || obj2->artifact) return false;
 
 	/* Analyze the items */
-	if (tval_is_chest(obj1) || tval_is_note(obj1)) {
-		/* Chests and notes never stack */
+	if (tval_is_chest(obj1) || tval_is_note(obj1) ||
+		(obj1->tval == TV_USELESS)) {
+		/* Chests, notes and skeletons never stack */
 		return false;
 	} else if (tval_is_edible(obj1) || tval_is_potion(obj1) ||
 			   tval_is_horn(obj1)) {
@@ -416,6 +417,10 @@ bool object_similar(const struct object *obj1, const struct object *obj2,
 			   tval_is_jewelry(obj1) || tval_is_light(obj1)) {
 		/* Require identical knowledge of both items */
 		if (object_is_known(obj1) != object_is_known(obj2)) return false;
+
+		/* Jewellery and lights must be known to stack */
+		if ((tval_is_jewelry(obj1) || tval_is_light(obj1)) &&
+			!object_is_known(obj1)) return false;
 
 		/* Require identical values */
 		if (obj1->weight != obj2->weight) return false;
