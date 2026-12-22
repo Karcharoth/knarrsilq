@@ -2975,6 +2975,9 @@ static void process_move(struct monster *mon, struct loc tgrid, bool bash)
 			(mon->stance != STANCE_FLEEING) && !mon->m_timed[MON_TMD_CONF] &&
 			!did_swap) {
 			add_monster_message(mon, MON_MSG_FLANK, false);
+
+			/* Show the flanking move next to its attack */
+			show_monster_messages();
             make_attack_normal(mon, player);
 
             /* Remember that the monster can do this */
