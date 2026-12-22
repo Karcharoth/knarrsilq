@@ -86,6 +86,7 @@ void map_info(struct loc grid, struct grid_data *g)
 {
 	struct object *obj;
 	int16_t m_idx;
+	int obj_feat;
 
 	assert(grid.x < cave->width);
 	assert(grid.y < cave->height);
@@ -162,10 +163,14 @@ void map_info(struct loc grid, struct grid_data *g)
 		}
 	}
 
-	/* Objects, shown only on open floor without a visible trap */
+	/* Objects, shown only on open floor without a visible trap; the real
+	 * feature decides, so detected objects show on unexplored floor */
+	obj_feat = square(cave, grid)->feat;
+	if (square_isknown(cave, grid) && f_info[obj_feat].mimic) {
+		obj_feat = (int) (f_info[obj_feat].mimic - f_info);
+	}
 	for (obj = square_object(cave, grid); obj; obj = obj->next) {
-		if (((int) g->f_idx != FEAT_FLOOR && (int) g->f_idx != FEAT_SUNLIGHT)
-				|| g->trap) {
+		if ((obj_feat != FEAT_FLOOR && obj_feat != FEAT_SUNLIGHT) || g->trap) {
 			/* Objects stay hidden */
 			break;
 		} else if (obj->marked && !g->first_kind &&

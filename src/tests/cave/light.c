@@ -15,6 +15,9 @@
 #include "effects.h"
 #include "songs.h"
 #include "trap.h"
+#include "obj-make.h"
+#include "obj-pile.h"
+#include "obj-util.h"
 #include "source.h"
 
 int setup_tests(void **state) {
@@ -280,6 +283,39 @@ static int test_unlight_trap(void *state) {
 }
 
 const char *suite_name = "cave/light";
+/* A remembered object is drawn on real floor even when the square is not
+ * known (detection), and never on rubble: cave.c map_info */
+static int test_object_floor(void *state) {
+	struct loc grid;
+	struct grid_data g;
+	struct object_kind *kind = lookup_kind(TV_SWORD,
+		lookup_sval(TV_SWORD, "Dagger"));
+	struct object *obj;
+	bool dummy;
+
+	clear_area(false);
+	clear_monsters();
+	grid = rel(6, 0);
+	require(kind);
+	obj = object_new();
+	object_prep(obj, kind, 0, MINIMISE);
+	require(floor_carry(cave, grid, obj, &dummy));
+	obj->marked = true;
+	require(!square_isknown(cave, grid));
+	map_info(grid, &g);
+	ptreq(g.first_kind, kind);
+
+	square_set_feat(cave, grid, FEAT_RUBBLE);
+	square_mark(cave, grid);
+	map_info(grid, &g);
+	null(g.first_kind);
+
+	square_set_feat(cave, grid, FEAT_FLOOR);
+	square_excise_object(cave, grid, obj);
+	object_delete(cave, &obj);
+	ok;
+}
+
 struct test tests[] = {
 	{ "shadows", test_shadows },
 	{ "forget glow", test_forget_glow },
@@ -289,5 +325,6 @@ struct test tests[] = {
 	{ "staff chasms", test_staff_chasms },
 	{ "song chasms", test_song_chasms },
 	{ "unlight trap", test_unlight_trap },
+	{ "object floor", test_object_floor },
 	{ NULL, NULL }
 };
