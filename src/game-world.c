@@ -664,7 +664,9 @@ static void pre_process_player(void)
 	/* Reset the was_entranced flag */
 	player->upkeep->was_entranced = false;
 
-	/* Update the player's light radius */
+	/* Update the player's light radius, the smithing light only here at
+	 * the start of a player turn (Sil-Q dungeon.c:1557) */
+	player_smith_light_update(player);
 	calc_light(player);
 
 	/* Traitor rings and amulets */
@@ -930,8 +932,6 @@ static void process_player_post_energy_use_cleanup(void)
  */
 void process_player(void)
 {
-	player_smith_light_update(player);
-
 	/* Check for interrupts */
 	player_resting_complete_special(player);
 	event_signal(EVENT_CHECK_INTERRUPT);
