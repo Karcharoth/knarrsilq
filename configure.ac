@@ -11,7 +11,7 @@ done
 
 BUILDSYS_INIT
 
-AC_SUBST(PACKAGE, narsil)
+AC_SUBST(PACKAGE, knarrsilq)
 
 AC_CONFIG_HEADERS(src/autoconf.h)
 

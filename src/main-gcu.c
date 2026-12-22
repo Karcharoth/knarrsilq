@@ -324,11 +324,11 @@ static errr Term_xtra_gcu_alive(int v) {
 /**
  * Usage:
  *
- * narsil -mgcu
+ * knarrsilq -mgcu
  *
  * or
  *
- * narsil -mgcu -- [one or more options described in help_gcu below]
+ * knarrsilq -mgcu -- [one or more options described in help_gcu below]
  */
 const char help_gcu[] = "Text mode, subopts\n"
 	"              -B     Use brighter bold characters\n"

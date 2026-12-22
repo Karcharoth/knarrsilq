@@ -20,7 +20,7 @@ OPT ?= -O2
 #DEBUGGED_ENTITLEMENT ?= yes
 
 # for consistency with older versions, use a lower case bundle ID
-BUNDLE_IDENTIFIER = org.rephial.narsil
+BUNDLE_IDENTIFIER = org.rephial.knarrsilq
 
 ARCHS = x86_64 arm64
 ARCHFLAGS = $(addprefix -arch ,$(ARCHS))

@@ -480,13 +480,13 @@ height.
 
 When you leave the game, the current Mac-specific settings are saved and will
 be automatically reloaded when you restart.  The settings are stored in
-``Library/Preferences/org.rephial.angband.plist`` within your user directory.
+``Library/Preferences/org.rephial.knarrsilq.plist`` within your user directory.
 If you suspect those settings have been corrupted in some way or would like to
 start again from the default settings, quit the game if it is running, open a
 Terminal window (i.e. select 'Go->Utilities->Terminal' from the Finder's
 menus), and, in that Terminal window, run this::
 
-	defaults delete org.rephial.angband
+	defaults delete org.rephial.knarrsilq
 
 to clear the contents of the preferences file and any cached preferences that
 may be retained in memory.

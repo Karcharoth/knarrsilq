@@ -509,10 +509,10 @@ xcopy $(MSBuildProjectDirectory)\lib\* $(OutDir)lib\ /DESY /exclude:$(MSBuildPro
     <Image Include="lib\tiles\nomad\8x16.png" />
     <Image Include="lib\tiles\old\8x8.png" />
     <Image Include="lib\tiles\shockbolt\64x64.png" />
-    <Image Include="src\win\narsil.ico" />
+    <Image Include="src\win\knarrsilq.ico" />
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="src\win\narsil.rc" />
+    <ResourceCompile Include="src\win\knarrsilq.rc" />
   </ItemGroup>
   <ItemGroup>
     <None Include="lib\customize\font-gcu.prf" />

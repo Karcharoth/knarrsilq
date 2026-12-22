@@ -8,7 +8,7 @@
 NAME = knarrsilq
 VERSION = 1.0.0
 COPYRIGHT = (c) 1995-2024 Angband contributors
-PROGNAME = narsil
+PROGNAME = knarrsilq
 
 HEADERS = \
 	angband.h \

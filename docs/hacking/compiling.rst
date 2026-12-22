@@ -71,7 +71,7 @@ To run the generated executable under Xcode's command-line debugger, lldb, do
 this if you are already in the src directory from the compilation step::
 
     cd ../knarrsilq.app/Contents/MacOS
-    lldb ./narsil
+    lldb ./knarrsilq
 
 Test cases
 ~~~~~~~~~~
@@ -142,11 +142,11 @@ To build knarrsilq to be run in-place, then run this::
 That'll create an executable in the src directory.  You can run it from the
 same directory where you ran make with::
 
-    src/narsil
+    src/knarrsilq
 
 To see what command line options are accepted, use::
 
-    src/narsil -?
+    src/knarrsilq -?
 
 Note that some of knarrsilq's makefiles (src/Makefile and src/tests/Makefile are
 the primary offenders) assume features present in GNU make.  If the default
@@ -184,7 +184,7 @@ one or more of the other graphical front ends are selected. The graphical front
 ends are: GCU, SDL, SDL2 and X11.  All of the following generate a
 self-contained directory, build/game, that you can move elsewhere or rename.  To
 run the result, change directories to build/game (or whatever you renamed it to) and
-run ./narsil .
+run ./knarrsilq .
 
 To build knarrsilq with the X11 front end::
 
@@ -295,7 +295,7 @@ gory details of how these triplets are arrived at).
 
 To run the result, you can use wine like this::
 
-    wine narsil.exe
+    wine knarrsilq.exe
 
 TODO: most of the --with or --enable options for configure are not appropriate
 when using --enable-win.  The ones that are okay are --with-private-dirs (on
@@ -319,11 +319,11 @@ To perform the build::
         -DSUPPORT_BUNDLED_PNG=ON ..
     cmake --build .
 
-That will leave narsil.exe and the needed .dll files in the game subdirectory
+That will leave knarrsilq.exe and the needed .dll files in the game subdirectory
 where cmake was run.  That executable can be run with wine::
 
     cd game
-    wine narsil.exe
+    wine knarrsilq.exe
 
 Debug build
 ~~~~~~~~~~~
@@ -519,7 +519,7 @@ Then the executable with SDL2 sound support can be built with::
 
 Once built, go to the root of the source directory and start knarrsilq by::
 
-    ./narsil.exe -uPLAYER
+    ./knarrsilq.exe -uPLAYER
 
 The ncurses client may not be able to start properly from msys2 shell, try::
 
@@ -528,7 +528,7 @@ The ncurses client may not be able to start properly from msys2 shell, try::
 and run::
 
     export TERM=
-    ./narsil.exe -uPLAYER
+    ./knarrsilq.exe -uPLAYER
 
 Using MSYS2 (with MinGW64 and CMake)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -629,9 +629,9 @@ The executable can then be built using::
         cd src
         make -f Makefile.nds
 
-This will generate ``narsil.nds`` in the current directory. For the Nintendo
+This will generate ``knarrsilq.nds`` in the current directory. For the Nintendo
 3DS, replace the ``Makefile.nds`` part of the command with ``Makefile.3ds``,
-and ``narsil.3dsx`` will be generated instead.
+and ``knarrsilq.3dsx`` will be generated instead.
 
 Debugging
 ~~~~~~~~~
@@ -647,12 +647,12 @@ as this disables some optimization and enables more debugging information.
 Once the GDB server has been set up (and the host and port noted), the GDB client
 can be loaded with the executable information::
 
-        /path/to/devkitARM/bin/arm-none-eabi-gdb narsil.elf
+        /path/to/devkitARM/bin/arm-none-eabi-gdb knarrsilq.elf
 
-The ``narsil.elf`` file is a byproduct from the build process, and it has to match
+The ``knarrsilq.elf`` file is a byproduct from the build process, and it has to match
 the executable that is currently running in the emulator or on the device.
-It is always named ``narsil.elf`` for the Nintendo 3DS, and it's always either
-``narsil.arm7.elf`` or ``narsil.arm9.elf`` for the Nintendo DS, depending on
+It is always named ``knarrsilq.elf`` for the Nintendo 3DS, and it's always either
+``knarrsilq.arm7.elf`` or ``knarrsilq.arm9.elf`` for the Nintendo DS, depending on
 which processor should be debugged (as the main game runs on the ARM9 core exclusively,
 this will almost always be the core that should be debugged).
 

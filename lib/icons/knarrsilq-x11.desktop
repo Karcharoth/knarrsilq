@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=knarrsilq (SDL)
+Name=knarrsilq (X11)
 Type=Application
 Comment=A roguelike dungeon exploration game based on the books of J.R.R.Tolkien
-Exec=narsil -msdl
-TryExec=narsil
-Icon=narsil
+Exec=knarrsilq -mx11
+TryExec=knarrsilq
+Icon=knarrsilq
 Categories=Game;RolePlaying;

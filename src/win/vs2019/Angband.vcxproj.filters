@@ -1050,7 +1050,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <Image Include="src\win\narsil.ico">
+    <Image Include="src\win\knarrsilq.ico">
       <Filter>Resource Files</Filter>
     </Image>
     <Image Include="lib\icons\luthien-16.png">
@@ -1088,7 +1088,7 @@
     </Image>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="src\win\narsil.rc">
+    <ResourceCompile Include="src\win\knarrsilq.rc">
       <Filter>Resource Files</Filter>
     </ResourceCompile>
   </ItemGroup>
