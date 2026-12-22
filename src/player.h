@@ -443,6 +443,8 @@ struct player_upkeep {
 
 	int smithing;			/* Smithing counter */
 	int fletching;			/* Fletching counter */
+	bool smith_light;		/* Smithing brightens the room this turn */
+	bool smith_light_next;	/* Smithing at the end of the last turn */
 	struct object *fletch_obj;	/* Arrows being fletched */
 	int resting;			/* Resting counter */
 	int running;				/* Running counter */

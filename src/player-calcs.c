@@ -805,7 +805,7 @@ void calc_light(struct player *p)
 	if (p->timed[TMD_DARKENED] && (new_light > 0)) new_light--;
 
 	/* Smithing brightens the room a bit */
-	if (p->upkeep->smithing) new_light += 2;
+	if (p->upkeep->smith_light) new_light += 2;
 
 	/* Song of the Trees */
 	if (player_is_singing(p, trees)) {

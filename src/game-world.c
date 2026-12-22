@@ -930,6 +930,15 @@ static void process_player_post_energy_use_cleanup(void)
  */
 void process_player(void)
 {
+	/* The smithing light is set only at the start of a player turn, from
+	 * whether the player was smithing at the end of the last one (Sil-Q
+	 * dungeon.c:1557 calc_torch); so an interruption does not darken the
+	 * room before the work can be resumed */
+	if (player->upkeep->smith_light != player->upkeep->smith_light_next) {
+		player->upkeep->smith_light = player->upkeep->smith_light_next;
+		player->upkeep->update |= (PU_TORCH);
+	}
+
 	/* Check for interrupts */
 	player_resting_complete_special(player);
 	event_signal(EVENT_CHECK_INTERRUPT);
@@ -1013,8 +1022,11 @@ void process_player(void)
 			 !player->is_dead &&
 			 !player->upkeep->generate_level);
 
-	if (player->upkeep->energy_use)
+	if (player->upkeep->energy_use) {
 		process_player_post_energy_use_cleanup();
+		player->upkeep->smith_light_next =
+			(player->upkeep->smithing != 0);
+	}
 
 	/* Notice stuff (if needed) */
 	notice_stuff(player);

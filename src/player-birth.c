@@ -729,8 +729,11 @@ void player_generate(struct player *p, const struct player_race *r,
 	/* Initial hitpoints etc */
 	get_bonuses(p);
 
-	/* Roll for age/height/weight */
-	get_ahw(p);
+	/* Roll for age/height/weight, unless keeping the old ones (Sil-Q
+	 * birth.c:269 rolls only when the age has been wiped) */
+	if (!old_history) {
+		get_ahw(p);
+	}
 
 	/* Always start with a well fed player */
 	p->timed[TMD_FOOD] = PY_FOOD_FULL - 1;
@@ -873,8 +876,14 @@ void do_cmd_birth_reset(struct command *cmd)
 void do_cmd_choose_race(struct command *cmd)
 {
 	int choice;
+	struct player_race *race;
+
 	cmd_get_arg_choice(cmd, "choice", &choice);
-	player_generate(player, player_id2race(choice), NULL, false);
+	race = player_id2race(choice);
+
+	/* Sil-Q birth.c:1213-1218 keeps history, age, height and weight
+	 * when the race is unchanged */
+	player_generate(player, race, NULL, race == player->race);
 
 	init_skills(true, true);
 }
@@ -882,8 +891,14 @@ void do_cmd_choose_race(struct command *cmd)
 void do_cmd_choose_house(struct command *cmd)
 {
 	int choice;
+	struct player_house *house;
+
 	cmd_get_arg_choice(cmd, "choice", &choice);
-	player_generate(player, NULL, player_house_from_count(choice), false);
+	house = player_house_from_count(choice);
+
+	/* Sil-Q birth.c:1357-1362 keeps history, age, height and weight
+	 * when the house is unchanged */
+	player_generate(player, NULL, house, house == player->house);
 
 	init_skills(true, true);
 }

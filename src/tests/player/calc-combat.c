@@ -194,6 +194,38 @@ static int test_light_flags(void *state) {
 	ok;
 }
 
+/* Smithing adds 2 light (Sil-Q xtra1.c:1877-1879), from the light flag set
+ * at the start of a player turn (dungeon.c:1557), not the smithing state */
+static int test_smith_light(void *state) {
+	struct object *torch = make_obj(TV_LIGHT, "Wooden Torch");
+	struct object *old;
+	bool smithing = player->upkeep->smithing;
+	bool smith_light = player->upkeep->smith_light;
+	int base;
+
+	require(torch);
+	old = put_in_slot("light", torch);
+	torch->timeout = 1000;
+	player->upkeep->smithing = false;
+	player->upkeep->smith_light = false;
+	calc_light(player);
+	base = player->upkeep->cur_light;
+	require(base > 0);
+	player->upkeep->smith_light = true;
+	calc_light(player);
+	eq(player->upkeep->cur_light, base + 2);
+	player->upkeep->smithing = true;
+	player->upkeep->smith_light = false;
+	calc_light(player);
+	eq(player->upkeep->cur_light, base);
+	put_in_slot("light", old);
+	object_free(torch);
+	player->upkeep->smithing = smithing;
+	player->upkeep->smith_light = smith_light;
+	calc_light(player);
+	ok;
+}
+
 /* A stat ability held and also granted by an item counts once per skill */
 static int test_stat_ability_stacking(void *state) {
 	struct player_state st;
@@ -414,6 +446,7 @@ struct test tests[] = {
 	{ "bow bonus", test_bow_bonus },
 	{ "polearm bonus", test_polearm_bonus },
 	{ "light flags", test_light_flags },
+	{ "smith light", test_smith_light },
 	{ "stat ability stacking", test_stat_ability_stacking },
 	{ "frac reset", test_frac_reset },
 	{ "p_max", test_p_max },
