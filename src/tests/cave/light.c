@@ -12,6 +12,10 @@
 #include "player-birth.h"
 #include "player-calcs.h"
 #include "player-util.h"
+#include "effects.h"
+#include "songs.h"
+#include "trap.h"
+#include "source.h"
 
 int setup_tests(void **state) {
 	set_file_paths();
@@ -182,6 +186,99 @@ static int test_disturb(void *state) {
 	ok;
 }
 
+/* Wall in a chasm at rel(dx, 0), so it is out of view and unreachable */
+static struct loc walled_chasm(int dx)
+{
+	struct loc g = rel(dx, 0);
+	int y, x;
+
+	for (y = -1; y <= 1; y++) {
+		for (x = -1; x <= 1; x++) {
+			square_set_feat(cave, loc_sum(g, loc(x, y)), FEAT_GRANITE);
+		}
+	}
+	square_set_feat(cave, g, FEAT_CHASM);
+	return g;
+}
+
+/* Staff of Freedom: a passed chasm in view closes; a remembered chasm out
+ * of view stays (Sil-Q spells2.c close_chasms) */
+static int test_staff_chasms(void *state) {
+	struct loc near = rel(2, 0), far;
+
+	clear_area(true);
+	require(square_in_bounds_fully(cave, rel(10, 0)));
+	far = walled_chasm(10);
+	square_mark(cave, far);
+	square_set_feat(cave, near, FEAT_CHASM);
+	player->upkeep->cur_light = 1;
+	update_view(cave, player);
+	require(square_isview(cave, near));
+	require(!square_isview(cave, far));
+	effect_simple(EF_CLOSE_CHASMS, source_player(), "100", 0, 0, 0, NULL);
+	require(!square_ischasm(cave, near));
+	require(square_ischasm(cave, far));
+	require(!sqinfo_has(square(cave, near)->info, SQUARE_TEMP));
+	square_set_feat(cave, far, FEAT_FLOOR);
+	ok;
+}
+
+/* Song of Freedom: a near unremembered chasm closes; a far remembered one
+ * that fails its check stays (Sil-Q spells1.c:4495, spells2.c:3393) */
+static int test_song_chasms(void *state) {
+	struct loc near = rel(2, 0), far;
+	struct song *freedom = lookup_song("Freedom");
+	int score;
+
+	clear_area(true);
+	require(square_in_bounds_fully(cave, rel(10, 0)));
+	far = walled_chasm(10);
+	square_mark(cave, far);
+	square_set_feat(cave, near, FEAT_CHASM);
+	square_unmark(cave, near);
+	player->song[SONG_MAIN] = freedom;
+	player->state.skill_use[SKILL_SONG] = 60;
+	score = song_bonus(player, 60, freedom);
+	require(score - 2 - 5 >= 31);
+	cave->player_noise.centre = player->grid;
+	update_flow(cave, &cave->player_noise, NULL);
+	eq(flow_dist(cave->player_noise, near), 2);
+	effect_simple(EF_SONG_OF_FREEDOM, source_player(), "0", 0, 0, 0, NULL);
+	require(!square_ischasm(cave, near));
+	require(square_ischasm(cave, far));
+	player->song[SONG_MAIN] = NULL;
+	square_set_feat(cave, far, FEAT_FLOOR);
+	ok;
+}
+
+/* Darkening a room forgets plain floor but keeps visible traps
+ * (Sil-Q spells2.c:3565-3576) */
+static int test_unlight_trap(void *state) {
+	struct loc tgrid = rel(2, 0), fgrid = rel(-2, 0);
+	int y, x;
+
+	clear_area(true);
+	for (y = -6; y <= 6; y++) {
+		for (x = -6; x <= 6; x++) {
+			struct loc g = rel(x, y);
+			if (square_in_bounds_fully(cave, g))
+				sqinfo_on(square(cave, g)->info, SQUARE_ROOM);
+		}
+	}
+	place_trap(cave, tgrid, lookup_trap("pit")->tidx, 0);
+	if (!square_isvisibletrap(cave, tgrid))
+		square_reveal_trap(cave, tgrid, false);
+	require(square_isvisibletrap(cave, tgrid));
+	square_mark(cave, tgrid);
+	square_mark(cave, fgrid);
+	light_room(player->grid, false);
+	require(!square_isglow(cave, fgrid));
+	require(square_ismark(cave, tgrid));
+	require(!square_ismark(cave, fgrid));
+	square_remove_all_traps(cave, tgrid);
+	ok;
+}
+
 const char *suite_name = "cave/light";
 struct test tests[] = {
 	{ "shadows", test_shadows },
@@ -189,5 +286,8 @@ struct test tests[] = {
 	{ "glow monster", test_glow_monster },
 	{ "pit", test_pit },
 	{ "disturb", test_disturb },
+	{ "staff chasms", test_staff_chasms },
+	{ "song chasms", test_song_chasms },
+	{ "unlight trap", test_unlight_trap },
 	{ NULL, NULL }
 };

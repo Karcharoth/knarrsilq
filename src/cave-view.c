@@ -805,7 +805,7 @@ void update_view(struct chunk *c, struct player *p)
 	/* Assume we can view the player grid */
 	sqinfo_on(square(c, p->grid)->info, SQUARE_VIEW);
 	sqinfo_on(square(c, p->grid)->info, SQUARE_SEEN);
-	if (p->upkeep->cur_light > 0) {
+	if (p->upkeep->cur_light > 0 || square_islit(c, p->grid)) {
 		sqinfo_on(square(c, p->grid)->info, SQUARE_CLOSE_PLAYER);
 	}
 
@@ -827,8 +827,6 @@ void update_view(struct chunk *c, struct player *p)
 						(ABS(grid.x - p->grid.x) > 1)) {
 					sqinfo_off(square(c, grid)->info, SQUARE_SEEN);
 					sqinfo_off(square(c, grid)->info, SQUARE_VIEW);
-					sqinfo_off(square(c, grid)->info,
-						SQUARE_CLOSE_PLAYER);
 				}
 			}
 		}
@@ -846,7 +844,6 @@ void update_view(struct chunk *c, struct player *p)
 			if (!square_isview(c, grid)) continue;
 			if (square_light(c, grid) > 0) continue;
 			sqinfo_off(square(c, grid)->info, SQUARE_SEEN);
-			sqinfo_off(square(c, grid)->info, SQUARE_CLOSE_PLAYER);
 			if (square_isfloor(c, grid) && !square_isvisibletrap(c, grid)
 					&& square_isglow(c, grid)) {
 				square_unmark(c, grid);
