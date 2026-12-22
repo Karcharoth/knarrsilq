@@ -192,8 +192,7 @@ msgt:POISONED
 name:CUT
 desc:wounds
 change-grade:R:20:2:Bleeding
-change-grade:r:99:2:Bleeding
-change-grade:r:100:0:Mortal wound
+change-grade:r:100:2:Bleeding
 change-inc:10:You have been given a cut.
 change-inc:20:You have been given a deep cut.
 change-inc:100:You have been given a severe cut.

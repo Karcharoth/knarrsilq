@@ -531,9 +531,31 @@ static int test_self_knowledge_stun(void *state) {
 	ok;
 }
 
+/* Cuts stop at 100 and every grade above 20 is "Bleeding": xtra1.c prt_cut,
+ * xtra2.c set_cut */
+static int test_cut_grades(void *state) {
+	const struct timed_change_grade *cg;
+
+	clear_all_timed();
+	(void)player_set_timed(player, TMD_CUT, 150, false, false);
+	eq(player->timed[TMD_CUT], 100);
+	for (cg = timed_effects[TMD_CUT].c_grade; cg; cg = cg->next) {
+		if (cg->max >= player->timed[TMD_CUT]) break;
+	}
+	require(cg && cg->name);
+	require(streq(cg->name, "Bleeding"));
+	eq(cg->digits, 2);
+	for (cg = timed_effects[TMD_CUT].c_grade; cg; cg = cg->next) {
+		require(!cg->name || streq(cg->name, "Bleeding"));
+	}
+	clear_all_timed();
+	ok;
+}
+
 const char *suite_name = "player/timed-rules";
 struct test tests[] = {
 	{ "food_bands", test_food_bands },
+	{ "cut_grades", test_cut_grades },
 	{ "digest", test_digest },
 	{ "weak_str", test_weak_str },
 	{ "stun_skills", test_stun_skills },
