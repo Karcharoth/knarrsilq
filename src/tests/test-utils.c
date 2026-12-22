@@ -15,6 +15,9 @@
 #include "test-utils.h"
 #include "unit-test.h"
 #include "z-util.h"
+#ifdef PRIVATE_USER_PATH
+#include <unistd.h>
+#endif
 
 #if defined(SOUND_SDL) || defined(SOUND_SDL2)
 #include "sound.h"
@@ -36,6 +39,68 @@ errr init_sound_win(struct sound_hooks *hooks, int argc, char **argv)
 	return 0;
 }
 #endif
+
+/*
+ * Point the user, archive, save, panic and scores directories at a scratch
+ * directory made once per test process, so that tests never write into the
+ * player's own user directory.
+ */
+#ifdef PRIVATE_USER_PATH
+static char test_user_dir[512] = "";
+
+/*
+ * Remove the scratch directory at exit if the tests left nothing in it;
+ * anything a test wrote there is kept for inspection.
+ */
+static void remove_test_user_dir(void)
+{
+	const char *subdirs[] = { "archive", "scores", "save", "panic" };
+	char buf[1024];
+	size_t i;
+
+	for (i = 0; i < N_ELEMENTS(subdirs); i++) {
+		path_build(buf, sizeof(buf), test_user_dir, subdirs[i]);
+		(void) rmdir(buf);
+	}
+	(void) rmdir(test_user_dir);
+}
+#endif /* PRIVATE_USER_PATH */
+
+static void set_test_user_paths(void)
+{
+#ifdef PRIVATE_USER_PATH
+	char *userdir = test_user_dir;
+	char buf[1024];
+
+	if (!test_user_dir[0]) {
+		const char *tmp = getenv("TMPDIR");
+
+		strnfmt(test_user_dir, sizeof(test_user_dir),
+			"%s/knarrsilq-test-XXXXXX", (tmp && tmp[0]) ? tmp : "/tmp");
+		if (!mkdtemp(test_user_dir)) {
+			quit_fmt("Cannot create '%s'", test_user_dir);
+		}
+		atexit(remove_test_user_dir);
+	}
+
+	string_free(ANGBAND_DIR_USER);
+	ANGBAND_DIR_USER = string_make(userdir);
+	string_free(ANGBAND_DIR_ARCHIVE);
+	path_build(buf, sizeof(buf), userdir, "archive");
+	ANGBAND_DIR_ARCHIVE = string_make(buf);
+#ifdef USE_PRIVATE_PATHS
+	string_free(ANGBAND_DIR_SCORES);
+	path_build(buf, sizeof(buf), userdir, "scores");
+	ANGBAND_DIR_SCORES = string_make(buf);
+	string_free(ANGBAND_DIR_SAVE);
+	path_build(buf, sizeof(buf), userdir, "save");
+	ANGBAND_DIR_SAVE = string_make(buf);
+	string_free(ANGBAND_DIR_PANIC);
+	path_build(buf, sizeof(buf), userdir, "panic");
+	ANGBAND_DIR_PANIC = string_make(buf);
+#endif /* USE_PRIVATE_PATHS */
+#endif /* PRIVATE_USER_PATH */
+}
 
 /*
  * Call this to initialise Angband's file paths before calling init_angband()
@@ -73,6 +138,7 @@ void set_file_paths(void) {
 		my_strcat(datapath, PATH_SEP, sizeof(datapath));
 
 	init_file_paths(configpath, libpath, datapath);
+	set_test_user_paths();
 }
 
 /*
