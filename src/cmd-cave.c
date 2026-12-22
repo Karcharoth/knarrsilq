@@ -1179,8 +1179,8 @@ static bool do_cmd_disarm_aux(struct loc grid)
 		msgt(MSG_DISARM, "You have disarmed the %s.", trap->kind->name);
 
 		/* Trap is gone */
-		square_destroy_trap(cave, grid);
 		square_unmark(cave, grid);
+		square_destroy_trap(cave, grid);
 	} else if (result > -3) {
 		/* Failure by a small amount allows one to keep trying */
 		event_signal(EVENT_INPUT_FLUSH);
