@@ -204,11 +204,24 @@ static struct loc walled_chasm(int dx)
 	return g;
 }
 
+/* Put the player at a fixed grid with room for the chasm 10 squares east */
+static void place_player_with_room(void)
+{
+	struct loc grid = loc(20, 10);
+
+	if (square_monster(cave, grid)) delete_monster(cave, grid);
+	square_set_feat(cave, grid, FEAT_FLOOR);
+	square_set_mon(cave, player->grid, 0);
+	player_place(cave, player, grid);
+}
+
 /* Staff of Freedom: a passed chasm in view closes; a remembered chasm out
  * of view stays (Sil-Q spells2.c close_chasms) */
 static int test_staff_chasms(void *state) {
-	struct loc near = rel(2, 0), far;
+	struct loc near, far;
 
+	place_player_with_room();
+	near = rel(2, 0);
 	clear_area(true);
 	require(square_in_bounds_fully(cave, rel(10, 0)));
 	far = walled_chasm(10);
@@ -229,10 +242,12 @@ static int test_staff_chasms(void *state) {
 /* Song of Freedom: a near unremembered chasm closes; a far remembered one
  * that fails its check stays (Sil-Q spells1.c:4495, spells2.c:3393) */
 static int test_song_chasms(void *state) {
-	struct loc near = rel(2, 0), far;
+	struct loc near, far;
 	struct song *freedom = lookup_song("Freedom");
 	int score;
 
+	place_player_with_room();
+	near = rel(2, 0);
 	clear_area(true);
 	require(square_in_bounds_fully(cave, rel(10, 0)));
 	far = walled_chasm(10);
