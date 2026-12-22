@@ -163,7 +163,6 @@ void drop_iron_crown(struct monster *mon, const char *message)
 	struct loc grid;
 	struct monster_race *race = mon->race;
 	const struct artifact *crown = lookup_artifact_name("of Morgoth");
-	bool note;
 
 	if (!is_artifact_created(crown)) {
 		struct object *obj;
@@ -195,8 +194,8 @@ void drop_iron_crown(struct monster *mon, const char *message)
 		obj->origin_race = race;
 		obj->number = 1;
 
-		/* Drop it there */
-		floor_carry(cave, grid, obj, &note);
+		/* Drop it there or nearby */
+		drop_near(cave, &obj, 0, grid, true, false);
 
 		/* Morgoth is angered by the loss of his crown */
 		anger_morgoth(player, 1);
