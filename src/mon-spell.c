@@ -304,9 +304,9 @@ static bool spell_check_for_save(const struct monster_spell *spell)
  * Decide whether a spell's message is the one for a seen caster.
  *
  * Most spells only depend on the player being blind; an unseen caster is
- * then named "it".  The screech and the shriek need the monster to be
- * visible, and the screech is only heard by a stunned player; the
- * terrifying cry is used by an unseen monster and one time in two otherwise.
+ * then named "it".  The screech, the shriek and the hatching need the
+ * monster to be visible, and the screech is only heard by a stunned player;
+ * the terrifying cry is used by an unseen monster and one time in two otherwise.
  */
 static bool spell_message_seen(int index, struct monster *mon)
 {
@@ -319,6 +319,7 @@ static bool spell_message_seen(int index, struct monster *mon)
 		case RSF_SCARE:
 			return visible && !one_in_(2);
 		case RSF_SHRIEK:
+		case RSF_HATCH_SPIDER:
 			return visible;
 		default:
 			return !blind;
