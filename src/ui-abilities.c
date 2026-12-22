@@ -54,28 +54,26 @@ static int get_skill_abilities(int skill)
 }
 
 /**
- * Display an entry in the bane menu.
+ * Display an entry in the bane menu; entry oid is bane type oid + 1.
  */
 static void bane_display(struct menu *menu, int oid, bool cursor, int row,
 						 int col, int width)
 {
-	struct bane_type *choice = menu->menu_data;
-	uint8_t name_attr = (oid && choice[oid].kills < 4)
-		? COLOUR_L_DARK : COLOUR_SLATE;
+	struct bane_type *choice = (struct bane_type *)menu->menu_data - 1;
+	uint8_t name_attr;
+
+	oid++;
+	name_attr = (choice[oid].kills < 4) ? COLOUR_L_DARK : COLOUR_SLATE;
 	c_put_str(name_attr, choice[oid].name, row, col);
 	if (cursor) {
 		textblock *tb = textblock_new();
 		region area;
 
 		area.col = col - 7;
-		area.row = row + (menu->count - oid) + 1;
+		area.row = row + (menu->count - oid) + 2;
 		area.width = -1;
 		area.page_rows = -1;
-		if (!oid) {
-			textblock_append(tb,
-				"                                            "
-				"                  ");
-		} else if (choice[oid].kills >= 4) {
+		if (choice[oid].kills >= 4) {
 			textblock_append(tb,
 				"You have slain %d of these foes.            "
 				"                  ", choice[oid].kills);
@@ -95,8 +93,10 @@ static void bane_display(struct menu *menu, int oid, bool cursor, int row,
  */
 static bool bane_action(struct menu *m, const ui_event *event, int oid)
 {
-	if ((event->type == EVT_SELECT) && oid) {
-		struct bane_type *choice = m->menu_data;
+	if (event->type == EVT_SELECT) {
+		struct bane_type *choice = (struct bane_type *)m->menu_data - 1;
+
+		oid++;
 
 		if (choice[oid].kills < 4) {
 			/* Need 4 kills to select. */
@@ -126,7 +126,7 @@ static bool bane_menu(void)
 	menu_init(&menu, MN_SKIN_SCROLL, &menu_f);
 	menu.title = "Enemy types";
 	menu.selections = lower_case;
-	menu_setpriv(&menu, N_ELEMENTS(bane_types), bane_types);
+	menu_setpriv(&menu, N_ELEMENTS(bane_types) - 1, &bane_types[1]);
 	menu_layout(&menu, &area);
 	screen_save();
 	/* Erase to the bottom of the terminal. */
@@ -352,12 +352,10 @@ static void ability_browser(int oid, void *data, const region *loc)
 		Term_gotoxy(text_out_indent, row);
 		text_out_c(attr, "Prerequisites:");
 		Term_gotoxy(text_out_indent, row + 2);
-		if (points) {
-			text_out_c(COLOUR_SLATE, "  %d skill points", current->level);
-		} else {
-			text_out_c(COLOUR_L_DARK, "  %d skill points (you have %d)",
-					   current->level, player->skill_base[current->skill]);
-		}
+		text_out_c(points ? COLOUR_SLATE : COLOUR_L_DARK,
+				   "  %d skill points", current->level);
+		text_out_c(COLOUR_L_DARK, " (you have %d)",
+				   player->skill_base[current->skill]);
 		Term_gotoxy(text_out_indent + 2, row + 3);
 		if (player_active_ability(player, "Quick Study")) {
 			/* Quick Study waives the prerequisite abilities */
@@ -387,12 +385,8 @@ static void ability_browser(int oid, void *data, const region *loc)
 			Term_gotoxy(text_out_indent, row + 6);
 			text_out_c(attr, "Current price:");
 			Term_gotoxy(text_out_indent + 2, row + 8);
-			if (have_exp) {
-				text_out_c(attr, "%d experience", exp_cost);
-			} else {
-				text_out_c(attr, "%d experience (you have %d)", exp_cost,
-						   player->new_exp);
-			}
+			text_out_c(attr, "%d experience", exp_cost);
+			text_out_c(COLOUR_L_DARK, " (you have %d)", player->new_exp);
 		}
 	} else if (current->skill == SKILL_PERCEPTION
 			&& streq(current->name, "Bane")
