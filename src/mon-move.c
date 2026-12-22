@@ -2529,6 +2529,7 @@ static void process_move_exchange_places(struct monster *mon)
 
     /* Message */
 	add_monster_message(mon, MON_MSG_EXCHANGE, true);
+	show_monster_messages();
 
     /* Swap positions with the player */
     monster_swap(mon->grid, player->grid);

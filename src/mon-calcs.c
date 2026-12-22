@@ -372,6 +372,7 @@ void make_alert(struct monster *mon, int dam)
 void set_alertness(struct monster *mon, int alertness)
 {
 	bool redisplay = false;
+	bool wake_disturb = false;
 	enum mon_messages alert_msg = MON_MSG_NONE;
 	
 	/* Nothing to be done... */
@@ -400,7 +401,7 @@ void set_alertness(struct monster *mon, int alertness)
 					alert_msg = MON_MSG_WAKE_AND_NOTICE;
 
 					/* Disturb the player */
-					disturb(player, true);
+					wake_disturb = true;
 
 					/* Redisplay the monster */
 					redisplay = true;
@@ -412,7 +413,7 @@ void set_alertness(struct monster *mon, int alertness)
 					alert_msg = MON_MSG_WAKES_UP;
 
 					/* Disturb the player */
-					disturb(player, true);
+					wake_disturb = true;
 
 					/* Redisplay the monster */
 					redisplay = true;
@@ -435,7 +436,7 @@ void set_alertness(struct monster *mon, int alertness)
 				alert_msg = MON_MSG_NOTICE;
 
 				/* Disturb the player */
-				disturb(player, true);
+				wake_disturb = true;
 
 				/* Redisplay the monster */
 				redisplay = true;
@@ -493,6 +494,11 @@ void set_alertness(struct monster *mon, int alertness)
 	if (alert_msg) {
 		add_monster_message(mon, alert_msg, true);
 		show_monster_messages();
+	}
+
+	/* Disturb the player after the message */
+	if (wake_disturb) {
+		disturb(player, true);
 	}
 
 	/* Do the actual alerting */
