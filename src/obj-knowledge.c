@@ -267,7 +267,7 @@ static void player_know_object(struct player *p, struct object *obj)
 		bool jeweller = player_active_ability(p, "Jeweller");
 		bool enchantment = player_active_ability(p, "Enchantment");
 		bool staff_or_horn = tval_is_staff(obj) || tval_is_horn(obj);
-		bool food_or_potion = tval_is_food(obj) || tval_is_potion(obj);
+		bool food_or_potion = tval_is_edible(obj) || tval_is_potion(obj);
 		bool jewellery = tval_is_ring(obj) || (obj->tval == TV_AMULET) ||
 			tval_is_light(obj) || tval_is_horn(obj);
 		bool enchanted_item = !staff_or_horn && !food_or_potion &&

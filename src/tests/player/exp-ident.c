@@ -17,6 +17,7 @@
 #include "obj-pile.h"
 #include "obj-tval.h"
 #include "obj-util.h"
+#include "player-abilities.h"
 #include "player-birth.h"
 #include "player-calcs.h"
 #include "player-util.h"
@@ -180,6 +181,33 @@ static int test_wield_zero_bonus(void *state) {
 	ok;
 }
 
+/* Alchemy identifies herbs, potions and staves in the pack (xtra1.c) */
+static int test_alchemy_herb(void *state) {
+	struct ability *a = lookup_ability(SKILL_PERCEPTION, "Alchemy");
+	const char *herbs[] = { "Sustenance", "Rage" };
+	struct object *obj;
+	size_t i;
+
+	require(a);
+	for (i = 0; i < N_ELEMENTS(herbs); i++) {
+		obj = make_obj(TV_HERB, herbs[i]);
+		require(obj);
+		obj->kind->aware = false;
+		require(!object_is_known(obj));
+		pile_insert(&player->gear, obj);
+		update_player_object_knowledge(player);
+		require(!object_is_known(obj));
+		add_ability(&player->abilities, a);
+		locate_ability(player->abilities, a)->active = true;
+		update_player_object_knowledge(player);
+		eq(object_is_known(obj), true);
+		remove_ability(&player->abilities, a);
+		pile_excise(&player->gear, obj);
+		object_delete(NULL, &obj);
+	}
+	ok;
+}
+
 const char *suite_name = "player/exp-ident";
 struct test tests[] = {
 	{ "fixed-exp", test_fixed_exp },
@@ -189,5 +217,6 @@ struct test tests[] = {
 	{ "wield-aware-silent", test_wield_aware_silent },
 	{ "wield-stat-message", test_wield_stat_message },
 	{ "wield-zero-bonus", test_wield_zero_bonus },
+	{ "alchemy-herb", test_alchemy_herb },
 	{ NULL, NULL }
 };
