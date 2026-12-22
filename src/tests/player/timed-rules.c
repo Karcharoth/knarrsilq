@@ -600,6 +600,39 @@ static int test_nocaster_save(void *state) {
 	ok;
 }
 
+/* With both dice fixed equal, a save succeeds exactly when Will reaches the
+ * difficulty: a no-caster save is against 10 while Morgoth (Will 25) acts.
+ * Runs last, as the dice stay fixed. */
+static int test_nocaster_difficulty(void *state) {
+	struct monster *mon = NULL;
+	int i;
+	int old_current = cave->mon_current;
+	struct loc grid;
+
+	clear_all_timed();
+	for (i = 1; i < 9 && !mon; i++) {
+		grid = loc_sum(player->grid, ddgrid_ddd[i % 8]);
+		if (square_isempty(cave, grid)) {
+			mon = t_add_monster(cave, grid, "Morgoth, Lord of Darkness");
+		}
+	}
+	require(mon);
+	cave->mon_current = mon->midx;
+	rand_fix(50);
+	player->state.skill_use[SKILL_WILL] = 10;
+	require(!player_inc_check_nocaster(player, TMD_CONFUSED));
+	require(player_inc_check(player, TMD_CONFUSED, false));
+	player->state.skill_use[SKILL_WILL] = 9;
+	require(player_inc_check_nocaster(player, TMD_CONFUSED));
+	player->state.skill_use[SKILL_WILL] = 25;
+	require(!player_inc_check(player, TMD_CONFUSED, false));
+	player->state.skill_use[SKILL_WILL] = 24;
+	require(player_inc_check(player, TMD_CONFUSED, false));
+	cave->mon_current = old_current;
+	delete_monster(cave, mon->grid);
+	ok;
+}
+
 struct test tests[] = {
 	{ "nocaster_save", test_nocaster_save },
 	{ "food_bands", test_food_bands },
@@ -622,5 +655,6 @@ struct test tests[] = {
 	{ "stat_potion", test_stat_potion },
 	{ "restore_voice", test_restore_voice },
 	{ "self_knowledge_stun", test_self_knowledge_stun },
+	{ "nocaster_difficulty", test_nocaster_difficulty },
 	{ NULL, NULL }
 };

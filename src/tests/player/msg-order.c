@@ -26,6 +26,7 @@
 #include "player-birth.h"
 #include "player-calcs.h"
 #include "player-util.h"
+#include "player-timed.h"
 
 #define MAX_MSGS 16
 static char msgs[MAX_MSGS][256];
@@ -198,11 +199,37 @@ static int test_death_no_ident(void *state) {
 	ok;
 }
 
+/* A monster exchanging places is announced before the attack of
+ * opportunity (Sil-Q melee2.c:3790-3806) */
+static int test_exchange_order(void *state) {
+	struct monster *mon = add_neighbour("Cat warrior");
+	struct loc grid = player->grid;
+	int i, swap, attack;
+
+	require(mon);
+	mflag_on(mon->mflag, MFLAG_VISIBLE);
+	player->timed[TMD_AFRAID] = 0;
+	player->timed[TMD_ENTRANCED] = 0;
+	player->timed[TMD_STUN] = 0;
+	n_msg = 0;
+	process_move_exchange_places(mon);
+	require(!loc_eq(grid, player->grid));
+	swap = msg_index("exchanges places with you.");
+	attack = msg_index("slips past.");
+	require(swap >= 0);
+	require(attack > swap);
+	for (i = cave_monster_max(cave) - 1; i >= 1; i--) {
+		if (cave_monster(cave, i)->race) delete_monster_idx(cave, i);
+	}
+	ok;
+}
+
 const char *suite_name = "player/msg-order";
 struct test tests[] = {
 	{ "notice before interrupt", test_notice_before_interrupt },
 	{ "hatch unseen", test_hatch_unseen },
 	{ "takeoff cursed", test_takeoff_cursed },
 	{ "death no ident", test_death_no_ident },
+	{ "exchange order", test_exchange_order },
 	{ NULL, NULL }
 };

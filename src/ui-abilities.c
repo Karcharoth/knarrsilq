@@ -116,7 +116,7 @@ static bool bane_menu(void)
 	struct menu menu;
 	menu_iter menu_f = { NULL, NULL, bane_display, bane_action, NULL };
 	region area = { COL_DESCRIPTION, 4, -1,
-		(int)N_ELEMENTS(bane_types) + 3 };
+		(int)N_ELEMENTS(bane_types) + 2 };
 	ui_event menu_result;
 	int i;
 	bane_types[0].kills = 0;

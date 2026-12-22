@@ -2517,7 +2517,7 @@ static bool make_move(struct monster *mon, struct loc *tgrid, bool fear,
 /**
  * Deal with the monster Ability: exchange places
  */
-static void process_move_exchange_places(struct monster *mon)
+void process_move_exchange_places(struct monster *mon)
 {
     struct monster_lore *lore = get_lore(mon->race);
     char m_name1[80];
