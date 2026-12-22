@@ -1178,7 +1178,8 @@ static void do_animation(void)
 		if (!mon || !mon->race || !monster_is_visible(mon))
 			continue;
 		else if (rf_has(mon->race->flags, RF_ATTR_MULTI))
-			attr = randint1(BASIC_COLORS - 1);
+			/* Any colour but dark and the shaded background */
+			attr = randint1(COLOUR_SHADE - 1);
 		else if (rf_has(mon->race->flags, RF_ATTR_FLICKER)) {
 			uint8_t base_attr = monster_x_attr[mon->race->ridx];
 
