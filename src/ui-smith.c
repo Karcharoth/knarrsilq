@@ -699,6 +699,7 @@ static void special_menu(const char *name, int row)
 
 	/* Select an entry */
 	evt = menu_select(&menu, 0, false);
+	menu_refresh(&menu, false);
 
 	/* Set the new value appropriately */
 	if (evt.type == EVT_SELECT) {
@@ -720,7 +721,6 @@ static void special_menu(const char *name, int row)
 	}
 	object_wipe(&old_obj);
 
-	menu_refresh(&menu, false);
 	mem_free(affordable_specials);
 	mem_free(smithing_specials);
 
