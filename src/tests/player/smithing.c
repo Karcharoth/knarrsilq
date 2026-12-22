@@ -938,7 +938,7 @@ static int test_artefacts_reload(void *state) {
 static struct object *resumed_work(struct smithing_cost *cost)
 {
 	memset(cost, 0, sizeof(*cost));
-	return &smith_work.obj;
+	return &player->smith_work->obj;
 }
 
 /* Save, clear the game and load again */
@@ -965,37 +965,37 @@ static int test_work_reload(void *state) {
 	uint16_t aidx;
 
 	require(obj);
-	wipe_smithing_work();
-	object_copy(&smith_work.obj, obj);
-	object_copy(&smith_work.plain, obj);
+	wipe_smithing_work(player);
+	object_copy(&player->smith_work->obj, obj);
+	object_copy(&player->smith_work->plain, obj);
 	object_delete(cave, &obj);
-	smith_work.obj.att = 3;
-	my_strcpy(smith_work.art_name, "of Resuming",
-		sizeof(smith_work.art_name));
-	smith_work.art.name = smith_work.art_name;
-	smith_work.obj.artifact = &smith_work.art;
-	add_artefact_details(&smith_work.art, &smith_work.obj);
+	player->smith_work->obj.att = 3;
+	my_strcpy(player->smith_work->art_name, "of Resuming",
+		sizeof(player->smith_work->art_name));
+	player->smith_work->art.name = player->smith_work->art_name;
+	player->smith_work->obj.artifact = &player->smith_work->art;
+	add_artefact_details(&player->smith_work->art, &player->smith_work->obj);
 	player->smithing_leftover = 7;
 
 	require(reload());
 	eq(player->smithing_leftover, 7);
-	require(smith_work.loaded);
-	require(smith_work.obj.kind);
-	ptreq(smith_work.obj.kind,
+	require(player->smith_work->loaded);
+	require(player->smith_work->obj.kind);
+	ptreq(player->smith_work->obj.kind,
 		lookup_kind(TV_SWORD, lookup_sval(TV_SWORD, "Dagger")));
-	eq(smith_work.obj.att, 3);
-	ptreq(smith_work.obj.artifact, &smith_work.art);
-	require(streq(smith_work.art.name, "of Resuming"));
+	eq(player->smith_work->obj.att, 3);
+	ptreq(player->smith_work->obj.artifact, &player->smith_work->art);
+	require(streq(player->smith_work->art.name, "of Resuming"));
 
 	/* The smithing menu completes the artefact from the item */
-	add_artefact_details(&smith_work.art, &smith_work.obj);
-	eq(smith_work.art.att, 3);
-	require(smith_work.plain.kind);
-	eq(smith_work.plain.att, smith_work.plain.kind->att);
+	add_artefact_details(&player->smith_work->art, &player->smith_work->obj);
+	eq(player->smith_work->art.att, 3);
+	require(player->smith_work->plain.kind);
+	eq(player->smith_work->plain.att, player->smith_work->plain.kind->att);
 
 	/* Resuming takes the turns left and makes the artefact */
 	aidx = z_info->a_max;
-	eq(smith_work.art.aidx, aidx);
+	eq(player->smith_work->art.aidx, aidx);
 	smith_object_hook = resumed_work;
 	player->upkeep->smithing = false;
 	do_cmd_smith_aux(false);
@@ -1021,17 +1021,113 @@ static int test_work_reload_pval(void *state) {
 	struct object *obj = make_obj(TV_RING, "Strength");
 
 	require(obj);
-	wipe_smithing_work();
+	wipe_smithing_work(player);
 	obj->pval = 2;
 	obj->modifiers[OBJ_MOD_STR] = 2;
-	object_copy(&smith_work.obj, obj);
+	object_copy(&player->smith_work->obj, obj);
 	object_delete(cave, &obj);
 	player->smithing_leftover = 4;
 	require(reload());
 	eq(player->smithing_leftover, 4);
-	eq(smith_work.obj.pval, 2);
-	eq(smith_work.obj.modifiers[OBJ_MOD_STR], 2);
-	null(smith_work.obj.artifact);
+	eq(player->smith_work->obj.pval, 2);
+	eq(player->smith_work->obj.modifiers[OBJ_MOD_STR], 2);
+	null(player->smith_work->obj.artifact);
+	ok;
+}
+
+/* An artefact design keeps its slay, brand, ability and kind property
+ * marks through a reload */
+static int test_work_reload_props(void *state) {
+	struct object *obj = make_obj(TV_SWORD, "Dagger");
+	struct smithing_work *w;
+	struct ability *power = lookup_ability(SKILL_MELEE, "Power");
+
+	require(obj);
+	require(power);
+	wipe_smithing_work(player);
+	w = player->smith_work;
+	object_copy(&w->obj, obj);
+	object_copy(&w->plain, obj);
+	object_delete(cave, &obj);
+	w->obj.slays = mem_zalloc(z_info->slay_max * sizeof(bool));
+	w->obj.slays[1] = true;
+	w->obj.brands = mem_zalloc(z_info->brand_max * sizeof(bool));
+	w->obj.brands[1] = true;
+	add_ability(&w->obj.abilities, power);
+	w->kind_prop_chosen = mem_zalloc((z_info->property_max + 1)
+		* sizeof(bool));
+	w->kind_prop_chosen[2] = true;
+	my_strcpy(w->art_name, "of Properties", sizeof(w->art_name));
+	w->art.name = w->art_name;
+	w->obj.artifact = &w->art;
+	player->smithing_leftover = 5;
+
+	require(reload());
+	w = player->smith_work;
+	power = lookup_ability(SKILL_MELEE, "Power");
+	eq(player->smithing_leftover, 5);
+	require(w->obj.slays && w->obj.slays[1]);
+	require(w->obj.brands && w->obj.brands[1]);
+	require(locate_ability(w->obj.abilities, power));
+	require(w->kind_prop_chosen);
+	require(w->kind_prop_chosen[2]);
+	require(!w->kind_prop_chosen[1]);
+	ptreq(w->obj.artifact, &w->art);
+	add_artefact_details(&w->art, &w->obj);
+	require(w->art.slays && w->art.slays[1]);
+	require(w->art.brands && w->art.brands[1]);
+	require(locate_ability(w->art.abilities, power));
+	ok;
+}
+
+/* A savefile from before the item was saved (gear block version 1) loads
+ * with nothing to resume */
+static int test_work_gear_v1(void *state) {
+	struct object *obj = make_obj(TV_SWORD, "Dagger");
+	FILE *f;
+	long len;
+	char *data;
+	long i;
+	bool patched = false;
+
+	require(obj);
+	wipe_smithing_work(player);
+	object_copy(&player->smith_work->obj, obj);
+	object_delete(cave, &obj);
+	player->smithing_leftover = 6;
+	require(savefile_save("TestSmithing"));
+
+	/* Mark the gear block as version 1 */
+	f = fopen("TestSmithing", "r+b");
+	require(f);
+	fseek(f, 0, SEEK_END);
+	len = ftell(f);
+	fseek(f, 0, SEEK_SET);
+	data = mem_alloc(len);
+	require(fread(data, 1, len, f) == (size_t) len);
+	for (i = 0; i + 20 <= len && !patched; i++) {
+		if (!memcmp(data + i, "gear\0\0\0\0\0\0\0\0\0\0\0\0", 16)) {
+			eq(data[i + 16], 2);
+			data[i + 16] = 1;
+			patched = true;
+		}
+	}
+	require(patched);
+	fseek(f, 0, SEEK_SET);
+	require(fwrite(data, 1, len, f) == (size_t) len);
+	fclose(f);
+	mem_free(data);
+
+	play_again = true;
+	wipe_mon_list(cave, player);
+	cleanup_angband();
+	init_angband();
+	play_again = false;
+	require(savefile_load("TestSmithing", false));
+	file_delete("TestSmithing");
+	eq(player->smithing_leftover, 0);
+	null(player->smith_work->obj.kind);
+	require(!player->smith_work->loaded);
 	ok;
 }
 
@@ -1040,14 +1136,14 @@ static int test_work_none(void *state) {
 	struct object *obj = make_obj(TV_SWORD, "Dagger");
 
 	require(obj);
-	wipe_smithing_work();
-	object_copy(&smith_work.obj, obj);
+	wipe_smithing_work(player);
+	object_copy(&player->smith_work->obj, obj);
 	object_delete(cave, &obj);
 	player->smithing_leftover = 0;
 	require(reload());
 	eq(player->smithing_leftover, 0);
-	null(smith_work.obj.kind);
-	require(!smith_work.loaded);
+	null(player->smith_work->obj.kind);
+	require(!player->smith_work->loaded);
 	ok;
 }
 
@@ -1107,5 +1203,7 @@ struct test tests[] = {
 	{ "work_reload", test_work_reload },
 	{ "work_reload_pval", test_work_reload_pval },
 	{ "work_none", test_work_none },
+	{ "work_reload_props", test_work_reload_props },
+	{ "work_gear_v1", test_work_gear_v1 },
 	{ NULL, NULL }
 };

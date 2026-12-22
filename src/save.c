@@ -789,29 +789,42 @@ static void wr_gear_aux(struct object *gear)
  */
 static void wr_smithing_work(void)
 {
+	struct smithing_work *work = player->smith_work;
 	struct object obj;
 
-	if ((player->smithing_leftover <= 0) || !smith_work.obj.kind) {
+	if ((player->smithing_leftover <= 0) || !work->obj.kind) {
 		wr_byte(0);
 		return;
 	}
 	wr_byte(1);
 
 	/* The artefact is not yet in the artifact list, so is saved by name */
-	obj = smith_work.obj;
+	obj = work->obj;
 	obj.artifact = NULL;
 	wr_item(&obj);
-	wr_string(smith_work.obj.artifact ? smith_work.art_name : "");
+	wr_string(work->obj.artifact ? work->art_name : "");
 
 	/* What the menus need to change the item */
-	if (smith_work.plain.kind) {
+	if (work->plain.kind) {
 		wr_byte(1);
-		wr_item(&smith_work.plain);
+		wr_item(&work->plain);
 	} else {
 		wr_byte(0);
 	}
-	wr_s16b(smith_work.pval_plain);
-	wr_byte(smith_work.numbers_changed ? 1 : 0);
+	wr_s16b(work->pval_plain);
+	wr_byte(work->numbers_changed ? 1 : 0);
+
+	/* Properties of the kind also chosen for the artefact */
+	if (work->kind_prop_chosen) {
+		uint16_t i, n = z_info->property_max + 1;
+
+		wr_u16b(n);
+		for (i = 0; i < n; i++) {
+			wr_byte(work->kind_prop_chosen[i] ? 1 : 0);
+		}
+	} else {
+		wr_u16b(0);
+	}
 }
 
 void wr_gear(void)

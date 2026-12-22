@@ -20,6 +20,8 @@
 #include "effects.h"
 #include "init.h"
 #include "obj-pile.h"
+#include "cmd-core.h"
+#include "obj-smith.h"
 #include "obj-util.h"
 #include "player-abilities.h"
 #include "player-birth.h"
@@ -370,6 +372,9 @@ void player_cleanup_members(struct player *p)
 	string_free(p->history);
 	release_ability_list(p->abilities);
 	release_ability_list(p->item_abilities);
+	wipe_smithing_work(p);
+	mem_free(p->smith_work);
+	p->smith_work = NULL;
 }
 
 
@@ -385,6 +390,7 @@ static void init_player(void) {
 	player->upkeep->inven = mem_zalloc((z_info->pack_size + 1) * sizeof(struct object *));
 	player->timed = mem_zalloc(TMD_MAX * sizeof(int16_t));
 	player->vaults = mem_zalloc(z_info->v_max * sizeof(int16_t));
+	player->smith_work = mem_zalloc(sizeof(struct smithing_work));
 
 	options_init_defaults(&player->opts);
 }

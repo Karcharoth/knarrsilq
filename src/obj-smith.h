@@ -116,10 +116,10 @@ struct smithing_work {
 	struct artifact art;	/* The artefact being made, if any */
 	char art_name[50];		/* The artefact's name */
 	bool numbers_changed;	/* The numbers of a special item were changed */
+	bool *kind_prop_chosen;	/* Properties of the kind also chosen for the
+							 * artefact, indexed as obj_properties */
 	bool loaded;			/* Read from a savefile, not yet seen by the menus */
 };
-
-extern struct smithing_work smith_work;
 
 
 int att_valid(struct object *obj);
@@ -159,7 +159,7 @@ bool object_has_property(struct obj_property *prop, struct object *obj,
 void add_object_property(struct obj_property *prop, struct object *obj,
 						   bool negative);
 void remove_object_property(struct obj_property *prop, struct object *obj);
-void wipe_smithing_work(void);
+void wipe_smithing_work(struct player *p);
 void do_cmd_smith_aux(bool flush);
 void do_cmd_smith(struct command *cmd);
 

@@ -48,23 +48,26 @@ const struct smithing_tval_desc smithing_tvals[MAX_SMITHING_TVALS] =
 	#undef SMITH_TYPE
 };
 
-struct smithing_work smith_work;
-
 /**
  * Clear the item being smithed and its artefact
  */
-void wipe_smithing_work(void)
+void wipe_smithing_work(struct player *p)
 {
-	object_wipe(&smith_work.obj);
-	object_wipe(&smith_work.plain);
-	mem_free(smith_work.art.slays);
-	mem_free(smith_work.art.brands);
-	release_ability_list(smith_work.art.abilities);
-	memset(&smith_work.art, 0, sizeof(smith_work.art));
-	smith_work.pval_plain = 0;
-	smith_work.art_name[0] = '\0';
-	smith_work.numbers_changed = false;
-	smith_work.loaded = false;
+	struct smithing_work *work = p->smith_work;
+
+	if (!work) return;
+	object_wipe(&work->obj);
+	object_wipe(&work->plain);
+	mem_free(work->art.slays);
+	mem_free(work->art.brands);
+	release_ability_list(work->art.abilities);
+	memset(&work->art, 0, sizeof(work->art));
+	mem_free(work->kind_prop_chosen);
+	work->kind_prop_chosen = NULL;
+	work->pval_plain = 0;
+	work->art_name[0] = '\0';
+	work->numbers_changed = false;
+	work->loaded = false;
 }
 
 /**

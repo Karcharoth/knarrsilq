@@ -32,6 +32,7 @@
 #include "obj-make.h"
 #include "obj-pile.h"
 #include "obj-properties.h"
+#include "obj-smith.h"
 #include "obj-tval.h"
 #include "obj-util.h"
 #include "object.h"
@@ -363,6 +364,7 @@ void player_init(struct player *p)
 								  sizeof(struct object *));
 	p->timed = mem_zalloc(TMD_MAX * sizeof(int16_t));
 	p->vaults = mem_zalloc(z_info->v_max * sizeof(int16_t));
+	p->smith_work = mem_zalloc(sizeof(struct smithing_work));
 
 	/* Options should persist */
 	p->opts = opts_save;

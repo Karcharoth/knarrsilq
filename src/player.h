@@ -26,6 +26,8 @@
 #include "object.h"
 #include "option.h"
 
+struct smithing_work;
+
 /**
  * Indexes of the player stats (hard-coded by savefiles).
  */
@@ -539,6 +541,7 @@ struct player {
 	int16_t stealth_score;	/* Modified stealth_score for this round */
 
 	int16_t smithing_leftover; /* Turns needed to finish the current item */
+	struct smithing_work *smith_work;	/* The item being smithed */
 	bool unique_forge_made; /* Has the unique forge been generated */
 	bool unique_forge_seen; /* Has the unique forge been encountered */
 

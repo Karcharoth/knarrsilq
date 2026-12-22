@@ -1478,12 +1478,14 @@ static int rd_gear_aux(struct object **gear)
  */
 static int rd_smithing_work(void)
 {
+	struct smithing_work *work = player->smith_work;
 	uint8_t tmp8u;
 	int16_t tmp16s;
+	uint16_t tmp16u;
 	char buf[50];
 	struct object *obj;
 
-	wipe_smithing_work();
+	wipe_smithing_work(player);
 	rd_byte(&tmp8u);
 	if (!tmp8u) {
 		player->smithing_leftover = 0;
@@ -1495,16 +1497,16 @@ static int rd_smithing_work(void)
 		note("Error reading smithing item");
 		return -1;
 	}
-	object_copy(&smith_work.obj, obj);
+	object_copy(&work->obj, obj);
 	object_delete(NULL, &obj);
 
 	/* An artefact gets its other details from the item when the smithing
 	 * menu next sees it, as the level is not yet loaded */
 	rd_string(buf, sizeof(buf));
 	if (buf[0]) {
-		my_strcpy(smith_work.art_name, buf, sizeof(smith_work.art_name));
-		smith_work.art.name = smith_work.art_name;
-		smith_work.obj.artifact = &smith_work.art;
+		my_strcpy(work->art_name, buf, sizeof(work->art_name));
+		work->art.name = work->art_name;
+		work->obj.artifact = &work->art;
 	}
 
 	rd_byte(&tmp8u);
@@ -1514,14 +1516,32 @@ static int rd_smithing_work(void)
 			note("Error reading smithing item");
 			return -1;
 		}
-		object_copy(&smith_work.plain, obj);
+		object_copy(&work->plain, obj);
 		object_delete(NULL, &obj);
 	}
 	rd_s16b(&tmp16s);
-	smith_work.pval_plain = tmp16s;
+	work->pval_plain = tmp16s;
 	rd_byte(&tmp8u);
-	smith_work.numbers_changed = tmp8u ? true : false;
-	smith_work.loaded = true;
+	work->numbers_changed = tmp8u ? true : false;
+
+	/* Properties of the kind also chosen for the artefact; marks for a
+	 * different list of properties are dropped */
+	rd_u16b(&tmp16u);
+	if (tmp16u) {
+		uint16_t i;
+		bool *marks = mem_zalloc(tmp16u * sizeof(bool));
+
+		for (i = 0; i < tmp16u; i++) {
+			rd_byte(&tmp8u);
+			marks[i] = tmp8u ? true : false;
+		}
+		if (tmp16u == z_info->property_max + 1) {
+			work->kind_prop_chosen = marks;
+		} else {
+			mem_free(marks);
+		}
+	}
+	work->loaded = true;
 	return 0;
 }
 
@@ -1569,7 +1589,7 @@ int rd_gear_1(void)
 
 	calc_inventory(player);
 
-	wipe_smithing_work();
+	wipe_smithing_work(player);
 	player->smithing_leftover = 0;
 
 	return 0;

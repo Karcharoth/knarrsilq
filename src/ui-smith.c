@@ -48,7 +48,7 @@
 /**
  * The smithed object
  */
-static struct object *smith_obj = &smith_work.obj;
+static struct object *smith_obj;
 
 /**
  * Backup of the smithed object.
@@ -64,12 +64,12 @@ static struct object *smith_obj_backup = &smith_obj_body_backup;
  * The smithed object as it was before any special enchantment, kept so that
  * an enchantment starts from the base item with its changed numbers.
  */
-static struct object *smith_obj_plain = &smith_work.plain;
+static struct object *smith_obj_plain;
 
 /**
  * The smithed artifact
  */
-static struct artifact *smith_art = &smith_work.art;
+static struct artifact *smith_art;
 
 /**
  * Current smithing cost
@@ -143,26 +143,25 @@ static void save_plain_object(void)
 {
 	object_wipe(smith_obj_plain);
 	object_copy(smith_obj_plain, smith_obj);
-	smith_work.pval_plain = pval;
+	player->smith_work->pval_plain = pval;
 }
 
 /**
  * Properties the item's kind already has, but which have also been chosen
  * for the artefact (shown as chosen; they change nothing else, as in Sil-Q)
  */
-static bool *kind_prop_chosen;
 
 static void clear_kind_prop_chosen(void)
 {
-	mem_free(kind_prop_chosen);
-	kind_prop_chosen = NULL;
+	mem_free(player->smith_work->kind_prop_chosen);
+	player->smith_work->kind_prop_chosen = NULL;
 }
 
 static void wipe_smithing_objects(void)
 {
 	clear_kind_prop_chosen();
 	object_wipe(smith_obj_backup);
-	wipe_smithing_work();
+	wipe_smithing_work(player);
 }
 
 static void reset_smithing_objects(struct object_kind *kind)
@@ -188,7 +187,7 @@ static void make_special(struct object *obj, struct ego_item *ego)
 {
 	object_wipe(obj);
 	object_copy(obj, smith_obj_plain);
-	obj->pval = smith_work.pval_plain;
+	obj->pval = player->smith_work->pval_plain;
 	create_special(obj, ego);
 }
 
@@ -570,7 +569,7 @@ static void tval_menu(const char *name, int row)
 	menu.browse_hook = smith_obj_browser;
 	menu_setpriv(&menu, MAX_SMITHING_TVALS, (void *)smithing_tvals);
 	region_erase(&big);
-	smith_work.numbers_changed = false;
+	player->smith_work->numbers_changed = false;
 	menu_layout(&menu, &area);
 
 	/* Select an entry */
@@ -677,7 +676,7 @@ static void special_menu(const char *name, int row)
 		object_wipe(smith_obj_plain);
 		create_base_object(kind, smith_obj_plain);
 		object_know(smith_obj_plain);
-		smith_work.pval_plain = pval_valid(smith_obj_plain) ?
+		player->smith_work->pval_plain = pval_valid(smith_obj_plain) ?
 			pval_default(smith_obj_plain) : 0;
 	}
 
@@ -795,7 +794,7 @@ static int get_smith_art_abilities(int skill)
 static void rename_artefact(void)
 {
 	char tmp[20];
-	char old_name[sizeof(smith_work.art_name)];
+	char old_name[sizeof(player->smith_work->art_name)];
 	char o_desc[30];
 	bool name_selected = false;
 
@@ -804,8 +803,9 @@ static void rename_artefact(void)
 
 	/* Use old name as a default, and keep it in case of cancellation */
 	my_strcpy(tmp, smith_art->name, sizeof(tmp));
-	my_strcpy(old_name, smith_work.art_name, sizeof(old_name));
-	my_strcpy(smith_work.art_name, "", sizeof(smith_work.art_name));
+	my_strcpy(old_name, player->smith_work->art_name, sizeof(old_name));
+	my_strcpy(player->smith_work->art_name, "",
+		sizeof(player->smith_work->art_name));
 
 	/* Determine object name */
 	object_desc(o_desc, sizeof(o_desc), smith_obj, ODESC_BASE, player);
@@ -821,16 +821,16 @@ static void rename_artefact(void)
 			my_strcpy(smith_art->name, tmp, MAX_LEN_ART_NAME);
 			player->upkeep->redraw |= (PR_MISC);
 		} else {
-			my_strcpy(smith_work.art_name, old_name,
-				sizeof(smith_work.art_name));
+			my_strcpy(player->smith_work->art_name, old_name,
+				sizeof(player->smith_work->art_name));
 			return;
 		}
 
 		if (tmp[0] != '\0')	{
 			name_selected = true;
 		} else {
-			my_strcpy(smith_work.art_name, old_name,
-				sizeof(smith_work.art_name));
+			my_strcpy(player->smith_work->art_name, old_name,
+				sizeof(player->smith_work->art_name));
 		}
 	}
 }
@@ -915,8 +915,9 @@ static void prop_display(struct menu *menu, int oid, bool cursor, int row,
 
 	/* A property of the kind shows as chosen only if chosen here too */
 	if (kind_has_property(choice[oid].prop)) {
-		chosen = kind_prop_chosen &&
-			kind_prop_chosen[choice[oid].prop - obj_properties];
+		bool *marks = player->smith_work->kind_prop_chosen;
+
+		chosen = marks && marks[choice[oid].prop - obj_properties];
 	}
 	char *name;
 
@@ -974,12 +975,14 @@ static bool prop_action(struct menu *m, const ui_event *event, int oid)
 			remove_object_property(choice[oid].prop, smith_obj);
 		} else {
 			/* The kind keeps it; only the choice is toggled */
-			if (!kind_prop_chosen) {
-				kind_prop_chosen = mem_zalloc((z_info->property_max + 1)
+			bool **marks = &player->smith_work->kind_prop_chosen;
+			size_t idx = choice[oid].prop - obj_properties;
+
+			if (!*marks) {
+				*marks = mem_zalloc((z_info->property_max + 1)
 					* sizeof(bool));
 			}
-			kind_prop_chosen[choice[oid].prop - obj_properties] =
-				!kind_prop_chosen[choice[oid].prop - obj_properties];
+			(*marks)[idx] = !(*marks)[idx];
 		}
 		return true;
 	}
@@ -1100,11 +1103,12 @@ static void artefact_menu(const char *name, int row)
 
 	/* A new artefact is named after its maker */
 	if (!smith_obj->artifact) {
-		strnfmt(smith_work.art_name, sizeof(smith_work.art_name), "of %s",
+		strnfmt(player->smith_work->art_name,
+			sizeof(player->smith_work->art_name), "of %s",
 			player->full_name);
 	}
 	smith_obj->artifact = smith_art;
-	smith_art->name = smith_work.art_name;
+	smith_art->name = player->smith_work->art_name;
 
 	/* All self-made artefacts ignore the base elements */
 	for (i = ELEM_BASE_MIN; i < ELEM_HIGH_MIN; i++) {
@@ -1370,7 +1374,7 @@ static void numbers_menu(const char *name, int row)
 	player->smithing_leftover = 0;
 
 	/* Enchantment is fixed once the numbers of a special item are seen */
-	if (smith_obj->ego) smith_work.numbers_changed = true;
+	if (smith_obj->ego) player->smith_work->numbers_changed = true;
 
 	/* Set validity status */
 	numbers_set_validity();
@@ -1488,7 +1492,7 @@ static void smithing_menu_browser(int oid, void *data, const region *loc)
 	}
 
 	/* Notes */
-	if ((oid == 1) && smith_work.numbers_changed) {
+	if ((oid == 1) && player->smith_work->numbers_changed) {
 		Term_gotoxy(COL_SMT2, ROW_SMT1 + 3);
 		text_out_c(COLOUR_L_DARK, "%s", extra[0]);
 		Term_gotoxy(COL_SMT2, ROW_SMT1 + 4);
@@ -1525,7 +1529,7 @@ static void check_smithing_menu_row_colors(void)
 		}
 		if (i == 1) {
 			if (!smith_obj->kind || smith_obj->artifact ||
-				smith_work.numbers_changed ||
+				player->smith_work->numbers_changed ||
 				tval_is_jewelry(smith_obj) || tval_is_horn(smith_obj) ||
 				strstr(smith_obj->kind->name, "Shovel") ||
 				(tval_is_ammo(smith_obj) && (smith_obj->att > 0))) {
@@ -1585,6 +1589,11 @@ struct object *textui_smith_object(struct smithing_cost *cost)
 {
 	region area = {COL_SMT1, ROW_SMT1, COL_SMT2 - COL_SMT1,
 				   ROW_SMT2 - ROW_SMT1};
+
+	/* The item being smithed is kept with the player */
+	smith_obj = &player->smith_work->obj;
+	smith_obj_plain = &player->smith_work->plain;
+	smith_art = &player->smith_work->art;
 	/* Work in progress needs no menu */
 	if (player->upkeep->smithing) {
 		*cost = current_cost;
@@ -1593,14 +1602,14 @@ struct object *textui_smith_object(struct smithing_cost *cost)
 
 	/* Keep an interrupted item so it can be resumed; otherwise wipe the
 	 * smithing item and artefact */
-	if ((player->smithing_leftover > 0) && smith_work.loaded) {
+	if ((player->smithing_leftover > 0) && player->smith_work->loaded) {
 		/* The item read from a savefile has its special bonus included */
 		pval = pval_valid(smith_obj) ? smith_obj->pval : 0;
 		object_wipe(smith_obj_backup);
 		object_copy(smith_obj_backup, smith_obj);
 		pval_included = false;
 		if (smith_obj->artifact) add_artefact_details(smith_art, smith_obj);
-		smith_work.loaded = false;
+		player->smith_work->loaded = false;
 	} else if (player->smithing_leftover > 0) {
 		exclude_pval(smith_obj);
 	} else {
