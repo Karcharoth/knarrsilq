@@ -551,20 +551,14 @@ static void prt_health(int row, int col)
 }
 
 /**
- * Displays the amount of bleeding.
- * This is a bit tricky as it is in the same row as poison, *unless* you have
- * both, in which case it is the row above.
+ * Displays the amount of bleeding, on its own row.
  */
 static void prt_cut(int row, int col)
 {
-	int r = row;
-
-	if (player->timed[TMD_POISONED]) r--;
-
 	/* Clear out what was there before. */
-	put_str(format("%*s", col_map[SIDEBAR_LEFT] - col, " "), r, col);
+	put_str(format("%*s", col_map[SIDEBAR_LEFT] - col, " "), row, col);
 
-	prt_one_tmd(r, col, TMD_CUT);
+	prt_one_tmd(row, col, TMD_CUT);
 }
 
 
@@ -757,7 +751,7 @@ static const struct side_handler_t
 	{ prt_health,  11, EVENT_MONSTERHEALTH },/* May overlap downwards */
 	{ NULL,        14, 0 },
 	{ NULL,        20, 0 },
-	{ prt_cut,     15, EVENT_STATUS },/* May overlap upwards */
+	{ prt_cut,     15, EVENT_STATUS },
 	{ prt_poisoned,16, EVENT_STATUS },
 	{ prt_song,    12, EVENT_SONG },/* May overlap downwards */
 	{ NULL,        18, 0 },
