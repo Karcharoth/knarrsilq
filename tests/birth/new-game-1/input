@@ -12,5 +12,4 @@ key enter
 # Character birthed.
 player-race?
 player-house?
-player-sex?
 quit
