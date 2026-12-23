@@ -914,6 +914,36 @@ static int test_stacking_rules(void *state) {
 	ok;
 }
 
+/*
+ * Searching marks an object on an adjacent dark floor square even when the
+ * floor itself is remembered (Sil-Q only remembers glowing floor); on a
+ * remembered glowing floor it does not
+ */
+static int test_search_marks_dark_object(void *state) {
+	struct loc grid = loc_sum(player->grid, loc(1, 0));
+	struct object *obj = object_new();
+	bool dummy;
+
+	square_set_feat(cave, grid, FEAT_FLOOR);
+	sqinfo_off(square(cave, grid)->info, SQUARE_GLOW);
+	square_mark(cave, grid);
+	object_prep(obj, lookup_kind(TV_FLASK, 1), 0, RANDOMISE);
+	require(floor_carry(cave, grid, obj, &dummy));
+	obj->marked = false;
+	search(player);
+	require(obj->marked);
+
+	obj->marked = false;
+	sqinfo_on(square(cave, grid)->info, SQUARE_GLOW);
+	square_mark(cave, grid);
+	search(player);
+	require(!obj->marked);
+	sqinfo_off(square(cave, grid)->info, SQUARE_GLOW);
+	square_excise_object(cave, grid, obj);
+	object_delete(cave, &obj);
+	ok;
+}
+
 const char *suite_name = "player/pickup";
 struct test tests[] = {
 	{ "pickup all", test_pickup_all },
@@ -946,5 +976,6 @@ struct test tests[] = {
 	{ "pickup not overflow", test_pickup_not_overflow },
 	{ "takeoff joins overfull", test_takeoff_joins_overfull },
 	{ "combine inscribed", test_combine_inscribed },
+	{ "search marks dark object", test_search_marks_dark_object },
 	{ NULL, NULL }
 };

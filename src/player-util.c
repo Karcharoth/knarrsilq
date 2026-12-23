@@ -1634,13 +1634,18 @@ static void search_square(struct player *p, struct loc grid, int dist,
 
 	/* If searching, discover unknown adjacent squares of interest */
 	if (searching) {
-		if ((dist == 1) && !square_ismark(cave, grid)) {
+		bool floorlike = (square_isfloor(cave, grid) &&
+						  !square_isvisibletrap(cave, grid)) ||
+			square_issecrettrap(cave, grid);
+
+		/* Sil-Q only remembers glowing floor, so a remembered unlit floor
+		 * counts as unknown here */
+		if ((dist == 1) && !(square_ismark(cave, grid) &&
+							 (!floorlike || square_isglow(cave, grid)))) {
 			struct object *square_obj = square_object(cave, grid);
 
 			/* Mark all squares except floor and hidden traps */
-            if (!((square_isfloor(cave, grid) &&
-				   !square_isvisibletrap(cave, grid)) ||
-				  square_issecrettrap(cave, grid))) {
+            if (!floorlike) {
                 sqinfo_on(square(cave, grid)->info, SQUARE_MARK);
             }
 			
