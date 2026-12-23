@@ -962,6 +962,15 @@ bool project(struct source origin, int rad, struct loc finish,
 	event_signal_blast(EVENT_EXPLOSION, typ, num_grids, distance_to_grid,
 					   drawing, player_sees_grid, blast_grid, centre);
 
+	/* Affect features in every relevant grid */
+	if (flg & (PROJECT_GRID)) {
+		for (i = 0; i < num_grids; i++) {
+			if (project_f(origin, blast_grid[i], dif, typ)) {
+				notice = true;
+			}
+		}
+	}
+
 	/* Affect objects on every relevant grid */
 	if (flg & (PROJECT_ITEM)) {
 		for (i = 0; i < num_grids; i++) {
@@ -1041,15 +1050,6 @@ bool project(struct source origin, int rad, struct loc finish,
 					return notice;
 				}
 				break;
-			}
-		}
-	}
-
-	/* Affect features in every relevant grid */
-	if (flg & (PROJECT_GRID)) {
-		for (i = 0; i < num_grids; i++) {
-			if (project_f(origin, blast_grid[i], dif, typ)) {
-				notice = true;
 			}
 		}
 	}
