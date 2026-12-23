@@ -183,11 +183,15 @@ static int test_fearless_aggravated(void *state) {
 	calc_stance(mon);
 	eq(mon->stance, STANCE_CONFIDENT);
 
-	/* Aggressive with it */
+	/* Aggressive with it; a tracked monster's bar is redrawn (WP117-009) */
 	player->state.flags[OF_AGGRAVATE] = 1;
 	mon->morale = -10;
+	player->upkeep->health_who = mon;
+	player->upkeep->redraw &= ~(PR_HEALTH);
 	calc_stance(mon);
 	eq(mon->stance, STANCE_AGGRESSIVE);
+	require(player->upkeep->redraw & PR_HEALTH);
+	player->upkeep->health_who = NULL;
 
 	/* Mindless monsters are aggressive anyway */
 	rf_on(race.flags, RF_MINDLESS);

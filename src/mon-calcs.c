@@ -231,6 +231,10 @@ void calc_morale(struct monster *mon)
 	morale += mon->tmp_morale;
 
 	/* Update the morale */
+	/* Redisplay the health bar's morale */
+	if ((mon->morale != morale) && (player->upkeep->health_who == mon))
+		player->upkeep->redraw |= (PR_HEALTH);
+
 	mon->morale = morale;
 }	
 
@@ -348,6 +352,10 @@ void calc_stance(struct monster *mon)
 		mon->min_range = 0;
 		
  	}
+
+	/* Redisplay the health bar's stance */
+	if ((mon->stance != stance) && (player->upkeep->health_who == mon))
+		player->upkeep->redraw |= (PR_HEALTH);
 
 	/* Update the monster's stance */
 	mon->stance = stance;
