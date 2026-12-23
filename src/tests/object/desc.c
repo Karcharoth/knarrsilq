@@ -217,6 +217,11 @@ static int test_inscriptions(void *state) {
 	obj->pseudo = OBJ_PSEUDO_NONE;
 	object_desc(buf, sizeof(buf), obj, ODESC_BASE | ODESC_EXTRA, player);
 	require(strstr(buf, " {x}"));
+	/* Mode 2 (the smithing preview) stops before inscriptions
+	 * (object1.c:1211-1213) */
+	object_desc(buf, sizeof(buf), obj,
+		ODESC_BASE | ODESC_EXTRA | ODESC_NOINSCRIP, player);
+	require(!strchr(buf, '{'));
 	object_delete(NULL, &obj);
 	ok;
 }

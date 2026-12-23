@@ -135,8 +135,7 @@ static void object_list_format_section(const object_list_t *list,
 			uint8_t a = COLOUR_RED;
 			wchar_t c = L'*';
 
-			if (object_is_known(list->entries[entry_index].object) &&
-				list->entries[entry_index].object->kind != NULL) {
+			if (list->entries[entry_index].object->kind != NULL) {
 				a = object_attr(list->entries[entry_index].object);
 				c = object_char(list->entries[entry_index].object);
 			}

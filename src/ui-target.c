@@ -988,7 +988,7 @@ void textui_target(void)
  */
 void textui_target_closest(void)
 {
-	if (target_set_closest(TARGET_KILL, NULL)) {
+	if (target_set_closest(TARGET_KILL, NULL, 0)) {
 		bool visibility;
 		struct loc target;
 

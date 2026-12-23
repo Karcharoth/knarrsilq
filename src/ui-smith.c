@@ -204,7 +204,7 @@ static void show_smith_obj(void)
 	bool affordable = true;
 	int costs = 0;
 	char o_desc[80];
-	int mode = ODESC_FULL | ODESC_CAPITAL | ODESC_SPOIL;
+	int mode = ODESC_FULL | ODESC_CAPITAL | ODESC_SPOIL | ODESC_NOINSCRIP;
 	textblock *tb;
 	region bottom = { COL_SMT2, MAX_SMITHING_TVALS + 3, 0, 0};
 	region right = { COL_SMT4, ROW_SMT1, 0, 0};

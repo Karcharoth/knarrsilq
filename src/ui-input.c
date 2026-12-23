@@ -1626,7 +1626,7 @@ static bool textui_get_aim_dir(int *dp, int range)
 					dir = DIR_TARGET;
 			} else if (ke.key.code == '\'') {
 				/* Set to closest target */
-				if (target_set_closest(TARGET_KILL, NULL)) {
+				if (target_set_closest(TARGET_KILL, NULL, range)) {
 					dir = DIR_TARGET;
 				} else {
 					need_beep = true;

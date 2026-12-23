@@ -57,6 +57,6 @@ struct monster *target_get_monster(void);
 bool target_sighted(void);
 struct point_set *target_get_monsters(int mode, monster_predicate pred,
 	bool restrict_to_panel);
-bool target_set_closest(int mode, monster_predicate pred);
+bool target_set_closest(int mode, monster_predicate pred, int range);
 
 #endif /* !TARGET_H */

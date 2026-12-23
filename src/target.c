@@ -490,31 +490,34 @@ struct point_set *target_get_monsters(int mode, monster_predicate pred,
 
 /**
  * Set target to closest monster.
+ *
+ * \param range If positive, only monsters within this distance of the player
+ * are considered, as in Sil-Q's get_sorted_target_list(TARGET_KILL, range);
+ * an existing target is kept when none qualifies.
  */
-bool target_set_closest(int mode, monster_predicate pred)
+bool target_set_closest(int mode, monster_predicate pred, int range)
 {
-	struct monster *mon;
+	struct monster *mon = NULL;
 	char m_name[80];
 	struct point_set *targets;
-
-	/* Cancel old target */
-	target_set_monster(NULL);
+	int i;
 
 	/* Get ready to do targetting */
 	targets = target_get_monsters(mode, pred, false);
 
-	/* If nothing was prepared, then return */
-	if (point_set_size(targets) < 1) {
-		msg("No Available Target.");
-		point_set_dispose(targets);
-		return false;
+	/* Find the first targetable monster in range (sorted by distance) */
+	for (i = 0; i < point_set_size(targets); i++) {
+		struct monster *m = square_monster(cave, targets->pts[i]);
+
+		if (!m || !target_able(m)) continue;
+		if ((range > 0) && (distance(player->grid, targets->pts[i]) > range))
+			continue;
+		mon = m;
+		break;
 	}
 
-	/* Find the first monster in the queue */
-	mon = square_monster(cave, targets->pts[0]);
-	
-	/* Target the monster, if possible */
-	if (!target_able(mon)) {
+	/* If nothing was found, then return */
+	if (!mon) {
 		msg("No Available Target.");
 		point_set_dispose(targets);
 		return false;

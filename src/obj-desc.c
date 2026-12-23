@@ -581,7 +581,8 @@ size_t object_desc(char *buf, size_t max, const struct object *obj,
 			end = obj_desc_light(obj, buf, max, end);
 		end = obj_desc_mods(obj, buf, max, end, known);
 		end = obj_desc_charges(obj, buf, max, end, mode);
-		end = obj_desc_inscrip(obj, buf, max, end, known);
+		if (!(mode & ODESC_NOINSCRIP))
+			end = obj_desc_inscrip(obj, buf, max, end, known);
 	}
 
 	if (mode & ODESC_CAPITAL)

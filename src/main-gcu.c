@@ -27,6 +27,8 @@
 
 #ifdef USE_GCU
 #include "main.h"
+#include <poll.h>
+#include <signal.h>
 
 /**
  * Avoid 'struct term' name conflict with <curses.h> (via <term.h>) on AIX
@@ -784,6 +786,21 @@ static void do_gcu_resize(void) {
 
 
 /**
+ * True if the terminal on standard input has gone away (hangup or error),
+ * as opposed to the normal halfdelay() timeout.
+ */
+static bool gcu_input_hung_up(void)
+{
+	struct pollfd pfd;
+
+	pfd.fd = 0;
+	pfd.events = POLLIN;
+	pfd.revents = 0;
+	if (poll(&pfd, 1, 0) < 0) return false;
+	return (pfd.revents & (POLLHUP | POLLERR | POLLNVAL)) != 0;
+}
+
+/**
  * Process events, with optional wait
  */
 static errr Term_xtra_gcu_event(int v) {
@@ -795,6 +812,8 @@ static errr Term_xtra_gcu_event(int v) {
 		halfdelay(2);
 		i = getch();
 		while (i == ERR) {
+			/* Broken input is special (as Sil-Q's exit_game_panic) */
+			if (gcu_input_hung_up()) raise(SIGTERM);
 			i = getch();
 			idle_update();
 		}

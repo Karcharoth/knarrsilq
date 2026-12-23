@@ -1620,6 +1620,10 @@ static void ranged_helper(struct player *p,	struct object *obj, int dir,
 	/* Check for target validity */
 	if ((dir == DIR_TARGET) && target_okay(range)) {
 		target_get(&target);
+	} else if (dir == DIR_TARGET) {
+		/* Never fall back to the player's own grid */
+		msg("No Available Target.");
+		return;
 	}
 
 	/* Handle player fear */
@@ -2286,7 +2290,8 @@ void do_cmd_fire_at_nearest(void) {
 	}
 
 	/* Require foe */
-	if (!target_set_closest((TARGET_KILL | TARGET_QUIET), NULL)) return;
+	if (!target_set_closest((TARGET_KILL | TARGET_QUIET), NULL,
+			archery_range(bow))) return;
 
 	/* Fire! */
 	cmdq_push(CMD_FIRE);

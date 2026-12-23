@@ -327,6 +327,41 @@ static int test_peaceful(void *state) {
 	ok;
 }
 
+/* The closest-target choice only takes monsters within the aim range, and
+ * keeps the old target when there are none (xtra2.c:4950-4959, 3373-3385) */
+static int test_closest_range(void *state) {
+	struct monster *near, *far;
+
+	make_strip();
+	near = add_monster(4, "Wolf");
+	far = add_monster(9, "Wolf");
+	target_set_monster(NULL);
+	require(target_set_closest(TARGET_KILL, NULL, 0));
+	require(target_okay(0));
+	{
+		struct loc t;
+		target_get(&t);
+		require(loc_eq(t, near->grid));
+	}
+	target_set_monster(far);
+	require(!target_set_closest(TARGET_KILL, NULL, 3));
+	require(target_okay(0));
+	{
+		struct loc t;
+		target_get(&t);
+		require(loc_eq(t, far->grid));
+	}
+	require(target_set_closest(TARGET_KILL, NULL, 4));
+	{
+		struct loc t;
+		target_get(&t);
+		require(loc_eq(t, near->grid));
+	}
+	target_set_monster(NULL);
+	make_strip();
+	ok;
+}
+
 /* Crippling Shot slows the monster without a crash (cmd2.c:4261-4283) */
 static int test_crippling(void *state) {
 	struct monster *mon;
@@ -672,6 +707,7 @@ struct test tests[] = {
 	{ "breakage", test_breakage },
 	{ "fly-past", test_fly_past },
 	{ "peaceful", test_peaceful },
+	{ "closest-range", test_closest_range },
 	{ "crippling", test_crippling },
 	{ "puncture", test_puncture },
 	{ "deadly-hail", test_deadly_hail },
