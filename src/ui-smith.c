@@ -872,12 +872,14 @@ static void skill_display(struct menu *menu, int oid, bool cursor, int row,
 			if (smith_affordable(smith_obj, &current_cost)) {
 				attr = COLOUR_WHITE;
 			}
-			exclude_pval(smith_obj);
 		}
 		if (cursor) {
+			/* Inside the include_pval window, as Sil-Q cmd4.c:4865-4871 */
+			include_pval(smith_obj);
 			object_know(smith_obj);
 			show_smith_obj();
 		}
+		exclude_pval(smith_obj);
 		object_wipe(smith_obj);
 		object_copy(smith_obj, &backup);
 		object_wipe(&backup);
@@ -953,12 +955,14 @@ static void prop_display(struct menu *menu, int oid, bool cursor, int row,
 			if (smith_affordable(smith_obj, &current_cost)) {
 				attr = COLOUR_WHITE;
 			}
-			exclude_pval(smith_obj);
 		}
 		if (cursor) {
+			/* Inside the include_pval window, as Sil-Q cmd4.c:4865-4871 */
+			include_pval(smith_obj);
 			object_know(smith_obj);
 			show_smith_obj();
 		}
+		exclude_pval(smith_obj);
 		object_wipe(smith_obj);
 		object_copy(smith_obj, &backup);
 		object_wipe(&backup);

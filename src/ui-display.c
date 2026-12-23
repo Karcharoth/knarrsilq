@@ -1259,6 +1259,8 @@ void idle_update(void)
 	if (!animations_allowed) return;
 	if (msg_flag) return;
 	if (!character_dungeon) return;
+	/* After death the map counts as visible over the death screens */
+	if (player->is_dead) return;
 	if (!OPT(player, animate_flicker) || (use_graphics != GRAPHICS_NONE))
 		return;
 

@@ -27,7 +27,9 @@
 
 #ifdef USE_GCU
 #include "main.h"
+#ifndef WIN32_CONSOLE_MODE
 #include <poll.h>
+#endif
 #include <signal.h>
 
 /**
@@ -791,6 +793,9 @@ static void do_gcu_resize(void) {
  */
 static bool gcu_input_hung_up(void)
 {
+#ifdef WIN32_CONSOLE_MODE
+	return false;
+#else
 	struct pollfd pfd;
 
 	pfd.fd = 0;
@@ -798,6 +803,7 @@ static bool gcu_input_hung_up(void)
 	pfd.revents = 0;
 	if (poll(&pfd, 1, 0) < 0) return false;
 	return (pfd.revents & (POLLHUP | POLLERR | POLLNVAL)) != 0;
+#endif
 }
 
 /**
