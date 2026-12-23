@@ -512,6 +512,8 @@ keymap-input:0:{K}5
 keymap-input:0:{MK}5
 keymap-input:0:{K}[Begin]
 keymap-input:0:{MK}[Begin]
+
+keymap-act:s
 keymap-input:2:5
 keymap-input:2:{K}5
 keymap-input:2:{MK}5
@@ -530,12 +532,14 @@ keymap-input:2:^Z
 ##### Roguelike Keyset Mappings #####
 
 # Stay still (numerical)
-keymap-act:.
+keymap-act:z
 keymap-input:1:5
 keymap-input:1:{K}5
 keymap-input:1:{MK}5
 keymap-input:1:{K}[Begin]
 keymap-input:1:{MK}[Begin]
+
+keymap-act:s
 keymap-input:3:5
 keymap-input:3:{K}5
 keymap-input:3:{MK}5
