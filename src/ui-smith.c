@@ -857,26 +857,30 @@ static void skill_display(struct menu *menu, int oid, bool cursor, int row,
 	struct ability **choice = menu->menu_data;
 	bool chosen = !!locate_ability(smith_obj->abilities, choice[oid]);
 	uint8_t attr = chosen ? COLOUR_BLUE : COLOUR_SLATE;
-	struct object backup;
-	if (!applicable_ability(choice[oid], smith_obj) ||
-		(!chosen && (count_artefact_abilities() >= 4))) {
-		attr = COLOUR_L_DARK;
-	} else {
-		include_pval(smith_obj);
+	bool valid = applicable_ability(choice[oid], smith_obj) &&
+		(chosen || (count_artefact_abilities() < 4));
+
+	/* Colours and live preview as Sil-Q (cmd4.c:5200-5259) */
+	if (!valid) attr = COLOUR_L_DARK;
+	if (cursor || (valid && !chosen)) {
+		struct object backup;
+
 		object_copy(&backup, smith_obj);
-		if (!chosen) {
+		if (valid && !chosen) {
 			add_ability(&smith_obj->abilities, choice[oid]);
-			if (smith_affordable(smith_obj, &current_cost) && cursor) {
-				attr = COLOUR_BLUE;
+			include_pval(smith_obj);
+			if (smith_affordable(smith_obj, &current_cost)) {
+				attr = COLOUR_WHITE;
 			}
+			exclude_pval(smith_obj);
 		}
-		if (!chosen) {
-			remove_ability(&smith_obj->abilities, choice[oid]);
+		if (cursor) {
+			object_know(smith_obj);
+			show_smith_obj();
 		}
 		object_wipe(smith_obj);
 		object_copy(smith_obj, &backup);
-		(void) smith_affordable(smith_obj, &current_cost);
-		exclude_pval(smith_obj);
+		object_wipe(&backup);
 	}
 	c_put_str(attr, choice[oid]->name, row, col);	
 }
@@ -920,6 +924,7 @@ static void prop_display(struct menu *menu, int oid, bool cursor, int row,
 		chosen = marks && marks[choice[oid].prop - obj_properties];
 	}
 	char *name;
+	char name_buf[80];
 
 	if (choice[oid].prop->smith_cat == SMITH_CAT_STAT) {
 		if (choice[oid].negative) {
@@ -932,7 +937,33 @@ static void prop_display(struct menu *menu, int oid, bool cursor, int row,
 		name = choice[oid].prop->name;
 	}
 	attr = chosen ? COLOUR_BLUE : COLOUR_SLATE;
-	c_put_str(attr, name, row, col);
+
+	/* The preview below reuses format()'s buffer */
+	my_strcpy(name_buf, name, sizeof(name_buf));
+
+	/* Colours and live preview as Sil-Q (cmd4.c:4815-4871) */
+	if (cursor || !chosen) {
+		struct object backup;
+
+		object_copy(&backup, smith_obj);
+		if (!chosen) {
+			add_object_property(choice[oid].prop, smith_obj,
+				choice[oid].negative);
+			include_pval(smith_obj);
+			if (smith_affordable(smith_obj, &current_cost)) {
+				attr = COLOUR_WHITE;
+			}
+			exclude_pval(smith_obj);
+		}
+		if (cursor) {
+			object_know(smith_obj);
+			show_smith_obj();
+		}
+		object_wipe(smith_obj);
+		object_copy(smith_obj, &backup);
+		object_wipe(&backup);
+	}
+	c_put_str(attr, name_buf, row, col);
 }
 
 /**
