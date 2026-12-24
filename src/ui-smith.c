@@ -395,8 +395,11 @@ static void show_smith_obj(void)
 		mode |= ODESC_PREFIX;
 	}
 	for (i = 0; i < OBJ_MOD_MAX; i++) {
-		zero_mod_sign[i] = (smith_obj->modifiers[i] > 0) ? 1 :
-			((smith_obj->modifiers[i] < 0) ? -1 : 0);
+		/* Once the bonus is included, the signs are in the backup */
+		const struct object *signs = pval_included ? smith_obj_backup :
+			smith_obj;
+		zero_mod_sign[i] = (signs->modifiers[i] > 0) ? 1 :
+			((signs->modifiers[i] < 0) ? -1 : 0);
 	}
 	zero_mod_obj = smith_obj;
 	include_pval(smith_obj);
