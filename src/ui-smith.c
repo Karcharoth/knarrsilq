@@ -112,6 +112,14 @@ static bool pval_included = false;
 
 static void include_pval(struct object *obj)
 {
+	/*
+	 * Including the bonus twice must not flip a modifier set from a
+	 * negative bonus (a cursed special): take the signs from the copy
+	 * made before the first inclusion
+	 */
+	const struct object *signs = (pval_included && (obj == smith_obj)) ?
+		smith_obj_backup : obj;
+
 	if (!pval_included) {
 		object_wipe(smith_obj_backup);
 		object_copy(smith_obj_backup, smith_obj);
@@ -121,8 +129,8 @@ static void include_pval(struct object *obj)
 
 		obj->pval = pval;
 		for (i = 0; i < OBJ_MOD_MAX; i++) {
-			if (obj->modifiers[i]) {
-				obj->modifiers[i] = (obj->modifiers[i] < 0) ?
+			if (signs->modifiers[i]) {
+				obj->modifiers[i] = (signs->modifiers[i] < 0) ?
 					-pval : pval;
 			}
 		}

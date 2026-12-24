@@ -24,5 +24,6 @@ extern int16_t signal_count;
 void signals_ignore_tstp(void);
 void signals_handle_tstp(void);
 void signals_init(void);
+void signals_hangup_save(void);
 
 #endif /* INCLUDED_UI_SIGNALS_H */

@@ -18,6 +18,7 @@
 
 #include "angband.h"
 #include "game-world.h"
+#include "player-util.h"
 #include "savefile.h"
 #include "ui-game.h"
 #include "ui-signals.h"
@@ -202,6 +203,44 @@ static void handle_signal_simple(int sig)
 
 
 /**
+ * Save the character into its normal savefile after a signal or a hangup.
+ * A character already dead stays dead, with its cause of death, rather
+ * than being saved alive as Sil-Q's "delay death" does.
+ */
+static bool panic_save_normal(void)
+{
+	if (!player->is_dead) {
+		my_strcpy(player->died_from, "(panic save)",
+			sizeof(player->died_from));
+	}
+
+	/* Forbid suspend */
+	signals_ignore_tstp();
+
+	return savefile[0] && savefile_save(savefile);
+}
+
+/**
+ * Broken terminal input: save into the normal savefile and quit, with
+ * nothing on the screen (the terminal is gone), as Sil-Q's exit_game_panic
+ */
+void signals_hangup_save(void)
+{
+	/* Disable the abort handlers while saving */
+	signals_ignore_tstp();
+	(void)(*signal_aux)(SIGTERM, SIG_IGN);
+
+	/* If nothing important has happened, just quit */
+	if (!character_generated || character_saved) quit("panic");
+
+	/* Hack -- turn off some things */
+	disturb(player, false);
+
+	if (!panic_save_normal()) quit("panic save failed!");
+	quit("panic save succeeded!");
+}
+
+/**
  * Handle signal -- abort, kill, etc
  */
 static void handle_signal_abort(int sig)
@@ -234,15 +273,8 @@ static void handle_signal_abort(int sig)
 	/* Flush output */
 	Term_fresh();
 
-	/* Panic save */
-	my_strcpy(player->died_from, "(panic save)", sizeof(player->died_from));
-	savefile_get_panic_name(panicfile, sizeof(panicfile), savefile);
-
-	/* Forbid suspend */
-	signals_ignore_tstp();
-
-	/* Attempt to save */
-	if (panicfile[0] && savefile_save(panicfile))
+	/* Attempt to save, into the normal savefile as Sil-Q does */
+	if (panic_save_normal())
 		Term_putstr(45, 23, -1, COLOUR_RED, "Panic save succeeded!");
 	else
 		Term_putstr(45, 23, -1, COLOUR_RED, "Panic save failed!");
@@ -391,6 +423,13 @@ void signals_handle_tstp(void)
  * Do nothing
  */
 void signals_init(void)
+{
+}
+
+/**
+ * Do nothing
+ */
+void signals_hangup_save(void)
 {
 }
 

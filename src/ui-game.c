@@ -706,9 +706,10 @@ static bool start_game(bool new_game)
 		newer = file_newer(panicfile, loadpath);
 		safe_setuid_drop();
 		if (newer) {
-			if (get_check("A panic save exists.  Use it? ")) {
-				loadpath = panicfile;
-			}
+			/*
+			 * Panic saves go to the normal savefile now; an old
+			 * newer one is left alone, and never offered
+			 */
 		} else {
 			/* Remove the out-of-date panic save. */
 			safe_setuid_grab();

@@ -24,6 +24,7 @@
 #include "ui-command.h"
 #include "ui-display.h"
 #include "ui-prefs.h"
+#include "ui-signals.h"
 
 #ifdef USE_GCU
 #include "main.h"
@@ -819,7 +820,7 @@ static errr Term_xtra_gcu_event(int v) {
 		i = getch();
 		while (i == ERR) {
 			/* Broken input is special (as Sil-Q's exit_game_panic) */
-			if (gcu_input_hung_up()) raise(SIGTERM);
+			if (gcu_input_hung_up()) signals_hangup_save();
 			i = getch();
 			idle_update();
 		}
