@@ -566,11 +566,9 @@ static int test_nocaster_save(void *state) {
 	struct loc grid;
 
 	clear_all_timed();
-	for (i = 1; i < 9 && !mon; i++) {
-		grid = loc_sum(player->grid, ddgrid_ddd[i % 8]);
-		if (square_isempty(cave, grid)) {
-			mon = t_add_monster(cave, grid, "Morgoth, Lord of Darkness");
-		}
+	grid = t_free_neighbour(cave, player->grid);
+	if (!loc_is_zero(grid)) {
+		mon = t_add_monster(cave, grid, "Morgoth, Lord of Darkness");
 	}
 	require(mon);
 	memset(&trap, 0, sizeof(trap));
@@ -605,16 +603,13 @@ static int test_nocaster_save(void *state) {
  * Runs last, as the dice stay fixed. */
 static int test_nocaster_difficulty(void *state) {
 	struct monster *mon = NULL;
-	int i;
 	int old_current = cave->mon_current;
 	struct loc grid;
 
 	clear_all_timed();
-	for (i = 1; i < 9 && !mon; i++) {
-		grid = loc_sum(player->grid, ddgrid_ddd[i % 8]);
-		if (square_isempty(cave, grid)) {
-			mon = t_add_monster(cave, grid, "Morgoth, Lord of Darkness");
-		}
+	grid = t_free_neighbour(cave, player->grid);
+	if (!loc_is_zero(grid)) {
+		mon = t_add_monster(cave, grid, "Morgoth, Lord of Darkness");
 	}
 	require(mon);
 	cave->mon_current = mon->midx;

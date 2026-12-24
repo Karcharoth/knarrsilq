@@ -23,4 +23,6 @@ struct chunk *t_build_arena(int height, int width);
  * return it. This function cannot return NULL. */
 struct monster *t_add_monster(struct chunk *c, struct loc g, const char *race);
 
+struct loc t_free_neighbour(struct chunk *c, struct loc centre);
+
 #endif /* TEST_UTIL_H */

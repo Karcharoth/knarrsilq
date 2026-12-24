@@ -76,15 +76,10 @@ int teardown_tests(void *state) {
 
 static struct monster *add_neighbour(const char *race)
 {
-	int i;
+	struct loc grid = t_free_neighbour(cave, player->grid);
 
-	for (i = 0; i < 8; i++) {
-		struct loc grid = loc_sum(player->grid, ddgrid_ddd[i]);
-		if (square_isempty(cave, grid)) {
-			return t_add_monster(cave, grid, race);
-		}
-	}
-	return NULL;
+	if (loc_is_zero(grid)) return NULL;
+	return t_add_monster(cave, grid, race);
 }
 
 /* A monster waking and noticing is announced before the work stops

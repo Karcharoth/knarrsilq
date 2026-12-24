@@ -862,6 +862,17 @@ static int test_three_artefacts(void *state) {
 			mon_grid = grid;
 		}
 	}
+	/* No empty grid for the monster: make one next to the player */
+	for (k = 0; !mon_grid.x && k < 8; k++) {
+		struct loc grid = loc_sum(player->grid, ddgrid_ddd[k]);
+		if (loc_eq(grid, floor_grid) || !square_in_bounds_fully(cave, grid)
+				|| square_isperm(cave, grid)) continue;
+		if (square_monster(cave, grid)) delete_monster(cave, grid);
+		square_excise_pile(cave, grid);
+		square_destroy_trap(cave, grid);
+		square_set_feat(cave, grid, FEAT_FLOOR);
+		mon_grid = grid;
+	}
 	require(floor_grid.x && mon_grid.x);
 	floor_obj = make_obj(TV_SWORD, "Dagger");
 	floor_obj->artifact = lookup_artifact_name("of Fingolfin");

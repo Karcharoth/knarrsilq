@@ -201,3 +201,30 @@ struct monster *t_add_monster(struct chunk *c, struct loc g, const char *race) {
 	assert(m);
 	return m;
 }
+
+/**
+ * Return an empty grid next to centre, making one if there is none: the first
+ * neighbour that is not permanent wall loses any monster, objects and traps
+ * and becomes floor.  Returns loc(0, 0) only if every neighbour is permanent.
+ */
+struct loc t_free_neighbour(struct chunk *c, struct loc centre) {
+	int i;
+
+	for (i = 0; i < 8; i++) {
+		struct loc grid = loc_sum(centre, ddgrid_ddd[i]);
+		if (square_in_bounds_fully(c, grid) && square_isempty(c, grid))
+			return grid;
+	}
+	for (i = 0; i < 8; i++) {
+		struct loc grid = loc_sum(centre, ddgrid_ddd[i]);
+		if (!square_in_bounds_fully(c, grid) ||
+				square_isperm(c, grid) || square_isplayer(c, grid))
+			continue;
+		if (square_monster(c, grid)) delete_monster(c, grid);
+		square_excise_pile(c, grid);
+		square_destroy_trap(c, grid);
+		square_set_feat(c, grid, FEAT_FLOOR);
+		return grid;
+	}
+	return loc(0, 0);
+}
