@@ -670,6 +670,23 @@ bool obj_can_refuel(const struct object *obj)
 /**
  * Check if an object is a mallorn torch, which holds less fuel than others.
  */
+/**
+ * The smithing preview object, and the signs of its chosen modifiers: a
+ * chosen modifier whose special bonus is 0 is still shown, as Sil-Q shows
+ * any pval property at pval 0
+ */
+const struct object *zero_mod_obj = NULL;
+int zero_mod_sign[OBJ_MOD_MAX];
+
+/**
+ * Return the sign (1 or -1) of a modifier shown at 0 on this object, or 0
+ */
+int object_zero_mod(const struct object *obj, int mod)
+{
+	if (!obj || (obj != zero_mod_obj) || obj->modifiers[mod]) return 0;
+	return zero_mod_sign[mod];
+}
+
 bool obj_is_mallorn_torch(const struct object *obj)
 {
 	return tval_is_light(obj)

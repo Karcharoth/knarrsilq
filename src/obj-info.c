@@ -108,22 +108,27 @@ static bool describe_stats(textblock *tb, const struct object *obj)
 		for (i = 0; i < STAT_MAX; i++) {
 			int val = obj->modifiers[OBJ_MOD_MIN_STAT + i];
 			int count = 0;
+			bool zero = object_zero_mod(obj, OBJ_MOD_MIN_STAT + i) == sign;
 
-			if (done[i] || (val * sign <= 0)) continue;
+			if (done[i] || ((val * sign <= 0) && !zero)) continue;
 
 			/* Collect the stats changed by the same amount */
 			for (j = i; j < STAT_MAX; j++) {
 				if (obj->modifiers[OBJ_MOD_MIN_STAT + j] != val) continue;
+				if (zero && (object_zero_mod(obj, OBJ_MOD_MIN_STAT + j)
+						!= sign)) continue;
 				descs[count++] = stat_words[j];
 				done[j] = true;
 			}
 
 			if (count == STAT_MAX) {
 				textblock_append(tb, "It %s all your stats",
-					(val > 0) ? "increases" : "decreases");
+					(val > 0 || (zero && sign > 0)) ? "increases" :
+					"decreases");
 			} else {
 				textblock_append(tb, "It %s your ",
-					(val > 0) ? "increases" : "decreases");
+					(val > 0 || (zero && sign > 0)) ? "increases" :
+					"decreases");
 				info_out_list(tb, descs, count);
 			}
 			textblock_append(tb, " by %d.  ", ABS(val));
@@ -161,17 +166,21 @@ static bool describe_secondary(textblock *tb, const struct object *obj)
 	for (i = 0; i < N_ELEMENTS(secondary); i++) {
 		int val = obj->modifiers[secondary[i].mod];
 		size_t count = 0;
+		int zero = object_zero_mod(obj, secondary[i].mod);
 
-		if (done[i] || !val) continue;
+		if (done[i] || (!val && !zero)) continue;
 
 		/* Collect the skills changed by the same amount */
 		for (j = i; j < N_ELEMENTS(secondary); j++) {
 			if (obj->modifiers[secondary[j].mod] != val) continue;
+			if (zero && (object_zero_mod(obj, secondary[j].mod) != zero))
+				continue;
 			descs[count++] = secondary[j].name;
 			done[j] = true;
 		}
 
-		textblock_append(tb, "It %s your ", (val > 0) ? "improves" : "worsens");
+		textblock_append(tb, "It %s your ",
+			(val > 0 || zero > 0) ? "improves" : "worsens");
 		info_out_list(tb, descs, count);
 		textblock_append(tb, " by %d.  ", ABS(val));
 		printed = true;

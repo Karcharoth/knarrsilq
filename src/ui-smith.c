@@ -203,6 +203,7 @@ static void show_smith_obj(void)
 	uint8_t attr;
 	bool affordable = true;
 	int costs = 0;
+	int i;
 	char o_desc[80];
 	int mode = ODESC_FULL | ODESC_CAPITAL | ODESC_SPOIL | ODESC_NOINSCRIP;
 	textblock *tb;
@@ -385,6 +386,11 @@ static void show_smith_obj(void)
 	if (smith_obj->number > 1) {
 		mode |= ODESC_PREFIX;
 	}
+	for (i = 0; i < OBJ_MOD_MAX; i++) {
+		zero_mod_sign[i] = (smith_obj->modifiers[i] > 0) ? 1 :
+			((smith_obj->modifiers[i] < 0) ? -1 : 0);
+	}
+	zero_mod_obj = smith_obj;
 	include_pval(smith_obj);
 	object_desc(o_desc, sizeof(o_desc), smith_obj, mode, player);
 	my_strcat(o_desc, format("   %d.%d lb",
@@ -392,6 +398,7 @@ static void show_smith_obj(void)
 							 (smith_obj->weight * smith_obj->number) % 10),
 			  sizeof(o_desc));
 	tb = object_info(smith_obj, OINFO_SMITH);
+	zero_mod_obj = NULL;
 	exclude_pval(smith_obj);
 	textui_textblock_place(tb, bottom, o_desc);
 	textblock_free(tb);

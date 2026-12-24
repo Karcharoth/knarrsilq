@@ -397,6 +397,19 @@ static size_t obj_desc_mods(const struct object *obj, char *buf, size_t max,
 
 	if (!known) return end;
 
+	/* A chosen modifier at 0 in the smithing preview shows as <+0> */
+	for (i = 0; i < OBJ_MOD_MAX; i++) {
+		if (obj->modifiers[i]) break;
+	}
+	if (i == OBJ_MOD_MAX) {
+		for (i = 0; i < OBJ_MOD_MAX; i++) {
+			if (object_zero_mod(obj, i)) {
+				strnfcat(buf, max, &end, " <+0>");
+				return end;
+			}
+		}
+	}
+
 	/* With a single magnitude, one value is shown: that of the skill and
 	 * other modifiers, else of the raised stats, else of the lowered ones */
 	for (i = 0; i < OBJ_MOD_MAX; i++) {
