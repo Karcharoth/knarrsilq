@@ -19,6 +19,7 @@
 #include "angband.h"
 #include "cave.h"
 #include "game-world.h"
+#include "generate.h"
 #include "init.h"
 #include "monster.h"
 #include "obj-knowledge.h"
@@ -1218,7 +1219,7 @@ void square_tunnel_wall(struct chunk *c, struct loc grid)
 	if (square_isrubble(c, grid)) {
 		square_set_feat(c, grid, FEAT_FLOOR);
 	} else if (square_issecretdoor(c, grid)) {
-		square_set_feat(c, grid, FEAT_CLOSED);
+		place_closed_door(c, grid);
 	} else {
 		square_set_feat(c, grid, FEAT_RUBBLE);
 	}

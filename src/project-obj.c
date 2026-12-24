@@ -51,7 +51,8 @@ int inven_damage(struct player *p, int type, int perc, int resistance)
 	/* Scan through the gear */
 	while (obj) {
 		struct object *next = obj->next;
-		if (object_is_equipped(p->body, obj)) {
+		if (object_is_equipped(p->body, obj) ||
+				object_is_in_quiver(p, obj)) {
 			obj = next;
 			continue;
 		}

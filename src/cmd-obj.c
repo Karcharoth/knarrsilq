@@ -852,8 +852,8 @@ void do_cmd_use_staff(struct command *cmd)
 
 	/* Get an item */
 	if (cmd_get_item(cmd, "item", &obj,
-			"Use which staff? ",
-			"You have no staves to use.",
+			"Activate which staff? ",
+			"You have no staff to activate.",
 			tval_is_staff,
 			USE_INVEN | USE_FLOOR | SHOW_FAIL) != CMD_OK) return;
 
@@ -869,8 +869,8 @@ void do_cmd_blow_horn(struct command *cmd)
 
 	/* Get an item */
 	if (cmd_get_item(cmd, "item", &obj,
-			"Blow which horn? ",
-			"You have no horns to blow.",
+			"Play which instrument? ",
+			"You have no instrument to play.",
 			tval_is_horn,
 			USE_INVEN | USE_FLOOR | SHOW_FAIL) != CMD_OK) return;
 
@@ -886,8 +886,8 @@ void do_cmd_eat_food(struct command *cmd)
 
 	/* Get an item */
 	if (cmd_get_item(cmd, "item", &obj,
-			"Eat which food? ",
-			"You have no food to eat.",
+			"Eat which item? ",
+			"You have nothing to eat.",
 			tval_is_edible,
 			USE_INVEN | USE_FLOOR) != CMD_OK) return;
 
@@ -904,7 +904,7 @@ void do_cmd_quaff_potion(struct command *cmd)
 	/* Get an item */
 	if (cmd_get_item(cmd, "item", &obj,
 			"Quaff which potion? ",
-			"You have no potions from which to quaff.",
+			"You have no potions to quaff.",
 			tval_is_potion,
 			USE_INVEN | USE_FLOOR) != CMD_OK) return;
 
@@ -925,7 +925,7 @@ void do_cmd_use(struct command *cmd)
 	/* Get an item */
 	if (cmd_get_item(cmd, "item", &obj,
 			"Use which item? ",
-			"You have no items use.",
+			"You have no items to use.",
 			NULL,
 			USE_EQUIP | USE_INVEN | USE_QUIVER | USE_FLOOR | SHOW_FAIL) != CMD_OK)
 		return;
@@ -1091,7 +1091,7 @@ static bool combine_torches(struct object *torch, struct object *obj)
 		z_info->fuel_torch;
 
 	/* Message */
-	if ((timeout > max_fuel) && !get_check("Refueling from this torch will waste some fuel. Proceed? ")) {
+	if ((torch->timeout + obj->timeout > max_fuel) && !get_check("Refueling from this torch will waste some fuel. Proceed? ")) {
 		return false;
 	}
 

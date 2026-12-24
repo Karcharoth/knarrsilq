@@ -889,7 +889,7 @@ bool effect_handler_RECHARGE(effect_handler_context_t *context)
 	context->ident = true;
 
 	/* Get an item */
-	q = "Recharge which item? ";
+	q = "Recharge which staff? ";
 	s = "You have nothing to recharge.";
 	if (context->cmd) {
 		if (cmd_get_item(context->cmd, "tgtitem", &obj, q, s,
