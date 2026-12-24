@@ -607,12 +607,12 @@ static int test_ability0(void *state) {
 	notnull(e);
 	notnull(e->abilities);
 	notnull(e->abilities->name);
-	require(streq(e->abilities->name, "Precision"));
-	eq(e->abilities->skill, SKILL_ARCHERY);
+	require(streq(e->abilities->name, "Charge"));
+	eq(e->abilities->skill, SKILL_MELEE);
 	notnull(e->abilities->next);
 	notnull(e->abilities->next->name);
-	require(streq(e->abilities->next->name, "Charge"));
-	eq(e->abilities->next->skill, SKILL_MELEE);
+	require(streq(e->abilities->next->name, "Precision"));
+	eq(e->abilities->next->skill, SKILL_ARCHERY);
 	ok;
 }
 

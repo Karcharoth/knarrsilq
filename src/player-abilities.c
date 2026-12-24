@@ -387,10 +387,11 @@ void add_ability(struct ability **set, struct ability *add)
 	new = *set;
 	if (locate_ability(new, add)) return;
 
-	/* Not found, add the new one */
+	/* Not found, add the new one at the end, keeping the order given */
 	new = mem_zalloc(sizeof(*new));
 	memcpy(new, add, sizeof(*new));
-	new->next = *set;
+	new->next = NULL;
+	while (*set) set = &(*set)->next;
 	*set = new;
 }
 

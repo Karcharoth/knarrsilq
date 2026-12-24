@@ -169,6 +169,34 @@ static int test_two_items_same_ability(void *state) {
 	ok;
 }
 
+/* Ability lists keep the order given: artefact.txt order, and the order
+ * abilities are added (Sil-Q keeps abilities in arrays) */
+static int test_ability_order(void *state) {
+	const struct artifact *art = lookup_artifact_name("'Catskin'");
+	struct ability *a1 = lookup_ability(SKILL_MELEE, "Knock Back");
+	struct ability *a2 = lookup_ability(SKILL_MELEE, "Follow-Through");
+	struct ability *a3 = lookup_ability(SKILL_MELEE, "Rapid Attack");
+	struct ability *set = NULL;
+
+	notnull(art);
+	notnull(art->abilities);
+	require(streq(art->abilities->name, "Flanking"));
+	require(streq(art->abilities->next->name, "Keen Senses"));
+	notnull(a1);
+	notnull(a2);
+	notnull(a3);
+	add_ability(&set, a1);
+	add_ability(&set, a2);
+	add_ability(&set, a3);
+	add_ability(&set, a1);
+	require(streq(set->name, "Knock Back"));
+	require(streq(set->next->name, "Follow-Through"));
+	require(streq(set->next->next->name, "Rapid Attack"));
+	require(set->next->next->next == NULL);
+	release_ability_list(set);
+	ok;
+}
+
 /* Gaining an ability is recorded in the history */
 static int test_gain_note(void *state) {
 	struct ability *a = lookup_ability(SKILL_MELEE, "Power");
@@ -213,5 +241,6 @@ struct test tests[] = {
 	{ "two items same ability", test_two_items_same_ability },
 	{ "gain note", test_gain_note },
 	{ "outwit", test_outwit },
+	{ "ability order", test_ability_order },
 	{ NULL, NULL }
 };

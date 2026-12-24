@@ -2159,8 +2159,14 @@ static enum parser_error parse_ego_ability(struct parser *p) {
 	}
 	n = mem_zalloc(sizeof(*n));
 	memcpy(n, a, sizeof(*n));
-	n->next = e->abilities;
-	e->abilities = n;
+	n->next = NULL;
+	if (e->abilities) {
+		struct ability *last = e->abilities;
+		while (last->next) last = last->next;
+		last->next = n;
+	} else {
+		e->abilities = n;
+	}
 
 	return PARSE_ERROR_NONE;
 }
@@ -2615,8 +2621,14 @@ static enum parser_error parse_artifact_ability(struct parser *p) {
 	}
 	n = mem_zalloc(sizeof(*n));
 	memcpy(n, b, sizeof(*n));
-	n->next = a->abilities;
-	a->abilities = n;
+	n->next = NULL;
+	if (a->abilities) {
+		struct ability *last = a->abilities;
+		while (last->next) last = last->next;
+		last->next = n;
+	} else {
+		a->abilities = n;
+	}
 	return PARSE_ERROR_NONE;
 }
 

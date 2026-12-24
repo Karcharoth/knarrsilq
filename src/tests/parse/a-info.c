@@ -511,12 +511,12 @@ static int test_ability0(void *state) {
 	notnull(a);
 	notnull(a->abilities);
 	notnull(a->abilities->name);
-	require(streq(a->abilities->name, "Rapid Fire"));
-	eq(a->abilities->skill, SKILL_ARCHERY);
+	require(streq(a->abilities->name, "Power"));
+	eq(a->abilities->skill, SKILL_MELEE);
 	notnull(a->abilities->next);
 	notnull(a->abilities->next->name);
-	require(streq(a->abilities->next->name, "Power"));
-	eq(a->abilities->next->skill, SKILL_MELEE);
+	require(streq(a->abilities->next->name, "Rapid Fire"));
+	eq(a->abilities->next->skill, SKILL_ARCHERY);
 	ok;
 }
 
