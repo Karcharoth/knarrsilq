@@ -936,6 +936,18 @@ bool effect_handler_ARC(effect_handler_context_t *context)
 		return true;
 	}
 
+	/*
+	 * Any other arc aimed up or down (a horn other than Blasting) affects
+	 * nothing for now: the horn is still blown (voice, turn, its noise
+	 * and other effects), and returning true keeps the turn taken.
+	 * Sil-Q instead casts the arc in a fixed, accidental direction (the
+	 * no-angle sentinel of get_angle_to_grid used as an angle); what
+	 * knarrsilq should do here awaits the owner's decision.
+	 */
+	if (context->dir == DIR_UP || context->dir == DIR_DOWN) {
+		return true;
+	}
+
 	if (context->dir == DIR_TARGET && target_okay(z_info->max_range)) {
 		target_get(&target);
 	} else {

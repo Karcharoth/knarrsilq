@@ -874,7 +874,7 @@ void do_cmd_blow_horn(struct command *cmd)
 			tval_is_horn,
 			USE_INVEN | USE_FLOOR | SHOW_FAIL) != CMD_OK) return;
 
-	use_aux(cmd, obj, USE_VOICE, MSG_ZAP_ROD, obj_allows_vertical_aim(obj));
+	use_aux(cmd, obj, USE_VOICE, MSG_ZAP_ROD, true);
 }
 
 /**
