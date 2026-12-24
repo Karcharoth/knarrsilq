@@ -293,7 +293,8 @@ static int elem_bonus(struct player *p, struct blow_effect *effect)
 	} else if (streq(effect->name, "POISON")) {
 		resistance = p->state.el_info[ELEM_POIS].res_level;
 	} else if (streq(effect->name, "DARK")) {
-		resistance = p->state.el_info[ELEM_DARK].res_level;
+		/* Dark resistance is the light of the player's grid, at least 1 */
+		resistance = cave ? MAX(1, square_light(cave, p->grid)) : 1;
 	} else {
 		return 0;
 	}

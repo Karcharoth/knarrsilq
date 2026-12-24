@@ -21,6 +21,8 @@
 #include "effects.h"
 #include "game-input.h"
 #include "init.h"
+#include "mon-calcs.h"
+#include "monster.h"
 #include "obj-desc.h"
 #include "obj-info.h"
 #include "obj-knowledge.h"
@@ -124,8 +126,15 @@ static void death_dungeon(const char *title, int row)
 	/* Light the level, show all monsters and redraw */
 	Term_clear();
 	wiz_light(cave, player);
-	effect_simple(EF_DETECT_MONSTERS, source_player(), "0",
-		0, 0, 0, NULL);
+	for (i = 1; i < cave_monster_max(cave); i++) {
+		struct monster *mon = cave_monster(cave, i);
+
+		/* Show every monster, silently */
+		if (!mon->race) continue;
+		mflag_on(mon->mflag, MFLAG_MARK);
+		mflag_on(mon->mflag, MFLAG_SHOW);
+		update_mon(mon, cave, false);
+	}
 	player->upkeep->redraw |= 0x0FFFFFFFL;
 	handle_stuff(player);
 

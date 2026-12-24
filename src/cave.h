@@ -165,6 +165,7 @@ struct grid_data {
 	bool hallucinate;
 	bool rage;
 	bool glow;
+	bool exhausted;		/* Is this a forge 'Orodruth' with no uses left? */
 };
 
 struct square {

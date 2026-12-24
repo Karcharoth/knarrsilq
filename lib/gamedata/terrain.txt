@@ -316,7 +316,7 @@ look-in-preposition:in
 
 code:FORGE_UNIQUE
 name:forge 'Orodruth'
-graphics:0:D
+graphics:0:r
 priority:20
 info:7:0:0
 flags:LOS | PROJECT | PASSABLE | FORGE | EASY | TORCH | INTERESTING

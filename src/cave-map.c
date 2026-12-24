@@ -98,6 +98,7 @@ void map_info(struct loc grid, struct grid_data *g)
 	g->multiple_objects = false;
 	g->ignored_only = false;
 	g->glow = false;
+	g->exhausted = false;
 	g->lighting = LIGHTING_LIT;
 
 	/* Use known feature */
@@ -108,6 +109,10 @@ void map_info(struct loc grid, struct grid_data *g)
 	}
 	if (f_info[g->f_idx].mimic)
 		g->f_idx = (uint32_t) (f_info[g->f_idx].mimic - f_info);
+
+	/* The unique forge shows whether it has uses left */
+	if (g->f_idx == FEAT_FORGE_UNIQUE && !square_forge_uses(cave, grid))
+		g->exhausted = true;
 
 	g->hallucinate = player->timed[TMD_IMAGE] ? true : false;
 	g->rage = player->timed[TMD_RAGE] ? true : false;
@@ -190,15 +195,9 @@ void map_info(struct loc grid, struct grid_data *g)
 		}
 	}
 
-	/* Rare random hallucination on non-outer walls */
+	/* Hallucination only changes monsters and objects on the main map */
 	if (g->hallucinate && g->m_idx == 0 && g->first_kind == 0) {
-		if (one_in_(128) && (int) g->f_idx != FEAT_PERM)
-			g->m_idx = z_info->r_max + 1;
-		else if (one_in_(128) && (int) g->f_idx != FEAT_PERM)
-			/* if hallucinating, we just need first_kind to not be NULL */
-			g->first_kind = k_info;
-		else
-			g->hallucinate = false;
+		g->hallucinate = false;
 	}
 
 	assert((int)g->f_idx < FEAT_MAX);

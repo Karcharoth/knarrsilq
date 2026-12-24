@@ -202,6 +202,7 @@ void grid_data_as_text(struct grid_data *g, int *ap, wchar_t *cp, int *tap,
 
 	/* Get the colour for ASCII */
 	if (use_graphics == GRAPHICS_NONE) {
+		if (g->exhausted) a = COLOUR_L_DARK;
 		grid_get_attr(g, &a);
 		if (g->rage) a = COLOUR_RED + (MULT_BG * (a / MULT_BG));
 	}

@@ -25,6 +25,7 @@
 #include "obj-pile.h"
 #include "obj-tval.h"
 #include "obj-util.h"
+#include "player-timed.h"
 #include "project.h"
 
 /**
@@ -181,6 +182,9 @@ void object_list_collect(object_list_t *list)
 		} else {
 			grid = obj->grid;
 		}
+
+		/* While hallucinating, only the player's own grid is listed */
+		if (player->timed[TMD_IMAGE] && !loc_eq(grid, pgrid)) continue;
 
 		/* Determine which section of the list the object entry is in */
 		los = projectable(cave, pgrid, grid, PROJECT_NONE) ||
