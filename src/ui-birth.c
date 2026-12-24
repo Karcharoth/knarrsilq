@@ -145,8 +145,8 @@ static enum birth_stage textui_birth_quickstart(void)
 		} else if (ke.code == '=') {
 			do_cmd_options_birth();
 		} else if (ke.code == 'Y' || ke.code == 'y') {
-			cmdq_push(CMD_ACCEPT_CHARACTER);
-			next = BIRTH_COMPLETE;
+			/* Skills are always bought, as in Sil-Q */
+			next = BIRTH_SKILL_POINTS;
 		}
 	} while (next == BIRTH_QUICKSTART);
 
@@ -1303,6 +1303,7 @@ int textui_do_birth(void)
 	enum birth_stage next = current_stage;
 
 	bool done = false;
+	bool quickstart_skills = false;
 
 	cmdq_push(CMD_BIRTH_INIT);
 	cmdq_execute(CTX_BIRTH);
@@ -1327,6 +1328,7 @@ int textui_do_birth(void)
 			{
 				display_player(0);
 				next = textui_birth_quickstart();
+				quickstart_skills = (next == BIRTH_SKILL_POINTS);
 				if (next == BIRTH_COMPLETE)
 					done = true;
 				break;
@@ -1385,9 +1387,17 @@ int textui_do_birth(void)
 			case BIRTH_SKILL_POINTS:
 			{
 				int skill_action = gain_skills(CTX_BIRTH,
-											   (prev == BIRTH_STAT_POINTS));
-				if (skill_action > 0) {
+											   (prev == BIRTH_STAT_POINTS)
+											   || (prev == BIRTH_QUICKSTART));
+				if (skill_action > 0 && quickstart_skills) {
+					/* Quickstart keeps everything else */
+					cmdq_push(CMD_ACCEPT_CHARACTER);
+					next = BIRTH_COMPLETE;
+					done = true;
+				} else if (skill_action > 0) {
 					next = BIRTH_NAME_CHOICE;
+				} else if (skill_action < 0 && quickstart_skills) {
+					next = BIRTH_QUICKSTART;
 				} else if (skill_action < 0) {
 					next = BIRTH_STAT_POINTS;
 				} else {

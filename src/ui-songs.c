@@ -103,25 +103,17 @@ static void song_display(struct menu *menu, int oid, bool cursor, int row,
 }
 
 /**
+ * The entry chosen in the song menu, acted on once the menu is closed
+ */
+static int song_choice;
+
+/**
  * Handle keypresses in the song menu.
  */
 static bool song_action(struct menu *m, const ui_event *event, int oid)
 {
-	struct song_menu_info *choice = m->menu_data;
-	struct song *song = choice[oid].song;
 	if (event->type == EVT_SELECT) {
-		if (song == NULL) {
-			if (choice[oid].swap) {
-				/* Exchange themes */
-				player_change_song(player, NULL, true);
-			} else {
-				/* End the song */
-				player_change_song(player, NULL, false);
-			}
-		} else {
-			/* Start singing */
-			player_change_song(player, song, false);
-		}
+		song_choice = oid;
 		return false;
 	}
 	return true;
@@ -149,7 +141,27 @@ void textui_change_song(void)
 
 	menu_setpriv(&menu, count, songlist);
 	menu_layout(&menu, &area);
+	song_choice = -1;
+	screen_save();
 	menu_select(&menu, 0, true);
+	screen_load();
+
+	/* Change the song with the menu closed */
+	if (song_choice >= 0) {
+		struct song *song = songlist[song_choice].song;
+		if (song == NULL) {
+			if (songlist[song_choice].swap) {
+				/* Exchange themes */
+				player_change_song(player, NULL, true);
+			} else {
+				/* End the song */
+				player_change_song(player, NULL, false);
+			}
+		} else {
+			/* Start singing */
+			player_change_song(player, song, false);
+		}
+	}
 
 	mem_free(songlist);
 }
