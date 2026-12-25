@@ -3,6 +3,8 @@ Welcome to the changelog for knarrsilq 1.0.0.
 knarrsilq 1.0.0
 ===============
 
+Released 25 December 2026.
+
 First release. NarSil 1.3's code brought in line with Sil-Q 1.5.0: mechanics,
 formulae, game data and message text follow Sil-Q; menus, screens, keysets,
 savefile format and front ends stay as NarSil has them. Colours that differ
