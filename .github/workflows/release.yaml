@@ -372,6 +372,9 @@ jobs:
 
   release:
     needs: [ setup, source, windows, mac ]
+    # Release even if the Mac job fails or never gets a runner; the Mac
+    # archive is attached only when that job succeeded.
+    if: ${{ !cancelled() && needs.source.result == 'success' && needs.windows.result == 'success' }}
     name: Create GitHub Release
     runs-on: ubuntu-latest
     steps:
@@ -428,17 +431,20 @@ jobs:
           name: ${{ env.WIN_ARCHIVE_ARTIFACT }}
 
       - name: Download Artifact with Mac Archive Path
+        if: ${{ needs.mac.result == 'success' }}
         uses: actions/download-artifact@v8
         with:
           name: ${{ env.MAC_ARTIFACT }}
 
       - name: Extract Mac Archive Path and Store in Step Outputs
+        if: ${{ needs.mac.result == 'success' }}
         id: store_mac
         run: |
           archive_path=`sed -E -n -e 's/archive_path= //p' $MAC_ARTIFACT_PATH`
           echo "archive_path=$archive_path" >> $GITHUB_OUTPUT
 
       - name: Download Artifact with Mac Archive
+        if: ${{ needs.mac.result == 'success' }}
         uses: actions/download-artifact@v8
         with:
           name: ${{ env.MAC_ARCHIVE_ARTIFACT }}
