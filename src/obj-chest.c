@@ -459,7 +459,8 @@ static void chest_death(struct loc grid, struct object *chest)
 
 	/* Drop some objects (non-chests) */
 	level = ABS(chest->pval);
-	theme = choose_chest_contents();
+	/* Sil-Q's present has no theme (xtra1 is never set for it, birth.c) */
+	theme = strstr(chest->kind->name, "present") ? NULL : choose_chest_contents();
 	set_local_loot_generation(true);
 	while (number > 0) {
 		int quality = randint1(level);
