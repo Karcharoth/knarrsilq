@@ -1906,8 +1906,7 @@ attack:0:0d0
 defence:0:0d0
 alloc:2:1
 alloc:12:1
-effect:TIMED_SET:POISONED
-dice:0
+effect:CURE:POISONED
 effect:NOURISH:INC_BY:0:2
 dice:100
 desc:It cures any current poisoning.

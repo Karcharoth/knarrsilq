@@ -698,7 +698,7 @@ bool player_set_timed(struct player *p, int idx, int v, bool notify,
 	 * "knocked out" instadeath. */
 	if (blackout_grade) {
 		while (!blackout_grade->name
-				|| !streq(blackout_grade->name, "Heavy Stun")) {
+				|| !streq(blackout_grade->name, "Heavy stun")) {
 			blackout_grade = blackout_grade->next;
 			assert(blackout_grade);
 		}

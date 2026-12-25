@@ -1267,7 +1267,7 @@ void calc_bonuses(struct player *p, struct player_state *state, bool known_only,
 
 	/* Entrancement or being knocked out sets total evasion score to -5 */
 	if (p->timed[TMD_ENTRANCED] ||
-		player_timed_grade_eq(p, TMD_STUN, "Knocked Out")) {
+		player_timed_grade_eq(p, TMD_STUN, "Knocked out")) {
 		state->skill_misc_mod[SKILL_EVASION] = -5
 			- (p->skill_base[SKILL_EVASION]
 			   + state->skill_equip_mod[SKILL_EVASION]

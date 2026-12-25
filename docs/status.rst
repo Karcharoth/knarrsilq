@@ -58,7 +58,7 @@ Heavily Stunned
 
 The skill penalty changes one point earlier than the display: Stunned (1-49): -2; Heavily Stunned (50 and over): -4.
 
-Knocked Out
+Knocked out
   (101 to 105 turns on the stun counter)
   You are frozen in place, cannot act, and are at [-5] evasion.
 

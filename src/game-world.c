@@ -960,7 +960,7 @@ void process_player(void)
 
 		/* Paralyzed or Knocked Out player gets no turn */
 		if (player->timed[TMD_ENTRANCED] ||
-			player_timed_grade_eq(player, TMD_STUN, "Knocked Out")) {
+			player_timed_grade_eq(player, TMD_STUN, "Knocked out")) {
 			cmdq_push(CMD_SLEEP);
 		} else if (player->upkeep->skip_next_turn) {
 			/* Knocked back or smiting player loses a turn */
@@ -980,7 +980,7 @@ void process_player(void)
 		}
 		/* A new command, rather than a run, rest, repeat or forced turn */
 		normal_command = !player->timed[TMD_ENTRANCED] &&
-			!player_timed_grade_eq(player, TMD_STUN, "Knocked Out") &&
+			!player_timed_grade_eq(player, TMD_STUN, "Knocked out") &&
 			!player->upkeep->skip_next_turn &&
 			!player->upkeep->running && !player->upkeep->leaping &&
 			!player_is_resting(player) && (cmd_get_nrepeats() == 0);

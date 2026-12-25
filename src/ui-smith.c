@@ -1226,6 +1226,8 @@ static void melt_display(struct menu *menu, int oid, bool cursor, int row,
 	object_desc(o_name, sizeof(o_name), choice[oid], ODESC_PREFIX | ODESC_FULL,
 				player);
 	c_put_str(attr, o_name, row, col);
+	c_put_str(COLOUR_WHITE, format("%2d.%d lb", choice[oid]->weight / 10,
+		choice[oid]->weight % 10), row, col + 37);
 }
 
 /**

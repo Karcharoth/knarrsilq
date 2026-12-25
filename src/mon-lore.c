@@ -1245,7 +1245,7 @@ void lore_append_spells(textblock *tb, const struct monster_race *race,
 
 		/* One damage note for all breaths */
 		damage = mon_spell_lore_damage(last);
-		textblock_append(tb, " (%dd%d).  ", damage.dice, damage.sides);
+		textblock_append(tb, " (%dd%d). ", damage.dice, damage.sides);
 	}
 
 	/* Collect spell information */
