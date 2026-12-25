@@ -1434,7 +1434,7 @@ static struct attack_result make_ranged_shot(struct player *p,
 	}
 
 	event_signal_combat_damage(EVENT_COMBAT_DAMAGE, total_dd, total_ds,
-							   result.dmg, race->pd, race->ps, prt, prt_percent,
+							   dam, race->pd, race->ps, prt, prt_percent,
 							   PROJ_HURT, false);
 	return result;
 }
@@ -1537,7 +1537,7 @@ static struct attack_result make_ranged_throw(struct player *p,
 	}
 
 	event_signal_combat_damage(EVENT_COMBAT_DAMAGE, total_dd, total_ds,
-							   result.dmg, race->pd, race->ps, prt, prt_percent,
+							   dam, race->pd, race->ps, prt, prt_percent,
 							   PROJ_HURT, false);
 	return result;
 }
